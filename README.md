@@ -13,7 +13,11 @@ Built for people who want to enjoy a long story game without playing it themselv
 <img src="docs/img/archolos.webp" width="900" alt="At the left a scene in the hold of a ship in Archolos, with a choice of two answers. At the right the thoughts of the AI: it walked to Ezekiel to ask him what he knows, and asks first why he is sailing to Archolos.">
 </p>
 
+<div align="center">
+
 <sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected. Here the thoughts are open. Without them, the page shows only the game.</sub>
+
+</div>
 
 This is an early version. It is slow, cannot fight, and has played only the beginning of one real game.
 
@@ -23,7 +27,11 @@ This is an early version. It is slow, cannot fight, and has played only the begi
 - Another game, model or memory can be added as a small Python class. The [guide](docs/extend.md) has an example for each.
 - The page shows only the game, like a film. One click adds the thoughts, decisions and memory of the AI, and the cost of the run.
 
+<div align="center">
+
 [Try it](#try-it) · [The idea](#the-idea) · [State](#state) · [How it works](#how-it-works) · [Change a part](#change-a-part) · [The study](#the-study) · [Limits](#limits)
+
+</div>
 
 ## Try it
 
