@@ -8,7 +8,7 @@ np = pytest.importorskip("numpy")
 pytest.importorskip("cv2")
 pytest.importorskip("Xlib")
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "games" / "archolos"))
-from adapter import dead, health, in_world  # noqa: E402
+from adapter import dead, health, in_world, log_rows, log_section, window  # noqa: E402
 
 
 def picture(full=None):
@@ -29,3 +29,29 @@ def test_the_health_is_read_from_the_bar(full):  # R-SEE-3
 def test_an_empty_bar_is_death_and_no_bar_is_a_conversation():  # R-SEE-3
     assert dead(picture(0)) and not in_world(picture(0))
     assert health(picture()) is None and not dead(picture()) and not in_world(picture())
+
+
+def test_an_open_chest_is_seen_and_its_things_are_counted():  # R-SEE-3
+    f = picture(1)
+    assert window(f) is None
+    for left in (35, 895):
+        f[103:523, left:left + 350] = 40
+        for i in range(6):
+            f[103:523, left + 70 * i - 1:left + 70 * i + 2] = 100
+        for i in range(7):
+            f[102 + 70 * i:105 + 70 * i, left:left + 350] = 100
+    assert window(f) == 0
+    f[115:160, 60:75] = 230                              # a bottle in the first place
+    f[185:230, 130:150] = 200                            # and something in the second line
+    f[115:160, 200:225] = 58                             # a dark bag, hard to see
+    assert window(f) == 3 and in_world(f)
+
+
+def test_the_quest_log_shows_which_part_is_open_and_its_entries():  # R-MIND-6
+    f = np.full((720, 1280, 3), 30, np.uint8)
+    assert log_section(f) is None and log_rows(f) == []
+    for i, y in enumerate((166, 225, 283)):
+        f[y - 6:y + 6, 450:520] = (255, 255, 255) if i == 1 else (150, 200, 220)
+    for y in (188, 206):
+        f[y - 5:y + 5, 570:700] = (150, 200, 220)
+    assert log_section(f) == 1 and [round(y / 2) for y in log_rows(f)] == [94, 103]

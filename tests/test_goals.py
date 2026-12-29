@@ -8,6 +8,7 @@ from test_core import make
 from backseat.claude_mind import parse
 from backseat.goals import MOST_OPEN, GoalChange, Goals
 from backseat.memory import Diary
+from backseat.ports import Access, Event
 from backseat.watch.server import events
 
 
@@ -64,3 +65,29 @@ def test_no_double_no_empty_and_not_too_many_goals():  # R-MIND-5
 def test_parse_reads_goals():  # R-MIND-5
     d = parse({**BASE, "for_goal": 2, "goals": [{"id": 0, "text": "a", "state": "open", "source": "self", "why": "b"}]})
     assert d.goals == (GoalChange(0, "a", why="b"),) and d.for_goal == 2 and parse(BASE).goals == ()
+
+
+def test_quests_of_the_game_become_goals_and_the_log_decides_their_state():  # R-MIND-6
+    _, s, _ = make(engine_adapter, preset="watch")
+    log = [Event("quest", "quest log, Wolf (open): Kill it.", "log", {"quest": "Wolf", "state": "open", "text": "Kill it."}, Access.PLAYER)]
+    s.world.sensors[0].events = lambda: list(log)
+    s.turn()
+    s.turn()                                                      # read twice, and it stays one goal
+    assert [(g.text, g.source, g.state) for g in s.goals.all.values()] == [("Wolf: Kill it.", "game", "open")]
+    assert sum(e.kind == "quest" for e in s.diary.replay()) == 1
+    log[0] = Event("quest", "quest log, Wolf (done)", "log", {"quest": "Wolf", "state": "done"}, Access.PLAYER)
+    s.turn()
+    assert not s.goals.open() and "quest done: Wolf" in str(s.diary.recent(9))
+    again = Goals()
+    for e in s.diary.replay():
+        if e.kind == "goal":
+            again.restore(e.data)
+    assert again.all == s.goals.all
+
+
+def test_a_quest_that_was_given_up_comes_back_only_with_news():  # R-MIND-6
+    g = Goals()
+    g.from_log("Wolf", "open", "Kill it.")
+    g.change(GoalChange(1, state="dropped"))
+    assert g.from_log("Wolf", "open", "Kill it.") == ("", {}) and not g.open()
+    assert g.from_log("Wolf", "open", "It only wanted food.")[0] and g.open()

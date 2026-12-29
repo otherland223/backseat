@@ -31,6 +31,8 @@ LINES = {"type": "object", "additionalProperties": False, "required": ["lines"],
               "properties": {"speaker": {"type": "string"}, "text": {"type": "string"}}}}}}
 CHOICES = {"type": "object", "additionalProperties": False, "required": ["choices"],
            "properties": {"choices": {"type": "array", "items": {"type": "string"}}}}
+QUEST = {"type": "object", "additionalProperties": False, "required": ["title", "notes"],
+         "properties": {"title": {"type": "string"}, "notes": {"type": "array", "items": {"type": "string"}}}}
 
 INT, TEXT = {"type": "integer"}, {"type": "string"}
 FIND = {"type": "object", "additionalProperties": False,
@@ -95,6 +97,43 @@ def has_choices(f) -> bool:
     return bool(grey and inside.std() < 9 and 20 < inside.mean() < 60 and line > inside.mean() + 25)
 
 
+def window(f) -> int | None:
+    """How many things lie in the open window of a chest or a body. None when there is no such window."""
+    g = f[250:510].astype(int).mean(2).mean(0)             # two tables, each with light lines every 70 pixels
+    for left in (35, 895):
+        lines = [g[x - 2:x + 3].max() for x in range(left, left + 351, 70)]
+        cells = [g[x - 22:x - 14].mean() for x in range(left + 35, left + 351, 70)]
+        if np.mean(lines) - np.mean(cells) < 12:
+            return None
+    cells = [f[y + 12:y + 58, x + 12:x + 58].astype(int).mean(2) for y in range(103, 520, 70) for x in range(35, 380, 70)]
+    return sum(float(c.std()) > 5 for c in cells)           # measured: empty 3.0, the darkest thing 7.9
+
+
+LOG = (slice(100, 595), slice(330, 950))            # the page of the quest log
+LISTS = (slice(170, 580), slice(562, 945))          # the names of the quests at its right
+SECTIONS = (166, 225, 283)                          # current, completed, failed
+
+
+def log_section(f) -> int | None:
+    """Which part of the open quest log is chosen. Its name is white, the others are yellow."""
+    blue = [int(np.percentile(f[y - 18:y + 18, 430:540, 0], 97)) for y in SECTIONS]
+    return int(np.argmax(blue)) if max(blue) > 200 and sorted(blue)[-2] < max(blue) - 25 else None
+
+
+def log_rows(f) -> list[int]:
+    """Where each name of a quest stands, from top to bottom."""
+    bright = (f[LISTS].min(2) > 110).sum(1) > 2
+    found, start = [], None
+    for y, b in enumerate([*bright, False]):
+        if b and start is None:
+            start = y
+        elif not b and start is not None:
+            if y - start >= 5:
+                found.append(LISTS[0].start + (start + y) // 2)
+            start = None
+    return found
+
+
 def rows(f) -> list[float]:
     """How bright each line of the choices is. The selected one is the brightest."""
     letters = f[578:706, 248:1030].max(2).astype(int)
@@ -127,6 +166,7 @@ class Watcher:
         self.things: dict[str, dict] = {}
         self.boxes, self.letters = [], None
         self.pool = ThreadPoolExecutor(4)     # Claude reads and looks while the game goes on
+        self.quests: set[bytes] = set()       # pages of the quest log that were read already
         self.reading: list = []               # what people said, on its way, in the right order
         self.looking = None
         self.trace: list | None = None
@@ -221,6 +261,8 @@ class Watcher:
             return lambda: self._know([("dialogue.choices", job.result())])
         if dead(f):
             return lambda: self._know([("hero.dead", True), ("hero.health_percent", 0)])
+        if (n := window(f)) is not None:
+            return lambda: self._know([("window.things_inside", n)])
         if in_world(f):
             h, w = f.shape[:2]
             hp = [("hero.health_percent", round(100 * health(f)))]
@@ -479,6 +521,10 @@ def adapter(model="claude-haiku-5-5"):
                     r = yield from conversation()
                     return Result(r.status, f"with {spot.label}, {r.reason}")
                 yield
+            if window(screen.frame()) is not None:
+                yield from pause(0.6)                      # it fades in
+                n = window(screen.frame()) or 0
+                return Result(Status.DONE, f"{spot.label} is open, {n} things inside")
             return None if person else Result(Status.DONE, f"used {spot.label}, look what changed")
         return (yield from approach(lambda: find(target), walk, act, lambda: search(target),
                                     patience=7 if person else 3))
@@ -515,6 +561,94 @@ def adapter(model="claude-haiku-5-5"):
         yield from spin({"left": -1, "right": 1, "around": 2}[direction] * CAMERA.circle / 4)
         return Result(Status.DONE)
 
+    # The first key that has the wanted effect is kept, so nobody has to know the keys of this window.
+    take = ["Control_L", "Return", ("Control_L", "Left"), ("Control_L", "Right"), ("Control_L", "Up"), ("Control_L", "w"), "space"]
+    leave = ["Escape", "Tab", "BackSpace", "s"]
+
+    def first_that_works(tried, worked):
+        for key in list(tried):
+            if isinstance(key, tuple):
+                screen.both(*key, 0.15)
+            else:
+                keys.press(key)
+            yield from pause(0.5)
+            if worked():
+                tried.remove(key)
+                tried.insert(0, key)
+                eye.log(None, key=key, works=True)
+                return True
+        return False
+
+    def take_all():
+        n = start_n = window(screen.frame()) or 0
+        for side in ("", "Left", "Left"):                 # the selected place can be on the side of the hero
+            if side:
+                keys.press(side)
+                yield from pause(0.3)
+            while n and (yield from first_that_works(take, lambda: (window(screen.frame()) or 0) < n)):
+                n = window(screen.frame()) or 0
+            if not n:
+                break
+        yield from first_that_works(leave, lambda: window(screen.frame()) is None)
+        return Result(Status.DONE if n < start_n else Status.FAILED, f"took {start_n - n} of {start_n} things")
+
+    def close_window():
+        done = yield from first_that_works(leave, lambda: window(screen.frame()) is None)
+        return Result(Status.DONE if done else Status.FAILED, "" if done else "the window is still open")
+
+    def read_quests():
+        """Open the quest log like a human, look at each page, and read them after it is closed."""
+        def go(key, seconds=0.35):
+            keys.press(key)
+            yield from pause(seconds)
+        pages, lists, is_open = [], [], True
+        yield from go("l", 0.9)
+        try:
+            for _ in range(8):
+                if log_section(screen.frame()) in (0, None):
+                    break
+                yield from go("Up")
+            if log_section(screen.frame()) != 0:
+                return Result(Status.FAILED, "the quest log did not open")
+            f = screen.frame()
+            for i, y in enumerate(log_rows(f)):
+                yield from go("Right")
+                for _ in range(i):
+                    yield from go("Down", 0.15)
+                yield from go("Return", 0.6)
+                pages.append(np.vstack([f[y - 14:y + 14, 562:945], np.zeros((8, 383, 3), np.uint8)]))
+                pages[-1] = np.vstack([np.pad(pages[-1], ((0, 0), (0, 620 - 383), (0, 0))), screen.frame()[LOG]])
+                yield from go("Escape")
+                yield from go("Left")
+            for state in ("done", "failed"):
+                yield from go("Down")
+                f = screen.frame()
+                if n := len(log_rows(f)):
+                    lists.append((state, n, f[LISTS]))
+            yield from go("Escape", 0.5)
+            is_open = False
+        finally:
+            if is_open:
+                keys.press("Escape")
+        asked = [(p, eye.pool.submit(eye.eyes.ask, p, "A quest of a game: its title in the first line, below it the "
+                                     "notes about it, parted by ---. Write them exactly.", QUEST)) for p in pages if p.tobytes() not in eye.quests]
+        listed = [(s, n, eye.pool.submit(eye.eyes.ask, f, f"{n} titles of quests, one in each line. Write exactly these "
+                                         "lines, from top to bottom.", CHOICES)) for s, n, f in lists]
+        while not all(j.done() for *_, j in asked + listed):
+            yield
+        new = []
+        for p, job in asked:
+            a = job.result()
+            eye.quests.add(p.tobytes())
+            notes = [n for n in a["notes"] if n.strip(" -")]
+            new.append((a["title"].strip(), "open", notes))
+        for state, n, job in listed:
+            new += [(t.strip(), state, []) for t in job.result()["choices"][:n]]
+        for title, state, notes in new:
+            eye.new.append(Event("quest", f"quest log, {title} ({state}): {' '.join(notes)}", eye.name,
+                                 {"quest": title, "state": state, "text": notes[-1] if notes else ""}, P))
+        return Result(Status.DONE, f"{len(pages)} open quests, {sum(n for _, n, _ in lists)} closed. They are in your goals")
+
     def save_game():
         keys.press("F5")
         yield from pause(2.5)
@@ -540,15 +674,26 @@ def adapter(model="claude-haiku-5-5"):
     def answers(world):
         return [{"index": i} for i in range(len(world.get("dialogue.choices", ())))]
 
+    def opened(world):
+        return [{}] if world.get("window.things_inside") is not None else []
+
+    def full(world):
+        return opened(world) if world.get("window.things_inside") else []
+
     def ways(world):
-        return [] if world.get("dialogue.choices") or world.get("hero.dead") else [{"direction": d} for d in ("left", "right", "around")]
+        return [] if world.get("dialogue.choices") or world.get("hero.dead") or opened(world) else [{"direction": d} for d in ("left", "right", "around")]
 
     def can_save(world):
         return [{}] if (world.get("hero.health_percent") or 0) > 25 and not world.get("dialogue.choices") else []
+
+    def can_read(world):
+        return [{}] if world.get("hero.health_percent") and not world.get("dialogue.choices") else []
 
     def can_load(world):
         return [{}] if world.get("hero.dead") else []
     make = lambda *a, **k: Block(*a, eye, keys, **k)
     return [eye], keys, [make("go_to", go_to, things), make("interact", interact, living),
                          make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
-                         make("save_game", save_game, can_save), make("load_game", load_game, can_load)]
+                         make("save_game", save_game, can_save), make("load_game", load_game, can_load),
+                         make("read_quests", read_quests, can_read),
+                         make("take_all", take_all, full), make("close_window", close_window, opened)]

@@ -31,6 +31,9 @@ choose(index): answer in a dialogue, index from 0. turn(direction): look left, r
 save_game(): takes two seconds. Do it before anything that can kill the hero, such as a new or dark place, an animal or
 a fight, and after you reached something. load_game(): only when the hero is dead, goes on from the last save.
 The hero cannot fight yet, because you have no command for it. Keep away from animals and armed enemies.
+read_quests(): open the quest log of the game, which pauses it. Do it when a message says that something was written there,
+or when you do not know what to do. The quests then are in your goals, with the source game.
+take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
 What is out of view may still be there. Names of people appear when the hero stands before them."""
 
 p = argparse.ArgumentParser()

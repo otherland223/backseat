@@ -92,7 +92,7 @@ It is early. The core is built and tested. The first real game is *The Chronicle
 | Page to watch, with sound, thoughts and memory | Built. It only shows, you type in the terminal. |
 | Play smoothly | In work. One decision takes about 19 seconds, with the walk and the conversation. |
 | Goals that last for hours and restarts | Built, first tries |
-| Reading the quest log of the game | Next |
+| Archolos: read the quest log, search chests and bodies | Works, tried on few |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
 | Save before danger, load after a death | Built, first tries |
 | Fights, stairs, long ways | Planned |

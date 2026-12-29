@@ -1,4 +1,4 @@
-# Requirements: R-MIND-5
+# Requirements: R-MIND-5, R-MIND-6
 """What the player wants, over hours and restarts. Knows no game, and is no part of the memory.
 
 A quest is a goal that comes from the game. Every change is an event in the diary, so the goals
@@ -28,6 +28,7 @@ class Goal:
     source: str
     state: str = "open"
     why: str = ""
+    quest: str = ""       # its title in the quest log
 
 
 def _same(text: str) -> str:
@@ -46,7 +47,7 @@ class Goals:
         number = c.id or next((n for n, g in list(self.all.items()) if g.state == "open" and _same(g.text) == _same(text)), 0)
         old = self.all.get(number)
         if old is None:
-            if number or not text or c.state != "open" or len(self.open()) >= MOST_OPEN:
+            if number or not text or c.state != "open" or sum(not g.quest for g in self.open().values()) >= MOST_OPEN:
                 return "", {}
             source = "self" if c.source == "human" and not human_spoke else c.source      # it cannot pretend
             number, new = max(self.all, default=0) + 1, Goal(text, source, "open", c.why)
@@ -54,15 +55,30 @@ class Goals:
             # Only the human gives up what the human wants, or changes it.
             if old.source == "human" and not human_spoke and (c.state == "dropped" or text not in ("", old.text)):
                 return "", {}
-            new = Goal(text or old.text, old.source, c.state, c.why or old.why)
+            new = Goal(text or old.text, old.source, c.state, c.why or old.why, old.quest)
             if (_same(new.text), new.state) == (_same(old.text), old.state):
                 return "", {}
         self.all[number] = new
         what = "new goal" if old is None else "goal" if new.state == "open" else f"goal {new.state}"
         return f"{what}: {new.text}", {"id": number, **asdict(new)}
 
+    def from_log(self, title: str, state: str, text: str = "") -> tuple[str, dict]:
+        """A quest as the log of the game shows it now. The game knows best what is done."""
+        if not title or state not in STATES:
+            return "", {}
+        number, old = next(((n, g) for n, g in list(self.all.items()) if _same(g.quest) == _same(title)), (0, None))
+        new = Goal(f"{title}: {text}"[:300] if text else old.text if old else title, "game", state, old.why if old else "", title)
+        if old and (old.text, old.state) == (new.text, new.state):
+            return "", {}
+        if old and old.state == "dropped" and state == "open" and old.text == new.text:
+            return "", {}                                 # given up, and the log says nothing new
+        number = number or max(self.all, default=0) + 1
+        self.all[number] = new
+        what = {"open": "quest" if old else "new quest", "done": "quest done", "failed": "quest failed"}.get(state, "quest")
+        return f"{what}: {new.text}", {"id": number, **asdict(new)}
+
     def restore(self, data: dict) -> None:
-        self.all[data["id"]] = Goal(data["text"], data["source"], data["state"], data["why"])
+        self.all[data["id"]] = Goal(data["text"], data["source"], data["state"], data["why"], data.get("quest", ""))
 
     def open(self) -> dict[int, Goal]:
         return {n: g for n, g in list(self.all.items()) if g.state == "open"}

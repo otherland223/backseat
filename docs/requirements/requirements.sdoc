@@ -494,6 +494,8 @@ STATEMENT: >>>
 When the game has a quest log, the player shall read it like a human does, and take the tasks over as goals with the source 'game'. A game without a quest log shall work too: then goals come from conversations, from the human and from the player itself.
 <<<
 RATIONALE: >>>
+Partly built: in Archolos the log is read, and its quests are goals. The check with three new tasks is not done yet.
+
 The quest log is a list that the game itself keeps right. What a person says can be forgotten, misunderstood or a lie.
 <<<
 VERIFICATION: >>>

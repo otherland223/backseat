@@ -153,6 +153,12 @@ class Session:
 
     def _listen(self) -> None:
         for event in self.world.events():
+            if event.kind == "quest":        # the log shows old entries again and again
+                with self._lock:
+                    text, data = self.goals.from_log(event.data["quest"], event.data["state"], event.data.get("text", ""))
+                    if not text:
+                        continue
+                    self._record(Event("goal", text, "game", data))
             self._news.append(event.text)
             self._record(event)
 

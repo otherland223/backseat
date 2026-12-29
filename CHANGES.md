@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.0, 29 December 2026
+
+- Archolos: open a chest or a dead body, take the things, and close it again. Before, the open window blocked the hero.
+- Archolos: read the quest log. Its quests become goals, and the game says when they are done.
+
 ## 0.1.0, 29 December 2026
 
 The first version that others can look at.
