@@ -113,3 +113,12 @@ def test_shows_what_the_player_is_doing(site, tmp_path):  # R-TELL-7
     assert json.loads(get(f"/events?trial={NAME}")[1])["doing"] == ""
     (tmp_path / NAME / "doing.txt").write_text("walks")
     assert json.loads(get(f"/events?trial={NAME}")[1])["doing"] == "walks"
+
+
+def test_the_picture_thread_ends_with_the_program(tmp_path):  # R-TELL-7
+    code = ("import sys, pathlib, numpy as np, threading; from backseat.watch.server import Live\n"
+            "class Eye:\n    def frame(self): return np.zeros((720, 1280, 3), np.uint8)\n"
+            "import atexit; atexit.register(lambda: print(threading.active_count()))\n"
+            "live = Live(Eye, pathlib.Path(sys.argv[1]) / 'last.jpg'); live.next(0)")
+    r = subprocess.run([sys.executable, "-c", code, str(tmp_path)], capture_output=True, text=True, timeout=30)
+    assert (r.returncode, r.stdout.strip()) == (0, "1"), r.stderr

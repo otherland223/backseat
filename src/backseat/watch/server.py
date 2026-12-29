@@ -7,6 +7,7 @@ The sound comes from `open_sound()`, a process that writes 16 bit stereo at 4800
 """
 from __future__ import annotations
 
+import atexit
 import json
 import pathlib
 import re
@@ -40,11 +41,19 @@ class Live:
         self.new = threading.Condition()
         if keep.exists():
             self.picture = keep.read_bytes()
-        threading.Thread(target=self._work, daemon=True).start()
+        self._end = threading.Event()
+        self._thread = threading.Thread(target=self._work, daemon=True)
+        self._thread.start()
+        atexit.register(self.stop)
+
+    def stop(self) -> None:
+        """Also called when the program ends: a thread that is still inside OpenCV then can crash Python."""
+        self._end.set()
+        self._thread.join(5)
 
     def _work(self):
         eye, saved = None, 0.0
-        while True:
+        while not self._end.is_set():
             now = time.monotonic()
             # Without a viewer, one picture in 5 seconds is enough for "the last picture".
             pause = 1 / PER_SECOND if now - self.wanted < 5 else 5
@@ -60,7 +69,7 @@ class Live:
                     saved = now
             except (Exception, SystemExit):       # the game was closed, or is just starting
                 eye, self.running, pause = None, False, 2
-            time.sleep(pause)
+            self._end.wait(pause)
 
     def next(self, after: int, wait=1.0):
         self.wanted = time.monotonic()
