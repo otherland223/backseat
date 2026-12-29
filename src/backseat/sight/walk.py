@@ -1,0 +1,181 @@
+# Requirements: R-BODY-7
+"""Walk to a point on the floor of the picture. The mind points at it once, this loop does the rest.
+
+It turns the hero by a calculated angle, runs, and counts the way by watching the floor. So it
+knows when it is there and when the hero is stuck. It does not follow the target itself: straight
+ahead, the hero hides it. After a long way, or when the target moves, the mind has to look again.
+"""
+from __future__ import annotations
+
+import math
+import time
+from typing import Callable
+
+import cv2
+import numpy as np
+
+from ..ports import Result, Status
+from .camera import Camera
+
+HALF = 0.5              # the loop works on a smaller picture, which is quicker and less noisy
+PORTION = 20            # games limit how far the mouse can turn the hero in one picture,
+RHYTHM = 0.025          # so portions that come faster than the pictures get lost
+REACH = 0.35            # stop this far before the point, so that the hero does not run into it
+SIDESTEPS = ((1, 0.5), (-1, 1.0), (1, 1.6))   # when stuck: to which side, and for how many seconds
+PAST = 0.7              # after a sidestep, go so far straight on before aiming again
+LONGEST = 6.0           # farther away, a small error of pointing is a large error on the floor
+
+
+def small(frame) -> np.ndarray:
+    grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    grey = cv2.resize(grey, None, fx=HALF, fy=HALF, interpolation=cv2.INTER_AREA)
+    # Dark rooms have little contrast, and following points needs some.
+    return cv2.createCLAHE(3.0, (8, 8)).apply(grey)
+
+
+def flow(old, new, points):
+    """Where points of the old picture are in the new one. Checked forwards and backwards."""
+    if len(points) == 0:
+        return points, points
+    p = points.astype(np.float32).reshape(-1, 1, 2)
+    args = dict(winSize=(21, 21), maxLevel=4)
+    q, ok, _ = cv2.calcOpticalFlowPyrLK(old, new, p, None, **args)
+    back, ok2, _ = cv2.calcOpticalFlowPyrLK(new, old, q, None, **args)
+    good = (ok.ravel() == 1) & (ok2.ravel() == 1) & (np.abs(p - back).max(axis=(1, 2)) < 1.0)
+    return p.reshape(-1, 2)[good], q.reshape(-1, 2)[good]
+
+
+def way(old, new, camera: Camera) -> tuple[float, float] | None:
+    """How far the hero moved to the right and forward between two pictures. None when the floor is not clear."""
+    h, w = old.shape
+    mask = np.zeros_like(old)
+    top = int((camera.horizon + 0.12 * camera.height) * HALF)
+    mask[top:int(0.93 * h)] = 255
+    mask[:, int(0.38 * w):int(0.62 * w)] = 0          # the hero
+    p = cv2.goodFeaturesToTrack(old, 200, 0.005, 6, mask=mask)
+    if p is None:
+        return None
+    a, b = flow(old, new, p.reshape(-1, 2))
+    if len(a) < 12:
+        return None
+    side_before, before = camera.floor(a[:, 0] / HALF, a[:, 1] / HALF)
+    side_after, after = camera.floor(b[:, 0] / HALF, b[:, 1] / HALF)
+    return float(np.median(side_before - side_after)), float(np.median(before - after))
+
+
+class Walk:
+    """`see()` gives a picture, `forward(bool)` holds or releases the key, `turn(steps)` moves
+    the mouse. `sidestep(-1, 0 or 1)` holds the key for left, none or right. `arrived(picture)` can add a sign of the game that ends the walk early."""
+
+    def __init__(self, see: Callable, forward: Callable, turn: Callable, camera: Camera,
+                 x: float, y: float, reach: float = REACH, arrived: Callable = lambda frame: False,
+                 sidestep: Callable | None = None,
+                 seconds: float = 12, clock=time.monotonic):
+        self.see, self.forward, self.turn, self.camera = see, forward, turn, camera
+        self.arrived, self.clock, self.sidestep = arrived, clock, sidestep
+        self.tries, self.side, self.until, self.past = 0, 0.0, 0.0, None
+        self.end, self.phase, self.walked = clock() + seconds, "turn", 0.0
+        self.last, self.slow_since, self.quiet = None, None, 0.0
+        aim = camera.aim(x, y)
+        self.aim = aim
+        self.at, self.heading = [0.0, 0.0], 0.0      # where the hero is now, seen from the start
+        if aim is None:
+            return
+        steps, distance = aim
+        self.left = steps
+        self.goal = max(0.0, distance - reach)
+        self.short = self.goal > LONGEST
+        self.goal = min(self.goal, LONGEST)
+
+    def cancel(self) -> None:
+        self.forward(False)
+        if self.sidestep:
+            self.sidestep(0)
+
+    def _moved(self, right, forward) -> None:
+        s, c = math.sin(self.heading), math.cos(self.heading)
+        self.at[0] += right * c + forward * s
+        self.at[1] += forward * c - right * s
+
+    def now(self, right, forward) -> tuple[float, float]:
+        """Where a place is now, that was here (to the right, forward) before the walk."""
+        x, y = right - self.at[0], forward - self.at[1]
+        s, c = math.sin(self.heading), math.cos(self.heading)
+        return x * c - y * s, x * s + y * c
+
+    def _end(self, status, why) -> Result:
+        self.cancel()
+        return Result(status, why)
+
+    def poll(self) -> Result | None:
+        if self.aim is None:
+            return self._end(Status.FAILED, "this point is not on the floor, point at the feet")
+        now = self.clock()
+        if now > self.end:
+            return self._end(Status.TIMEOUT, "the walk took too long")
+        if self.phase == "turn":
+            if self.left and now < self.quiet:
+                return None
+            if self.left:
+                step = max(-PORTION, min(PORTION, self.left))
+                self.turn(step)
+                self.left -= step
+                self.heading += 2 * math.pi * step / self.camera.circle
+                self.quiet = now + (RHYTHM if self.left else self.camera.settle)
+            elif now >= self.quiet:
+                self.phase = "run"
+                if self.goal <= 0:
+                    return self._end(Status.DONE, "the hero was there already")
+                self.last, self.slow_since = small(self.see()), now
+                self.forward(True)
+            return None
+        if self.phase == "side":
+            return self._around(now)
+        frame = self.see()
+        if self.arrived(frame):
+            return self._end(Status.DONE, "the game shows the target in front of the hero")
+        picture = small(frame)
+        moved = way(self.last, picture, self.camera)
+        self.last = picture
+        ahead = None if moved is None else moved[1]
+        if ahead is not None and -0.05 < ahead < 0.6:
+            self.walked += max(0.0, ahead)
+            self._moved(0.0, max(0.0, ahead))
+        if ahead is None or ahead > 0.004:
+            self.slow_since = now
+        if self.past is not None and self.walked >= min(self.past, self.goal):
+            return self._aim_again(now)
+        if self.walked >= self.goal:
+            return self._end(Status.DONE, "walked a part of the way, look again" if self.short
+                             else "the hero is at the point")
+        if now - self.slow_since > 0.5 and self.sidestep and self.tries < len(SIDESTEPS):
+            self.forward(False)
+            direction, seconds = SIDESTEPS[self.tries]
+            self.sidestep(direction)
+            self.phase, self.until, self.past = "side", now + seconds, None
+            self.tries += 1
+            return None
+        if now - self.slow_since > 0.7:
+            return self._end(Status.FAILED, f"stuck after {self.walked:.1f} of {self.goal:.1f}")
+        return None
+
+    def _around(self, now) -> None:
+        """Step to the side of what is in the way, and look in the same direction as before."""
+        picture = small(self.see())
+        moved = way(self.last, picture, self.camera)
+        self.last = picture
+        if moved is not None and abs(moved[0]) < 0.6:
+            self.side += moved[0]
+            self._moved(moved[0], 0.0)
+        if now >= self.until:
+            self.sidestep(0)
+            self.phase, self.past, self.slow_since = "run", self.walked + PAST, now
+            self.forward(True)
+
+    def _aim_again(self, now) -> None:
+        """The obstacle is behind the hero, so turn to the target from the new place."""
+        self.forward(False)
+        ahead = self.goal - self.walked
+        self.left = round(math.atan2(-self.side, ahead) / (2 * math.pi) * self.camera.circle)
+        self.goal, self.walked, self.side, self.past = math.hypot(self.side, ahead), 0.0, 0.0, None
+        self.phase, self.quiet = "turn", now + (0 if self.left else self.camera.settle)

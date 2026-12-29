@@ -1,0 +1,29 @@
+[project]
+name = "backseat"
+version = "0.1.0"
+description = "An AI plays a story game, and you steer from the back seat"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []      # the core needs only Python
+
+[project.optional-dependencies]
+screen = ["numpy", "opencv-python-headless", "python-xlib"]   # play by looking at the screen
+
+[dependency-groups]
+dev = ["pytest", "numpy", "opencv-python-headless", "python-xlib"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "examples"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 160
+
+[tool.ruff.lint]
+ignore = ["E702", "E731"]      # two short steps on one line are easier to read in tests

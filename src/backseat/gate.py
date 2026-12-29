@@ -1,0 +1,78 @@
+# Requirements: R-ASK-1, R-ASK-2
+"""Decides whether the human is asked. The mind describes, this code decides."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import IntEnum
+
+from .character import Change
+from .goals import GoalChange
+from .ports import Command
+from .skills import Recipe
+
+
+class Level(IntEnum):
+    DO = 0        # just do it
+    ANNOUNCE = 1  # say it and do it
+    ASK = 2       # ask. Gate.on_silence says what happens without an answer
+    WAIT = 3      # ask, and wait as long as it takes
+
+
+CATEGORIES = ("routine", "exploration", "economy", "combat", "quest",
+              "character", "relationship", "story", "moral")
+
+_D, _N, _A, _W = Level
+PRESETS = {
+    "watch":      dict(zip(CATEGORIES, (_D, _D, _D, _D, _D, _D, _N, _N, _N))),
+    "highlights": dict(zip(CATEGORIES, (_D, _D, _D, _D, _N, _N, _N, _W, _W))),
+    "coop":       dict(zip(CATEGORIES, (_D, _D, _N, _D, _A, _W, _A, _W, _W))),
+    "director":   dict(zip(CATEGORIES, (_D, _A, _A, _A, _W, _W, _W, _W, _W))),
+}
+
+
+@dataclass(frozen=True)
+class Decision:
+    category: str
+    options: tuple[Command, ...]
+    choice: int = 0
+    why: str = ""
+    reversible: bool | None = None   # None means unknown, and unknown is not "yes"
+    unsure: bool = False
+    thought: str = ""               # for the narrative stream. A stated reason, not a proof
+    new_skill: Recipe | None = None  # a proposal, used only when the switch allows it
+    character: Change | None = None  # a wish to change its own values
+    goals: tuple[GoalChange, ...] = ()
+    for_goal: int = 0                # the number of the goal that this serves
+
+
+@dataclass
+class Gate:
+    preset: str = "coop"
+    overrides: dict[str, Level] = field(default_factory=dict)
+    on_silence: str = "wait"   # "wait": go on only when it can be undone. "ai": unless it cannot
+
+    def level(self, d: Decision, at_least: str | None = None) -> Level:
+        """`at_least`: the category that the building block itself has, if it has one."""
+        return max(self._level(c, d) for c in (d.category, at_least) if c is not None)
+
+    def _level(self, category: str, d: Decision) -> Level:
+        if category in self.overrides:
+            return Level(self.overrides[category])      # the human said it explicitly
+        # An unknown category is treated like the most important one.
+        level = PRESETS[self.preset].get(category, PRESETS[self.preset]["moral"])
+        if self.preset == "watch":
+            return level
+        # Doubt and "no way back" can only add a question. In small things they add none,
+        # because then the human would be asked all the time.
+        small = level is Level.DO
+        if d.reversible is False:
+            level = max(level, Level.ANNOUNCE if small else Level.ASK)
+        if d.unsure and len(d.options) > 1 and not small:
+            level = max(level, Level.ASK)
+        return level
+
+    def may_go_on(self, d: Decision, level: Level) -> bool:
+        """The human was asked and did not answer."""
+        if level is Level.WAIT:
+            return False
+        return d.reversible is True or (self.on_silence == "ai" and d.reversible is None)

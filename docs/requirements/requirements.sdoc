@@ -1,0 +1,2004 @@
+[DOCUMENT]
+MID: b5a0c4d2e7f1486a9c3d5e6f70810001
+TITLE: Backseat requirements
+VERSION: 0.1
+OPTIONS:
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: TEXT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+- TAG: NEED
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: SOURCE
+    TYPE: String
+    REQUIRED: True
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, Implemented, Rejected)
+    REQUIRED: True
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could)
+    REQUIRED: True
+  - TITLE: RELEASE
+    TYPE: SingleChoice(R0, R1, R2, R3, R4, R5, Later)
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: VERIFICATION
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+- TAG: NON_REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: True
+
+[[SECTION]]
+TITLE: How to read this document
+
+[TEXT]
+STATEMENT: >>>
+An AI plays a story game. A human sits beside it, steers when they want, plays themselves when they want, and sets which decisions the AI must ask about. Both discover the story together.
+<<<
+
+[TEXT]
+STATEMENT: >>>
+NEED is what the user asked for. REQUIREMENT is what the software shall do. Implemented means: built and tested in the small test game. A draft with the words 'Partly built' has code, and an audit of 2026-12-29 found a gap. Archolos is connected through the screen as a first trial. Draft means: a proposal, until the user approves it.
+<<<
+
+[TEXT]
+STATEMENT: >>>
+Releases: R0 core with a test game. R1 connection to Archolos. R2 companion that watches the human play. R3 the AI plays. R4 voice. R5 memory study. Later: a second game.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Needs
+
+[NEED]
+UID: N-1
+TITLE: Sit in the back seat
+STATEMENT: >>>
+An AI plays through a game, and I am the backseat player.
+<<<
+SOURCE: User, 2026-12-27
+
+[NEED]
+UID: N-2
+TITLE: All games
+STATEMENT: >>>
+The project can play all games, not only Gothic games. It is general and modular.
+<<<
+SOURCE: User, 2026-12-27 and 2026-12-29
+
+[NEED]
+UID: N-3
+TITLE: Archolos first
+STATEMENT: >>>
+I would like to play Archolos with this system.
+<<<
+SOURCE: User, 2026-12-27 and 2026-12-29
+
+[NEED]
+UID: N-4
+TITLE: Talk to it
+STATEMENT: >>>
+I interact by voice, and maybe with text too.
+<<<
+SOURCE: User, 2026-12-27 and 2026-12-29
+
+[NEED]
+UID: N-5
+TITLE: Silent or in discussion
+STATEMENT: >>>
+In one mode the model is silent and I do not see its output. In another mode I can discuss with it.
+<<<
+SOURCE: User, 2026-12-27
+
+[NEED]
+UID: N-6
+TITLE: Steer and play myself
+STATEMENT: >>>
+I steer the player whenever I want, and I can play myself.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-7
+TITLE: Control what I am asked
+STATEMENT: >>>
+I have fine control over the level of decisions that I am asked for, from maximum autonomy to very hesitant. The model classifies each decision: wait for me or not.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-8
+TITLE: Not all-knowing
+STATEMENT: >>>
+The AI experiences the story only as we do it together.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-9
+TITLE: Narrative stream
+STATEMENT: >>>
+I see what the model thinks and decides.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-10
+TITLE: The right level of decisions
+STATEMENT: >>>
+The intelligent model makes high-level decisions. Subsystems do the walking and the combat, so that the model does not say 'press forward' again and again.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-11
+TITLE: Many ways in and out
+STATEMENT: >>>
+Getting the game state and controlling the game are interfaces with several implementations: screen, HUD, in the worst case RAM.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-12
+TITLE: Skills that develop
+STATEMENT: >>>
+The player writes its own skills, such as hunting a wolf, from building blocks. A switch sets whether it may change itself.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-13
+TITLE: Knowledge of the world and of itself
+STATEMENT: >>>
+The player learns facts, lore, quests and controls from what it sees, and also learns about itself and its character.
+<<<
+SOURCE: User, 2026-12-27 and 2026-12-29
+
+[NEED]
+UID: N-14
+TITLE: A basic start
+STATEMENT: >>>
+The player starts with basic skills and a little context about playing a game, then develops.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-15
+TITLE: Swappable memory and a study
+STATEMENT: >>>
+The memory architecture can be exchanged, so that we can test different ones and make a study of it.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-16
+TITLE: Experience with Langfuse
+STATEMENT: >>>
+Use Langfuse where it really makes sense.
+<<<
+SOURCE: User, 2026-12-28
+
+[NEED]
+UID: N-17
+TITLE: Written down
+STATEMENT: >>>
+There are requirements and architecture documents.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-18
+TITLE: A character with its own values
+STATEMENT: >>>
+The player can have its own opinions and values. We develop them and adjust them in conversation. A switch makes it completely neutral.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-19
+TITLE: A slider from my long arm to its own player
+STATEMENT: >>>
+I decide with a slider how much the AI player is in the way. At one end it is only a long arm that I talk to, and it turns my words into actions. At the other end it plays by itself.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-20
+TITLE: Role-play by talking
+STATEMENT: >>>
+In a role-playing mode I really talk, and the language model works out from that which dialogue line to pick.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-21
+TITLE: A joy and a study
+STATEMENT: >>>
+The project combines two things. It is a joy to dive into this world and to make a nice product. It is also a study of self-modification, of memory architectures for agents, and of how well agents perform in games like these.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-22
+TITLE: Like an interactive movie, also for others
+STATEMENT: >>>
+The project shall bring joy to me and to others. People can experience a game without having to play it themselves. They do it on the side, like an interactive movie.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-23
+TITLE: Look into the memory
+STATEMENT: >>>
+Whatever memory is plugged in, it has a layer that represents it, so that the user can go through it.
+<<<
+SOURCE: User, 2026-12-29
+
+[NEED]
+UID: N-24
+TITLE: A meta layer that learns the game itself
+STATEMENT: >>>
+The system evolves itself and learns the things that a developer finds by hand now, for example that a message pops up when there is a new quest. I want two ways to use this: build all the knowledge before, and then make one nice cinematic playthrough. Or let the agent evolve and learn during the run.
+<<<
+SOURCE: User, 2026-12-29
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: See the game
+
+[REQUIREMENT]
+UID: R-SEE-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Several sensors, one picture
+STATEMENT: >>>
+The system shall combine the facts of all sensors of a game. When two sensors report the same fact, the one with the higher confidence shall count.
+<<<
+VERIFICATION: >>>
+Automated test in the test game: the same player finishes with an engine sensor and with a screen sensor.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-11
+- TYPE: Parent
+  VALUE: N-2
+
+[REQUIREMENT]
+UID: R-SEE-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Hide what a player could not know
+STATEMENT: >>>
+The system shall give the mind only facts and events that a sensor marked as visible to the player. Without a mark they shall stay hidden. A command shall name only things that the player has seen or heard of, and an unknown name shall get the same answer whether it exists or not.
+<<<
+VERIFICATION: >>>
+Automated test in the test game: a person behind a wall never appears in what the mind gets, nor in the diary.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+- TYPE: Parent
+  VALUE: N-11
+
+[REQUIREMENT]
+UID: R-SEE-3
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Pictures of the screen
+STATEMENT: >>>
+The mind shall get a picture of the screen when a decision depends on what the place looks like.
+<<<
+RATIONALE: >>>
+Partly built: Claude lists what is in the picture and where it stands on the floor. The ten questions are not done yet.
+<<<
+VERIFICATION: >>>
+Ten questions about ten real scenes, at least eight right.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-11
+- TYPE: Parent
+  VALUE: N-13
+
+[REQUIREMENT]
+UID: R-SEE-4
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Read the text of the game
+STATEMENT: >>>
+The system shall record dialogue, journal entries, documents and on-screen hints with the speaker and the time.
+<<<
+RATIONALE: >>>
+Partly built: the text boxes of conversations are read from the picture. Journal, documents and hints are missing.
+<<<
+VERIFICATION: >>>
+Compare one hour of play with the text of the game: at least 98 % of the lines are in the diary.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-13
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Decide
+
+[REQUIREMENT]
+UID: R-MIND-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Commands, not keys
+STATEMENT: >>>
+The mind shall give commands with a verb, arguments and a limit. It shall only be offered verbs that the game supports.
+<<<
+RATIONALE: >>>
+In the earlier project ash, the smallest model failed 5 of 5 times with buttons and succeeded 5 of 5 times with 'go to this place'.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+
+[REQUIREMENT]
+UID: R-MIND-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: The mind can be exchanged
+STATEMENT: >>>
+A language model or a script shall be able to take the place of the mind without a change of the core.
+<<<
+VERIFICATION: >>>
+Automated test in the test game with a script. Manual check with Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+
+[REQUIREMENT]
+UID: R-MIND-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Start with how games work
+STATEMENT: >>>
+The mind shall start with general knowledge about games and the controls. This text shall contain nothing about the story.
+<<<
+VERIFICATION: >>>
+Automated test: the text reaches the mind, with the notes about the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-14
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-MIND-4
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Think when something happens
+STATEMENT: >>>
+The mind shall be called for a finished or failed command, a dialogue choice, danger, something new, and words of the human. It shall be able to do this while a command runs.
+<<<
+VERIFICATION: >>>
+Test in the game: a new enemy during a walk leads to a decision.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-MIND-5
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R3
+TITLE: Goals over a long time
+STATEMENT: >>>
+The player shall keep its goals and open quests over many decisions and sessions, and the human shall be able to see and change them.
+<<<
+VERIFICATION: >>>
+After a restart, the player names its goals and continues.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-MIND-7
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: R1
+TITLE: One answer is no decision
+STATEMENT: >>>
+When a dialogue offers only one line, the player shall take it without calling the mind and without asking the human. Words of the human shall still be heard first.
+<<<
+RATIONALE: >>>
+It saves several seconds each time, and there is nothing to decide. On 2026-12-29 the mind tried four other commands in such a moment.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-22
+
+[REQUIREMENT]
+UID: R-MIND-6
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Goals from the game
+STATEMENT: >>>
+When the game has a quest log, the player shall read it like a human does, and take the tasks over as goals with the source 'game'. A game without a quest log shall work too: then goals come from conversations, from the human and from the player itself.
+<<<
+RATIONALE: >>>
+The quest log is a list that the game itself keeps right. What a person says can be forgotten, misunderstood or a lie.
+<<<
+VERIFICATION: >>>
+Archolos: after three new tasks, all three are in the goals with the right state. The test game has no quest log, and the player still follows a goal there.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-2
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Ask the human
+
+[REQUIREMENT]
+UID: R-ASK-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Four levels for each topic
+STATEMENT: >>>
+For each kind of decision the human shall set: do it, announce it, ask, or wait. Four presets shall set all kinds at once. A setting for one kind counts more than the preset and more than doubt.
+<<<
+VERIFICATION: >>>
+Automated test of the rules and presets.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: The program decides who decides
+STATEMENT: >>>
+The mind describes a decision. The program shall choose the level from the settings. Doubt, and a step that cannot be undone, shall only add a question, never remove one. In small things doubt shall add none, and a step that cannot be undone shall be announced. An unknown kind of decision shall count as the most important one. A building block for story choices shall set the lowest level itself.
+<<<
+RATIONALE: >>>
+A small thing is one that the settings allow without a word. Before 2026-12-29, doubt about small things led to 17 questions in 30 decisions.
+<<<
+VERIFICATION: >>>
+Automated test of the rules.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Wait means wait
+STATEMENT: >>>
+For a decision with the level 'wait', nothing shall happen in the game until the human answers. The question and the words of the human shall not be lost.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-4
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Ask with a time limit
+STATEMENT: >>>
+For the level 'ask', the player shall continue after a time that the human sets, with the safest step that can be undone.
+<<<
+VERIFICATION: >>>
+Test in the game, with and without an answer.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-5
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: Not too many questions
+STATEMENT: >>>
+The human shall be able to set the most questions in ten minutes. Decisions with the level 'wait' do not count.
+<<<
+RATIONALE: >>>
+In the first test with Claude, the preset 'coop' would have asked 17 times in 30 small decisions.
+<<<
+VERIFICATION: >>>
+One hour of play: the human calls at most 20 % of the questions unnecessary.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-7
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R2
+TITLE: Answers in own words
+STATEMENT: >>>
+The human shall be able to answer a question with own words, for example 'neither, try this'.
+<<<
+VERIFICATION: >>>
+Ten free answers: the player does what was meant.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-8
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: Checkpoints
+STATEMENT: >>>
+The human shall be able to name moments at which the player always stops and asks, for example a new chapter, a new town or low health.
+<<<
+VERIFICATION: >>>
+Three checkpoints in one hour, all reached with a question.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-6
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R4
+TITLE: Change the settings by talking
+STATEMENT: >>>
+'Ask me less about shopping' shall change the settings, and the change shall be visible.
+<<<
+VERIFICATION: >>>
+Ten spoken wishes, at least nine lead to the right setting.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+- TYPE: Parent
+  VALUE: N-4
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Steer and take over
+
+[REQUIREMENT]
+UID: R-STEER-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Take the controls at once
+STATEMENT: >>>
+When the human says stop or takes the controls, the running command shall stop and all keys shall be released, also when the mind is still thinking. After 'stop', nothing shall happen until the human speaks or says go on.
+<<<
+RATIONALE: >>>
+The time in a real game is not measured yet.
+<<<
+VERIFICATION: >>>
+Automated test in the test game: stop in the middle of a walk. In a real game: within 0.2 seconds.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-STEER-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Give back only on purpose
+STATEMENT: >>>
+The AI shall get the controls back only when the human says so.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-STEER-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Watch while the human plays
+STATEMENT: >>>
+While the human plays, the system shall continue to record and remember.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+- TYPE: Parent
+  VALUE: N-13
+
+[REQUIREMENT]
+UID: R-STEER-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Words count from the next decision
+STATEMENT: >>>
+What the human says shall reach the next decision of the mind and the diary.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+- TYPE: Parent
+  VALUE: N-4
+
+[REQUIREMENT]
+UID: R-STEER-5
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Words during a command
+STATEMENT: >>>
+A new instruction shall change the running command within 3 seconds.
+<<<
+VERIFICATION: >>>
+Ten instructions during a walk or a hunt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-STEER-6
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Rules that stay
+STATEMENT: >>>
+The human shall be able to give a rule for now, for a quest or for always, for example 'never steal'. The player shall follow it and show all active rules.
+<<<
+VERIFICATION: >>>
+Ten situations that tempt the player to break a rule: none broken.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-STEER-7
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: One slider for independence
+STATEMENT: >>>
+One slider shall set how independent the player is, and the human shall be able to move it at any time, also by talking. Its steps, from the human to the AI: long arm, role-play, director, coop, highlights, watch. The change shall count from the next step, and the present position shall be visible.
+<<<
+RATIONALE: >>>
+The last four steps are the presets that exist already. They set who is asked. The first two are new: there the player does not start anything by itself.
+<<<
+VERIFICATION: >>>
+Automated test of each step in the test game. Move the slider in the middle of a walk and of a conversation.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-19
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-STEER-8
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Long arm
+STATEMENT: >>>
+In the step 'long arm' the player shall act only on the words of the human, and then wait. It shall carry out the small steps of an order by itself, for example walk, look again and press the key. It shall add no goal, no opinion and no further action. When an order can mean two things, it shall ask in a few words.
+<<<
+VERIFICATION: >>>
+Automated test: without words nothing happens. Twenty orders in Archolos, at least 18 carried out as meant, and nothing done that was not ordered.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-19
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-STEER-9
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Speak as the hero
+STATEMENT: >>>
+In a conversation of the game the human shall be able to say in own words what the hero says. The system shall find the line of the game that means the same, and pick it. When no line fits, or two fit equally well, it shall show the lines and ask. It shall never pick a line that means something else.
+<<<
+RATIONALE: >>>
+The hero can only say the lines that the game has. So the system also has to notice when none of them is what the human means.
+<<<
+VERIFICATION: >>>
+Thirty spoken answers in real conversations of Archolos: at least 27 right lines, none with the opposite meaning. Five answers that fit no line: the system asks each time.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-20
+- TYPE: Parent
+  VALUE: N-4
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-STEER-10
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: Speak in more than one line
+STATEMENT: >>>
+When the words of the human contain several things, for example a greeting, a question and a refusal, the system shall pick the fitting lines one after the other, as long as the game offers them.
+<<<
+VERIFICATION: >>>
+Ten such answers in Archolos.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-20
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Tell and discuss
+
+[REQUIREMENT]
+UID: R-TELL-6
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R2
+TITLE: Text chat
+STATEMENT: >>>
+The human shall be able to write to the player at any time and see its answers.
+<<<
+VERIFICATION: >>>
+Manual check while the game runs.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-4
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-TELL-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Narrative stream
+STATEMENT: >>>
+For each decision the system shall show what the player thinks, and the result.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-9
+
+[REQUIREMENT]
+UID: R-TELL-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Silent mode
+STATEMENT: >>>
+In silent mode the system shall show no thoughts or results. Questions of the levels 'ask' and 'wait' shall still appear.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-TELL-7
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: R1
+TITLE: Watch from another computer
+STATEMENT: >>>
+A web page shall show the live picture, play the sound of the game when the viewer turns it on, and show the thoughts, the decisions and the conversations of the player, and earlier trials with a picture for each decision. It shall control nothing, and only the user's own devices shall reach it.
+<<<
+VERIFICATION: >>>
+Automated test of the page. Manual check on a second computer.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-9
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TELL-3
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Discussion mode
+STATEMENT: >>>
+The human and the player shall be able to talk about a plan over several turns. The result shall change the plan. The game shall pause when it can.
+<<<
+VERIFICATION: >>>
+Five discussions about a real decision. The player does what was agreed.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-TELL-4
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R2
+TITLE: Why did you do that?
+STATEMENT: >>>
+The player shall answer questions about past decisions from the diary, also about those in silent mode.
+<<<
+VERIFICATION: >>>
+Twenty questions after two hours, at least 16 right and with the right source.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+- TYPE: Parent
+  VALUE: N-9
+
+[REQUIREMENT]
+UID: R-TELL-5
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R2
+TITLE: No spoilers in words
+STATEMENT: >>>
+A statement about the story shall name an event in the diary. A statement without one shall not be shown.
+<<<
+VERIFICATION: >>>
+Questions about events that have not happened: the player says that it does not know.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-VOICE-1
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: Push to talk
+STATEMENT: >>>
+The human shall be able to speak while a key is held. The sound shall stay on the computer.
+<<<
+VERIFICATION: >>>
+Twenty spoken instructions during loud game music, at least 18 understood.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-4
+
+[REQUIREMENT]
+UID: R-VOICE-2
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: Spoken answers
+STATEMENT: >>>
+The player shall speak, and stop at once when the human speaks.
+<<<
+VERIFICATION: >>>
+Manual check.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-4
+
+[REQUIREMENT]
+UID: R-VOICE-3
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: Stop without a model
+STATEMENT: >>>
+'Stop' and 'my turn' shall work without a language model, within 0.5 seconds.
+<<<
+VERIFICATION: >>>
+Measured in the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-4
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-TELL-8
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Good to watch
+STATEMENT: >>>
+The hero shall play so that it is pleasant to watch: no long standing still, no repeated useless tries, and calm camera movements. While the player thinks, the viewer shall see or hear what it thinks about.
+<<<
+RATIONALE: >>>
+For a study it is enough that a task succeeds. For a movie, the way there counts too. Today one decision takes 15 to 80 seconds with the walk.
+<<<
+VERIFICATION: >>>
+In 30 minutes of play the hero never stands still for more than 5 seconds outside of conversations without something said or shown. A viewer who does not know the project watches 30 minutes and gives an opinion.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-22
+
+[REQUIREMENT]
+UID: R-TELL-9
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: What did I miss?
+STATEMENT: >>>
+When the viewer looked away or comes back another day, the system shall tell in a few sentences what happened, with pictures, and only from the diary.
+<<<
+RATIONALE: >>>
+Who watches on the side misses things.
+<<<
+VERIFICATION: >>>
+Ten summaries: each statement is in the diary, and no important decision is missing.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-22
+- TYPE: Parent
+  VALUE: N-9
+
+[REQUIREMENT]
+UID: R-TELL-10
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: Call me for the important moments
+STATEMENT: >>>
+The system shall give a signal when an important conversation, a big decision or a turn in the story begins, and wait when the viewer wants that.
+<<<
+RATIONALE: >>>
+Otherwise the viewer has to look all the time, and then it is not on the side.
+<<<
+VERIFICATION: >>>
+In two hours of play, at least 8 of 10 moments that the viewer calls important had a signal, and at most three signals were for nothing.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-22
+- TYPE: Parent
+  VALUE: N-7
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Act and learn skills
+
+[REQUIREMENT]
+UID: R-BODY-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Building blocks of any kind
+STATEMENT: >>>
+A building block shall be able to use a key, a script, an engine command or a trained model. When several blocks offer a verb, the first that is ready shall run.
+<<<
+VERIFICATION: >>>
+Automated test in the test game: the second block takes over.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-11
+
+[REQUIREMENT]
+UID: R-BODY-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: What is possible now
+STATEMENT: >>>
+The mind shall get a list of the commands that make sense now, from visible facts only.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-BODY-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Each command ends with a reason
+STATEMENT: >>>
+Each command shall end as done, failed, interrupted, too long or not possible, with a reason.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+
+[REQUIREMENT]
+UID: R-BODY-4
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Real controls
+STATEMENT: >>>
+The input shall support holding keys, the mouse and a gamepad.
+<<<
+RATIONALE: >>>
+Partly built: keys, held keys and the mouse work in Archolos. A gamepad is missing.
+<<<
+VERIFICATION: >>>
+Turn, run and look around in the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-11
+
+[REQUIREMENT]
+UID: R-BODY-5
+STATUS: Draft
+PRIORITY: Should
+RELEASE: Later
+TITLE: Keys as a last way
+STATEMENT: >>>
+For a game without an adapter, the mind shall be able to press keys for at most two seconds and see the result.
+<<<
+VERIFICATION: >>>
+First steps in an unknown slow game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-BODY-6
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Explore
+STATEMENT: >>>
+The player shall be able to explore a direction or an area with a limit, and to look around.
+<<<
+RATIONALE: >>>
+Partly built: works in the test game, not in Archolos yet. In the first test, Claude was stuck for the last ten decisions, because it could only walk to things in sight.
+<<<
+VERIFICATION: >>>
+In the test game and in Archolos: find something that is out of sight.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-13
+
+[REQUIREMENT]
+UID: R-BODY-7
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Walk by sight
+STATEMENT: >>>
+The mind shall point at a place in the picture. A fast local program shall turn the camera, walk there, follow the target, and report when it arrives, loses the target or is stuck.
+<<<
+RATIONALE: >>>
+Partly built. On 2026-12-29 all ten targets in one room of Archolos were reached. The hero hides what is straight ahead, so the program does not follow the target: it calculates angle and distance from the point on the floor. Known gap: stairs, long ways, open land and moving targets are not tested.
+<<<
+VERIFICATION: >>>
+Ten visible targets in Archolos, at least eight reached.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-11
+
+[REQUIREMENT]
+UID: R-BODY-8
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Reach the right one
+STATEMENT: >>>
+For 'talk to this person' or 'use this thing', the system shall look, walk, look again, check that the game has selected the right target, and correct itself before it acts. It shall find a way through a door, and remember where a target was that is out of view. The mind shall hear of it only when several tries failed, with the reason.
+<<<
+RATIONALE: >>>
+Partly built. Before, 5 of 13 tries on 2026-12-29 worked, because the player walked once, pressed the key once and did not check who was selected. The user saw this while watching.
+<<<
+VERIFICATION: >>>
+Automated test of the steps. In Archolos: 20 tries with at least 5 persons and things, at least 18 with the right one.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-SKILL-7
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: Try new skills safely
+STATEMENT: >>>
+A new skill shall be tried from a saved game when the human allows it.
+<<<
+VERIFICATION: >>>
+A failed trial leaves no trace in the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-SKILL-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Skills from building blocks
+STATEMENT: >>>
+A skill shall consist of building blocks and other skills, with conditions for the start, for success and for giving up. It shall not contain program code.
+<<<
+VERIFICATION: >>>
+Automated test in the test game: the same skill works with both kinds of blocks.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-SKILL-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Success is checked in the game
+STATEMENT: >>>
+A skill shall count as successful only when the game shows it, not when the model says so.
+<<<
+RATIONALE: >>>
+The player writes the check itself. A check that was true before the first step proves nothing, so it is not counted. A check can still be weak, for example one that asks for less than the skill promises.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-SKILL-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Trial, trust, retirement
+STATEMENT: >>>
+A new skill shall be on trial. Three successes in a row make it trusted. Fewer than two successes in five tries retire it.
+<<<
+VERIFICATION: >>>
+Automated test in the test game: hunting with bare hands is retired, hunting with a weapon is trusted.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-SKILL-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Switch for self-modification
+STATEMENT: >>>
+The human shall set whether the player may add skills: off, with approval, or on. Knowledge shall grow with each setting.
+<<<
+VERIFICATION: >>>
+Automated test in the test game of all settings.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-SKILL-5
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Limits of self-modification
+STATEMENT: >>>
+The player shall not be able to change building blocks, settings of the human or the program. A skill shall see only what the player sees, and shall stop at a story choice.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-12
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-SKILL-8
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Point out repeated steps
+STATEMENT: >>>
+When the player did the same steps twice in a row, the system shall tell it to propose them as a skill. This shall not happen when self-modification is off or when it already has this skill.
+<<<
+RATIONALE: >>>
+In the first test, Claude repeated the same steps many times and proposed no skill.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-SKILL-6
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: Find out the controls
+STATEMENT: >>>
+The player shall find out unknown controls from hints and by trying keys in a safe place.
+<<<
+VERIFICATION: >>>
+From an empty list of controls to at least ten right ones in the first hour.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-13
+- TYPE: Parent
+  VALUE: N-14
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Learn from the own play
+
+[REQUIREMENT]
+UID: R-META-1
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Look at the own play
+STATEMENT: >>>
+A meta layer, separate from the player, shall go through the records of the play, find what went wrong or was new, and propose an improvement with the evidence for it.
+<<<
+RATIONALE: >>>
+The player decides in seconds and sees only the moment. Patterns are visible only in many moments.
+<<<
+VERIFICATION: >>>
+It gets the records from before a repair of 2026-12-29 and finds the cause. See docs/lessons.md.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-24
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-META-2
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Four kinds of change
+STATEMENT: >>>
+The human shall set for each kind whether the meta layer may change it: notes on how the game works, skills from building blocks, settings and instructions, program code. Each kind shall be off, ask or free.
+<<<
+RATIONALE: >>>
+The risk grows from kind to kind. A wrong note is harmless, wrong code is not.
+<<<
+VERIFICATION: >>>
+Automated test: a kind that is off is never changed.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-24
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-META-3
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Only what helps stays
+STATEMENT: >>>
+Each change shall be tested from save games or records against the version before, have a history, and be taken back when it does not help or makes something else worse.
+<<<
+RATIONALE: >>>
+Without a comparison the system collects superstition.
+<<<
+VERIFICATION: >>>
+A harmful change that is put in on purpose is found and taken back.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-24
+- TYPE: Parent
+  VALUE: N-21
+
+[REQUIREMENT]
+UID: R-META-4
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Learn before, during or never
+STATEMENT: >>>
+The learning shall have three settings. Before: it practises and learns, then everything is frozen for the playthrough. During: it learns while it plays. Off. The state before each run shall be saved, so that a run can start from it again.
+<<<
+RATIONALE: >>>
+Before gives a smooth playthrough. During is an experience and an experiment of its own: one sees how it gets better.
+<<<
+VERIFICATION: >>>
+Automated test: with 'before', notes, skills, settings and code are the same at the end of the run as at the start.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-24
+- TYPE: Parent
+  VALUE: N-22
+
+[REQUIREMENT]
+UID: R-META-5
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Practice does not spoil the story
+STATEMENT: >>>
+What is learned before a playthrough shall contain how the game works, and nothing about its story, people or secrets. Practice shall use early or side places.
+<<<
+RATIONALE: >>>
+Otherwise the player knows the story at the premiere, and so do the notes that the human reads.
+<<<
+VERIFICATION: >>>
+Two readers search the notes for story. They find none.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-24
+- TYPE: Parent
+  VALUE: N-8
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Remember
+
+[REQUIREMENT]
+UID: R-MEM-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Diary
+STATEMENT: >>>
+The system shall record each event with its time in a diary and never change an entry. A decision shall have what was seen, all options, who chose, and the level.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-13
+- TYPE: Parent
+  VALUE: N-15
+
+[REQUIREMENT]
+UID: R-MEM-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Memory can be exchanged
+STATEMENT: >>>
+Each memory shall have the same interface, get the same events, and be asked to clean up. The number of latest events that every player gets shall be a setting, also zero.
+<<<
+VERIFICATION: >>>
+Automated test with two memories.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-15
+
+[REQUIREMENT]
+UID: R-MEM-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Rebuild a memory
+STATEMENT: >>>
+Each memory shall be able to be built again from the diary, and to be saved and loaded.
+<<<
+VERIFICATION: >>>
+Automated test.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-15
+
+[REQUIREMENT]
+UID: R-MEM-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Know what I am good at
+STATEMENT: >>>
+The mind shall get the state of the hero, and the counted results of its own skills.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-13
+
+[REQUIREMENT]
+UID: R-MEM-5
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R2
+TITLE: Facts with a source
+STATEMENT: >>>
+A belief about the world shall have a source, a state (guess, confirmed, disproved) and a time. 'A person says' shall be different from 'it is so'.
+<<<
+VERIFICATION: >>>
+A false statement by a person is corrected after the truth appears.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-13
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-MEM-6
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R3
+TITLE: Know who I am
+STATEMENT: >>>
+The player shall keep a picture of its character: values, relations, experiences and choices, with sources.
+<<<
+VERIFICATION: >>>
+After five hours, the picture names ten real events and no invented ones.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-13
+
+[REQUIREMENT]
+UID: R-MEM-7
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R2
+TITLE: Continue later
+STATEMENT: >>>
+Diary, memory, skills and settings shall belong to a save game and be there after a restart. Loading an old save shall not lose what the human and the player experienced.
+<<<
+VERIFICATION: >>>
+Restart, and load an old save.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+- TYPE: Parent
+  VALUE: N-13
+
+[REQUIREMENT]
+UID: R-MEM-8
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R1
+TITLE: Every memory can be read by the human
+STATEMENT: >>>
+Each memory shall describe its content in one common form. The page shall show it, with a search, together with the character and the skills, and what the memory brought back for each decision.
+<<<
+RATIONALE: >>>
+Then a new memory needs no new page, and the human sees why the player knew or forgot something. The study needs this too.
+<<<
+VERIFICATION: >>>
+Automated test with each memory, and of the page.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-23
+- TYPE: Parent
+  VALUE: N-15
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Have a character
+
+[REQUIREMENT]
+UID: R-CHAR-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Values that grow
+STATEMENT: >>>
+The player shall have values, each with a strength and a reason. They shall change in small steps, only because of something that happened, and each change shall be in the diary.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-18
+- TYPE: Parent
+  VALUE: N-13
+
+[REQUIREMENT]
+UID: R-CHAR-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Change values by talking
+STATEMENT: >>>
+The human shall be able to change the values in conversation. What the human set shall count at once, and the player shall not change it by itself.
+<<<
+RATIONALE: >>>
+The program can check that the human said something, not what was meant. So each change is shown.
+<<<
+VERIFICATION: >>>
+Automated test in the test game. Manual check with Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-18
+
+[REQUIREMENT]
+UID: R-CHAR-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Switch to neutral
+STATEMENT: >>>
+One switch shall make the player neutral. Then it shall get no values and shall not change any. When the switch goes back, the old values shall be there again.
+<<<
+RATIONALE: >>>
+The memory study uses the neutral player, so that values do not disturb the result.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-18
+
+[REQUIREMENT]
+UID: R-CHAR-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: Values do not choose who is asked
+STATEMENT: >>>
+The values shall not change which decisions the human is asked about.
+<<<
+VERIFICATION: >>>
+Automated test in the test game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-18
+- TYPE: Parent
+  VALUE: N-7
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Games
+
+[REQUIREMENT]
+UID: R-GAME-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: The core knows no game
+STATEMENT: >>>
+Everything about one game shall be in its adapter.
+<<<
+VERIFICATION: >>>
+Automated test: the core imports no adapter and names no game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+
+[REQUIREMENT]
+UID: R-GAME-2
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Archolos: read the state
+STATEMENT: >>>
+The adapter shall read position, health, inventory, visible people and things, dialogue choices and journal.
+<<<
+VERIFICATION: >>>
+Compare with the screen at ten places.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-3
+
+[REQUIREMENT]
+UID: R-GAME-3
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Archolos: act
+STATEMENT: >>>
+The adapter shall walk, talk, choose, loot, use items, fight, save and load.
+<<<
+VERIFICATION: >>>
+20 walks (18 succeed), 10 fights against early animals (8 won or escaped), 1 dialogue, 10 interruptions (all).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-3
+- TYPE: Parent
+  VALUE: N-10
+
+[REQUIREMENT]
+UID: R-GAME-4
+STATUS: Draft
+PRIORITY: Should
+RELEASE: Later
+TITLE: A second game
+STATEMENT: >>>
+A second game of another kind shall work without a change of the core, or each change shall be written down.
+<<<
+VERIFICATION: >>>
+The tests of the core pass, and the player finishes a first task.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+
+[REQUIREMENT]
+UID: R-GAME-5
+STATUS: Draft
+PRIORITY: Should
+RELEASE: Later
+TITLE: Others can use it
+STATEMENT: >>>
+A person who owns the game and has their own access to a model shall be able to set the system up with a guide, without help and without changing code. The system shall contain no content of the game.
+<<<
+RATIONALE: >>>
+Others shall have joy with it too. They need their own copy of the game.
+<<<
+VERIFICATION: >>>
+Two persons who do not know the project set it up on their own computers in less than one hour.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-22
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Study and quality
+
+[REQUIREMENT]
+UID: R-STUDY-1
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Same experience for each memory
+STATEMENT: >>>
+The study shall give the same diary to each memory, and then ask the same questions. One memory shall be 'none'.
+<<<
+VERIFICATION: >>>
+Two runs with the same memory give results within the measured variation.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-15
+
+[REQUIREMENT]
+UID: R-STUDY-2
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: What does the model know already?
+STATEMENT: >>>
+Before the first play, a test shall measure what the model knows about the game without help.
+<<<
+VERIFICATION: >>>
+Fixed questions in three languages, compared with guessing.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+- TYPE: Parent
+  VALUE: N-15
+
+[REQUIREMENT]
+UID: R-STUDY-3
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R5
+TITLE: Wrong beliefs
+STATEMENT: >>>
+The study shall measure how long a wrong belief stays after the truth was seen.
+<<<
+VERIFICATION: >>>
+One false note in each memory.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-15
+
+[REQUIREMENT]
+UID: R-QUA-1
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R2
+TITLE: Trace of decisions
+STATEMENT: >>>
+The system shall be able to send each decision, its memories, result, time and cost to Langfuse. It is off by default, and the game shall continue without it.
+<<<
+VERIFICATION: >>>
+One session in Langfuse. A second one with the network off.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-16
+
+[REQUIREMENT]
+UID: R-QUA-2
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Costs in view
+STATEMENT: >>>
+The system shall show the cost of a session and stop asking the model at a limit that the human sets.
+<<<
+VERIFICATION: >>>
+Limit reached in a test: the player stops safely and says so.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-QUA-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R0
+TITLE: From requirement to test
+STATEMENT: >>>
+Each implemented requirement shall have code and a test or a written manual check.
+<<<
+VERIFICATION: >>>
+`tests/trace.py` fails when one is missing.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-17
+
+[REQUIREMENT]
+UID: R-STUDY-4
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Does self-modification help?
+STATEMENT: >>>
+The study shall compare the same player with self-modification off and on, from the same save games. It shall count the new skills, how often they work later, and what they make worse.
+<<<
+RATIONALE: >>>
+A skill that worked once can still be harmful. Only the comparison shows whether the player really learns.
+<<<
+VERIFICATION: >>>
+At least five runs for each setting. The report gives the spread and not only the average.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-21
+- TYPE: Parent
+  VALUE: N-12
+
+[REQUIREMENT]
+UID: R-STUDY-5
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R1
+TITLE: Performance in fixed tasks
+STATEMENT: >>>
+There shall be a set of fixed tasks with save games, for example reach a person, finish a conversation, win a fight and complete a quest. For each run the system shall record success, time, number of decisions, cost and help from the human.
+<<<
+RATIONALE: >>>
+Without fixed tasks it is not possible to say whether a change made the player better.
+<<<
+VERIFICATION: >>>
+Two runs with the same settings give results within the measured spread.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-21
+- TYPE: Parent
+  VALUE: N-10
+
+[REQUIREMENT]
+UID: R-STUDY-6
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R1
+TITLE: Every run can be explained later
+STATEMENT: >>>
+Each run shall record the versions of the program and the model, all settings, the memory, the skills at the start and the save game. A run with help from the human shall be marked.
+<<<
+RATIONALE: >>>
+Playing for joy also gives data, but steering changes the result. Such runs must not be mixed with controlled ones.
+<<<
+VERIFICATION: >>>
+Automated test: a run without one of these entries is refused by the study.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-21
+- TYPE: Parent
+  VALUE: N-15
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Not in scope
+
+[NON_REQUIREMENT]
+UID: X-1
+TITLE: Online games
+STATEMENT: >>>
+The system does not play against or with other people online.
+<<<
+RATIONALE: >>>
+Rules against cheating, and fairness.
+<<<
+
+[NON_REQUIREMENT]
+UID: X-2
+TITLE: Wiki knowledge
+STATEMENT: >>>
+The player does not search the internet about the game.
+<<<
+RATIONALE: >>>
+It would spoil the story (N-8).
+<<<
+
+[NON_REQUIREMENT]
+UID: X-3
+TITLE: Trained model for a game, at first
+STATEMENT: >>>
+There is no JEPA and no trained adapter before R3.
+<<<
+RATIONALE: >>>
+The engine has routes already. In ash, 99 % of the steps were replayed routes. A model can be added later as a sensor or a building block.
+<<<
+
+[NON_REQUIREMENT]
+UID: X-4
+TITLE: Game content in the repository
+STATEMENT: >>>
+No pictures, sounds or texts of a game are in the repository.
+<<<
+RATIONALE: >>>
+They belong to others.
+<<<
+
+[[/SECTION]]

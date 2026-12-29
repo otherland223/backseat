@@ -1,0 +1,333 @@
+# Requirements: R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-5
+"""One turn: look, remember, decide, maybe ask, act, record."""
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass, field, replace
+from typing import Callable, Protocol
+
+from .body import Body
+from .character import Character
+from .gate import Decision, Gate, Level
+from .goals import GoalChange, Goals
+from .memory import Diary
+from .ports import Command, Event, Memory, Result, Status
+from .primer import primer
+from .skills import Recipe, SelfModification
+from .world import World
+
+
+@dataclass(frozen=True)
+class Situation:
+    """Everything the mind gets. There is no other way in."""
+    seen: dict
+    news: list[str]
+    recent: list[str]            # the last events, the same for every memory
+    memories: list[str]
+    verbs: list[str]             # everything it can try in this game
+    possible_now: list[Command]  # what makes sense at this moment
+    me: dict                     # the hero's state, and how good the player is at what
+    human_said: list[str]
+    primer: str
+    goals: list[dict] = field(default_factory=list)
+    hint: str = ""               # something the player should notice about its own play
+
+
+class Mind(Protocol):
+    def decide(self, situation: Situation) -> Decision: ...
+
+
+class Human(Protocol):
+    def ask(self, decision: Decision, wait: bool) -> int | str | None: ...
+    # The index of an option, an answer in own words, or None for no answer
+    def approve(self, recipe: Recipe) -> bool: ...
+
+
+@dataclass
+class Turn:
+    """One decision on its way, with what must not get lost when it is thrown away."""
+    decision: Decision
+    seen: dict
+    news: list[str]
+    said: list[str]
+    possible: list[Command]
+    recalled: list[str]     # what the memory brought back for it
+    asked: bool = False
+    only_one: bool = False  # the game left no choice
+
+
+class Session:
+    MAINTAIN_EVERY = 50    # events between two calls of memory.maintain
+    OWN = ("decision", "question", "result", "skill", "character", "goal")   # not learned from the game
+    MOST_NEWS = 40         # after a long time of watching, only the latest
+
+    def __init__(self, world: World, body: Body, mind: Mind, human: Human, gate: Gate,
+                 memory: Memory, diary: Diary, narrate: Callable[[str], None] = print,
+                 on_tick: Callable[[], None] = lambda: None, game_notes: str = "",
+                 character: Character | None = None, recent: int = 12):
+        self.world, self.body, self.mind, self.human = world, body, mind, human
+        self.gate, self.memory, self.diary = gate, memory, diary
+        self.narrate, self.on_tick, self.silent = narrate, on_tick, False
+        self.game_notes, self.recent = game_notes, recent
+        self.character = character or Character()
+        self.goals = Goals()
+        self.paused = False
+        self.decisions = 0                     # carried out until now, with those of a run that goes on
+        self.helped = False                    # the human took part, so the run is no fair test of the player
+        self._waiting: Turn | None = None      # a question without an answer
+        self.last_seen: dict = {}
+        self._done: list[str] = []             # verbs that worked, in a row
+        self._events = 0
+        self._lock = threading.RLock()         # the human can speak while the mind thinks
+        for e in diary.replay():               # what was known in the last session is still known
+            self.decisions += e.kind == "decision"
+            if e.kind == "goal":
+                self.goals.restore(e.data)
+            for key in e.data.get("seen", ()):
+                world.learn(key)
+            if e.kind not in self.OWN:
+                world.learn(e.text)
+        self._said: list[str] = []
+        self._news: list[str] = []
+
+    def say(self, text: str) -> None:
+        """The human speaks or types. What the AI is doing ends, and it thinks again."""
+        with self._lock:
+            self._said.append(text)
+            self.helped = True
+            self._record(Event("human", text, "human"))
+            self.world.learn(text)
+            self.paused = False
+            self.body.stop("the human said something")
+
+    def stop(self) -> None:
+        """Stop now, and do nothing until the human says something or calls go_on()."""
+        self.paused = self.helped = True
+        self.body.stop("stopped by the human")
+        self._record(Event("human", "stop", "human"))
+
+    def go_on(self) -> None:
+        with self._lock:
+            if self.paused:             # it has to hear this, or it believes that "stop" still counts
+                self._said.append("go on")
+                self._record(Event("human", "go on", "human"))
+            self.paused = False
+
+    def show(self) -> dict:
+        """What the player knows and is, for a human to read. The same form for every memory."""
+        with self._lock:
+            pages = list(self.memory.show())
+        pages.append(self.goals.show())
+        pages.append({"title": "Its character", "about": "" if self.character.on else "Switched to neutral.",
+                      "items": [{"text": f"{n}: {c['text']}", "note": f"strength {c['strength']}, because: {c['because']}"}
+                                for n, c in self.character.show().items()]})
+        pages.append({"title": "Its skills", "about": f"Changing its own skills: {self.body.book.mode.name.lower()}.",
+                      "items": [{"text": f"{n}: {e.recipe.about}", "note": f"{e.stage.value}, worked {e.record()}"}
+                                for n, e in self.body.book.entries.items()]})
+        return {"memory": self.memory.name, "pages": pages}
+
+    def set_goal(self, change: GoalChange, by: str = "human") -> str:
+        """The human or the mind changes what the player wants."""
+        with self._lock:
+            self.helped |= by == "human"
+            text, data = self.goals.change(change, human_spoke=by == "human")
+            if text:
+                self._record(Event("goal", text, by, data))
+        return text
+
+    def close(self) -> None:
+        self.memory.maintain("end")
+
+    def _record(self, event: Event) -> None:
+        with self._lock:
+            self.diary.add(event)
+            if event.kind != "goal":         # a change of the memory must not change what the player wants
+                self.memory.observe(event)
+            self._events += 1
+            if self._events % self.MAINTAIN_EVERY == 0:
+                self.memory.maintain("events")
+
+    def _listen(self) -> None:
+        for event in self.world.events():
+            self._news.append(event.text)
+            self._record(event)
+
+    def _tell(self, text: str) -> None:
+        if not self.silent:
+            self.narrate(text)
+
+    def _me(self, seen: dict) -> dict:
+        """Two different selves: the hero in the game, and the player who controls the hero."""
+        return {"character": self.character.show(),
+                "hero": {k.removeprefix("hero."): v for k, v in seen.items()
+                         if k.startswith("hero.")},
+                "skills": {n: {"stage": e.stage.value, "worked": e.record(), "about": e.recipe.about}
+                           for n, e in self.body.book.entries.items()}}
+
+    def _approved(self, recipe: Recipe) -> bool:
+        self.helped = True
+        return self.human.approve(recipe)
+
+    def _learn(self, recipe: Recipe) -> None:
+        book = self.body.book
+        problem = book.problem(recipe, self.body.block_verbs())
+        if book.mode is SelfModification.OFF:
+            problem = "self-modification is off"
+        elif not problem and book.mode is SelfModification.APPROVE and not self._approved(recipe):
+            problem = "the human said no"
+        if not problem:
+            book.add(recipe)
+        text = f"new skill {recipe.name}: {problem or 'accepted, now trying it'}"
+        self._news.append(text)
+        self._record(Event("skill", text, "ai"))
+        self._tell(text)
+
+    def _note_changes(self, seen: dict) -> None:
+        """While the human plays there are no decisions, so changes tell what happened.
+        Only simple values: positions change all the time and say little."""
+        for key, new in seen.items():
+            old = self.last_seen.get(key)
+            if old is not None and old != new and isinstance(new, (bool, int, str)):
+                text = f"{key}: {old} -> {new}"
+                self._news.append(text)
+                self._record(Event("change", text))
+
+    def _hint(self) -> str:
+        """The same steps twice in a row, and no skill for them yet."""
+        if self.body.book.mode is SelfModification.OFF:
+            return ""
+        for n in range(5, 1, -1):
+            steps = self._done[-n:]
+            if len(self._done) >= 2 * n and steps == self._done[-2 * n:-n] and len(set(steps)) > 1:
+                known = [[s.verb for s in e.recipe.steps] for e in self.body.book.usable().values()]
+                return "" if steps in known else (
+                    f"You did these steps twice in a row: {', '.join(steps)}. "
+                    "Propose them as new_skill, then one decision is enough.")
+        return ""
+
+    def _think(self) -> Turn:
+        with self._lock:
+            news, said = self._news[-self.MOST_NEWS:], self._said
+            self._news, self._said = [], []
+        seen, possible = self.world.for_mind().as_dict(), self.body.possible_now()
+        query = " ".join([*news, *said, *(k.replace(".", " ") for k in seen)])
+        recent, memories = self.diary.recent(self.recent), self.memory.recall(query)
+        if not self.character.on:     # neutral also means: not reminded of old values
+            recent, memories = ([x for x in lines if "/character] " not in x]
+                                for lines in (recent, memories))
+        turn = Turn(None, seen, news, said, possible, memories)
+        if len(possible) == 1 and not said and self.body.category(possible[0].verb):
+            # One line in a dialogue is no decision, so nobody has to think about it.
+            turn.decision = Decision("routine", (possible[0],), why="there is only one answer", reversible=True)
+            turn.only_one = True
+            return turn
+        try:
+            turn.decision = self.mind.decide(Situation(
+                seen, news, recent, memories, self.body.verbs(), possible, self._me(seen), said,
+                primer(self.game_notes, self.character.primer()), self.goals.for_mind(), self._hint()))
+        except Exception:
+            self._put_back(turn)
+            raise
+        return turn
+
+    def _put_back(self, t: Turn) -> None:
+        """The decision is thrown away, so the next one has to hear the same things again."""
+        with self._lock:
+            self._waiting = None
+            self._news, self._said = t.news + self._news, t.said + self._said
+
+    def _accept(self, t: Turn) -> None:
+        """What comes with a new decision, whether it is carried out or not."""
+        d = t.decision
+        if d.thought:
+            self._tell(d.thought)
+        if d.new_skill is not None:
+            self._learn(d.new_skill)
+        if d.character is not None:
+            changed = self.character.apply(d.character, human_spoke=bool(t.said))
+            if changed:
+                self._record(Event("character", changed, "ai"))
+                self._tell(f"My character: {changed}")
+        for change in d.goals:
+            # What the human said a moment ago can be behind it
+            text = self.set_goal(change, by="human" if t.said and change.source == "human" else "ai")
+            if text:
+                self._tell(text[0].upper() + text[1:])
+        # Where the game offers a choice, the human sees all of it, in the order of the game.
+        command = d.options[d.choice]
+        if self.body.category(command.verb):
+            offers = self.body.offers(command.verb)
+            if command in offers:
+                others = [o for o in d.options if o.verb != command.verb]
+                t.decision = replace(d, options=(*offers, *others), choice=offers.index(command))
+
+    def _log(self, kind: str, t: Turn, choice: int, level: Level, by: str) -> None:
+        d, c = t.decision, t.decision.options[choice]
+        self._record(Event(kind, f"{c.verb} {c.args}: {d.why}", by, {
+            "category": d.category, "level": level.name, "by": by, "choice": choice,
+            "ai_choice": d.choice, "options": [[o.verb, o.args] for o in d.options],
+            "reversible": d.reversible, "unsure": d.unsure, "thought": d.thought, "seen": t.seen,
+            "recalled": t.recalled, "for_goal": g.text if (g := self.goals.all.get(d.for_goal)) else ""}))
+
+    def turn(self) -> Result:
+        since = self.body.stops
+        self.helped |= self.body.owner != "ai"
+        self._listen()
+        now = self.world.for_mind().as_dict()
+        if self.body.owner != "ai":
+            self._note_changes(now)      # it still watches while the human plays
+        self.last_seen = now
+        if self.body.owner != "ai":
+            return Result(Status.INTERRUPTED, "human has the controls")
+        if self.paused:
+            return Result(Status.INTERRUPTED, "stopped by the human")
+
+        t = self._waiting
+        if t is not None:
+            possible = self.body.possible_now()
+            if self._said or any(o in t.possible and o not in possible for o in t.decision.options):
+                self._put_back(t)        # new words, or the moment has passed
+                t = None
+        if t is None:
+            t = self._think()
+            if self.body.stops != since:
+                self._put_back(t)
+                return Result(Status.INTERRUPTED, self.body.stop_reason)
+            self._accept(t)
+
+        d = t.decision
+        choice, by = d.choice, "ai"
+        level = Level.DO if t.only_one else self.gate.level(d, self.body.category(d.options[choice].verb))
+        if level is Level.ANNOUNCE:
+            self._tell(f"Next: {d.options[choice].verb}. {d.why}")
+        if level >= Level.ASK:
+            answer = self.human.ask(d, wait=level is Level.WAIT)
+            if isinstance(answer, str):
+                self.say(answer)
+            if self.body.stops != since:
+                self._put_back(t)
+                return Result(Status.INTERRUPTED, self.body.stop_reason)
+            if answer is not None and 0 <= answer < len(d.options):
+                choice, by, self.helped = answer, "human", True
+            elif not self.gate.may_go_on(d, level):
+                if not t.asked:
+                    self._log("question", t, choice, level, "ai")
+                t.asked, self._waiting = True, t
+                return Result(Status.INTERRUPTED, "waiting for the human")
+        self._waiting = None
+        command = d.options[choice]
+        self._log("decision", t, choice, level, by)
+        self.decisions += 1
+        result = self.body.run(command, self.on_tick, since)
+        self._done = [*self._done, command.verb][-10:] if result.status is Status.DONE else []
+        self._listen()
+        text = f"{command.verb} {result.status.value} {result.reason}".strip()
+        self._news.append(text)
+        self._record(Event("result", text))
+        self._tell(text)
+        for text in self.body.news:
+            self._news.append(text)
+            self._record(Event("skill", text, "ai"))
+            self._tell(text)
+        self.body.news.clear()
+        return result

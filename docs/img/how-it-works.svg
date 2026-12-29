@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 480" width="980" height="480" role="img" aria-labelledby="title desc">
+<!-- figure-style:start v1 (managed: edit ~/.claude/skills/figure-style/style-block.svg, then run apply_style.py) -->
+<style>
+  /* Roles: blue = AI agents, amber = humans, green = automatic or passed, neutral = code and infrastructure, grey dashed = planned or optional */
+  .bg { fill: #ffffff; }
+  .grp { fill: #f4f6fb; stroke: #c9d1e3; stroke-width: 1.5; }
+  .box { fill: #ffffff; stroke: #c9d1e3; stroke-width: 1.5; }
+  .gate { fill: #ffffff; stroke: #0d1b4a; stroke-width: 1.5; }
+  .store { fill: #ffffff; stroke: #0d1b4a; stroke-width: 1.5; }
+  .agent { fill: #e6edff; stroke: #2f62e8; stroke-width: 1.5; }
+  .agent-in { fill: #ffffff; stroke: #2f62e8; stroke-width: 1.2; }
+  .human { fill: #fff1d9; stroke: #b86a00; stroke-width: 1.5; }
+  .ok { fill: #dcf7ea; stroke: #0b8f55; stroke-width: 1.5; }
+  .plan { fill: none; stroke: #8a93ab; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #0d1b4a; }
+  .t { font-size: 13px; }
+  .b { font-size: 14px; font-weight: 600; }
+  .h1 { font-size: 16px; font-weight: 700; }
+  .s { font-size: 11.5px; fill: #566180; }
+  .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #566180; }
+  .c-agent { fill: #2f62e8; } .c-human { fill: #b86a00; } .c-ok { fill: #0b8f55; } .c-plan { fill: #8a93ab; }
+  .a { stroke: #0d1b4a; stroke-width: 1.5; fill: none; }
+  .a-agent { stroke: #2f62e8; stroke-width: 1.8; fill: none; }
+  .a-human { stroke: #b86a00; stroke-width: 1.8; fill: none; }
+  .a-ok { stroke: #0b8f55; stroke-width: 1.8; fill: none; }
+  .a-plan { stroke: #8a93ab; stroke-width: 1.5; fill: none; }
+  .dash { stroke-dasharray: 5 4; }
+  .hd { fill: #0d1b4a; } .hd-agent { fill: #2f62e8; } .hd-human { fill: #b86a00; } .hd-ok { fill: #0b8f55; } .hd-plan { fill: #8a93ab; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #0d1117; }
+    .grp { fill: #151b2e; stroke: #30363d; }
+    .box, .gate, .store, .agent-in { fill: #0d1117; }
+    .box { stroke: #30363d; }
+    .gate, .store { stroke: #e6edf3; }
+    .agent { fill: #172554; stroke: #82a6ff; } .agent-in { stroke: #82a6ff; }
+    .human { fill: #3a2a0c; stroke: #ffbf55; }
+    .ok { fill: #0f3a2a; stroke: #3ee39a; }
+    .plan { stroke: #7480a3; }
+    text { fill: #e6edf3; }
+    .s, .m { fill: #9ba7c0; }
+    .c-agent { fill: #82a6ff; } .c-human { fill: #ffbf55; } .c-ok { fill: #3ee39a; } .c-plan { fill: #7480a3; }
+    .a { stroke: #e6edf3; } .a-agent { stroke: #82a6ff; } .a-human { stroke: #ffbf55; } .a-ok { stroke: #3ee39a; } .a-plan { stroke: #7480a3; }
+    .hd { fill: #e6edf3; } .hd-agent { fill: #82a6ff; } .hd-human { fill: #ffbf55; } .hd-ok { fill: #3ee39a; } .hd-plan { fill: #7480a3; }
+  }
+</style>
+<defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="hd"/></marker>
+  <marker id="ah-agent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="hd-agent"/></marker>
+  <marker id="ah-human" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="hd-human"/></marker>
+  <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="hd-ok"/></marker>
+  <marker id="ah-plan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="hd-plan"/></marker>
+</defs>
+<!-- figure-style:end -->
+<title id="title">How backseat works</title>
+<desc id="desc">The picture of the game goes in at the left, keys go out at the right. In between, a language model decides, a gate asks the human when wanted, and a diary keeps everything. Only the parts with "one game" are made for a certain game.</desc>
+<rect class="bg" x="0" y="0" width="980" height="480" rx="12"/>
+
+<rect class="box" x="20" y="150" width="150" height="86" rx="12"/>
+<text class="b" x="36" y="178">Sensor</text>
+<text class="s" x="36" y="197">reads the picture</text>
+<text class="s" x="36" y="215">one game</text>
+<line class="a" x1="170" y1="193" x2="208" y2="193" marker-end="url(#ah)"/>
+
+<rect class="box" x="210" y="150" width="150" height="86" rx="12"/>
+<text class="b" x="226" y="178">World</text>
+<text class="s" x="226" y="197">hides what a player</text>
+<text class="s" x="226" y="215">could not know</text>
+<line class="a" x1="360" y1="193" x2="398" y2="193" marker-end="url(#ah)"/>
+
+<rect class="agent" x="400" y="150" width="150" height="86" rx="12"/>
+<text class="b c-agent" x="416" y="178">Mind</text>
+<text class="s" x="416" y="197">a language model</text>
+<text class="s" x="416" y="215">decides what to do</text>
+<line class="a" x1="550" y1="193" x2="592" y2="193" marker-end="url(#ah)"/>
+
+<polygon class="gate" points="650,140 706,193 650,246 594,193"/>
+<text class="b" x="650" y="198" text-anchor="middle">Gate</text>
+<line class="a-ok" x1="706" y1="193" x2="788" y2="193" marker-end="url(#ah-ok)"/>
+<text class="s c-ok" x="746" y="183" text-anchor="middle">just do it</text>
+
+<rect class="box" x="790" y="150" width="170" height="86" rx="12"/>
+<text class="b" x="806" y="178">Body</text>
+<text class="s" x="806" y="197">building blocks: walk, talk</text>
+<text class="s" x="806" y="215">one game, keys out</text>
+
+<rect class="human" x="565" y="30" width="170" height="64" rx="12"/>
+<text class="b c-human" x="581" y="57">You</text>
+<text class="s" x="581" y="76">steer, answer, or watch</text>
+<line class="a-human" x1="640" y1="140" x2="640" y2="96" marker-end="url(#ah-human)"/>
+<text class="s c-human" x="630" y="122" text-anchor="end">ask</text>
+<line class="a-human" x1="662" y1="94" x2="662" y2="148" marker-end="url(#ah-human)"/>
+<text class="s c-human" x="672" y="122">answer</text>
+
+<path class="a" d="M875,236 V350 H602" marker-end="url(#ah)"/>
+<text class="s" x="780" y="341" text-anchor="middle">what happened</text>
+<ellipse class="store" cx="530" cy="318" rx="70" ry="11"/>
+<path class="store" d="M460,318 V374 A70,11 0 0 0 600,374 V318"/>
+<text class="b" x="530" y="352" text-anchor="middle">Diary</text>
+<text class="s" x="530" y="370" text-anchor="middle">never changed</text>
+<line class="a" x1="460" y1="350" x2="372" y2="350" marker-end="url(#ah)"/>
+
+<rect class="box" x="210" y="310" width="160" height="80" rx="12"/>
+<text class="b" x="226" y="337">Memory</text>
+<text class="s" x="226" y="356">can be exchanged,</text>
+<text class="s" x="226" y="374">and you can read it</text>
+<path class="a" d="M290,310 V274 H440 V238" marker-end="url(#ah)"/>
+<text class="s" x="365" y="265" text-anchor="middle">what fits the moment</text>
+
+<rect class="plan" x="20" y="414" width="940" height="46" rx="12"/>
+<text class="b c-plan" x="36" y="442">Planned: meta layer</text>
+<text class="s" x="196" y="442">reads the diary, finds mistakes and new things, and improves notes, skills, settings or code when a test shows that it helps</text>
+</svg>

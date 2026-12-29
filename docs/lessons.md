@@ -1,0 +1,30 @@
+# What was found by hand
+
+Each line is something that a developer found by watching the play. It is the test for the meta layer (R-META-1):
+from the records before the repair, does it find the same by itself? New findings are added here, with the kind of
+change that they need (note, skill, setting, code).
+
+## About the game (a note is enough)
+- The menu (Escape) stops the game. In a conversation there is no menu.
+- The brightest line is the selected answer. It is not always the first.
+- The game selects who is straight ahead, and shows the name above.
+- People can be spoken to from some distance. It is not necessary to stand next to them.
+- "New entry: ..." on the left means a new entry in the quest log. **Not used in the program yet, so the system can still find it.**
+- Many things, for example crates, are only decoration.
+
+## About seeing (setting or instruction)
+- "Also write END" in the question made the model invent this line.
+- A place in the description ("by the door") fits another person after the hero has moved. Looks do not change.
+- Below deck the picture is too dark for the model.
+- Two thirds of the time of a look was thinking that nobody needed.
+
+## About acting (code)
+- The game loses mouse movements that come too fast.
+- The back of the hero hides exactly the person who is selected.
+- The hint "first through the doorway" was for another person than the chosen one.
+- A rat was taken for a person, and its name was then remembered for this person.
+- The hero ran past people, because he stopped too late.
+- A short pause in a conversation looks like its end.
+- An animal killed the hero in the dark forest. The empty health bar was not noticed, and the player waited 17 minutes for the end of a conversation.
+- After a restart the player did not know the story any more, because each run began with an empty diary.
+- "Stop" was still obeyed after "go on", because nobody told the player that it may go on.

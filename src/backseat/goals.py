@@ -1,0 +1,82 @@
+# Requirements: R-MIND-5
+"""What the player wants, over hours and restarts. Knows no game, and is no part of the memory.
+
+A quest is a goal that comes from the game. Every change is an event in the diary, so the goals
+can be built again from it."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+STATES = ("open", "done", "failed", "dropped")
+SOURCES = ("person", "game", "human", "self")     # who wants it: somebody in the game, its quest log, the human, the player
+MOST_OPEN = 12                                    # more than this is no plan any more
+
+
+@dataclass(frozen=True)
+class GoalChange:
+    """A wish of the mind or the human. `id` 0 makes a new goal."""
+    id: int = 0
+    text: str = ""
+    state: str = "open"
+    source: str = "self"
+    why: str = ""
+
+
+@dataclass
+class Goal:
+    text: str
+    source: str
+    state: str = "open"
+    why: str = ""
+
+
+def _same(text: str) -> str:
+    return " ".join(text.lower().split()).rstrip(".!")
+
+
+class Goals:
+    def __init__(self):
+        self.all: dict[int, Goal] = {}
+
+    def change(self, c: GoalChange, human_spoke: bool = False) -> tuple[str, dict]:
+        """What changed, in words and as data for the diary. ("", {}) when nothing did."""
+        if c.state not in STATES or c.source not in SOURCES:
+            return "", {}
+        text = " ".join(c.text.split())[:200]
+        number = c.id or next((n for n, g in self.all.items() if g.state == "open" and _same(g.text) == _same(text)), 0)
+        old = self.all.get(number)
+        if old is None:
+            if number or not text or c.state != "open" or len(self.open()) >= MOST_OPEN:
+                return "", {}
+            source = "self" if c.source == "human" and not human_spoke else c.source      # it cannot pretend
+            number, new = max(self.all, default=0) + 1, Goal(text, source, "open", c.why)
+        else:
+            # Only the human gives up what the human wants, or changes it.
+            if old.source == "human" and not human_spoke and (c.state == "dropped" or text not in ("", old.text)):
+                return "", {}
+            new = Goal(text or old.text, old.source, c.state, c.why or old.why)
+            if (_same(new.text), new.state) == (_same(old.text), old.state):
+                return "", {}
+        self.all[number] = new
+        what = "new goal" if old is None else "goal" if new.state == "open" else f"goal {new.state}"
+        return f"{what}: {new.text}", {"id": number, **asdict(new)}
+
+    def restore(self, data: dict) -> None:
+        self.all[data["id"]] = Goal(data["text"], data["source"], data["state"], data["why"])
+
+    def open(self) -> dict[int, Goal]:
+        return {n: g for n, g in self.all.items() if g.state == "open"}
+
+    def for_mind(self) -> list[dict]:
+        """All open goals, and the last closed ones, so that it does not begin them again."""
+        closed = [n for n, g in self.all.items() if g.state != "open"][-5:]
+        return [{"id": n, "text": g.text, "state": g.state, "from": g.source} for n, g in self.all.items()
+                if g.state == "open" or n in closed]
+
+    def show(self) -> dict:
+        """A page for a human to read, in the same form as those of a memory."""
+        who = {"person": "somebody in the game", "game": "the quest log", "human": "you", "self": "itself"}
+        order = sorted(self.all.items(), key=lambda x: (x[1].state == "open", x[0]))      # the page shows the last first
+        return {"title": "Its goals", "about": "", "items": [
+            {"text": g.text if g.state == "open" else f"{g.text} ({g.state})",
+             "note": f"from {who[g.source]}" + (f", because: {g.why}" if g.why else "")} for _, g in order]}

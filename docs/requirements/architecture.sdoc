@@ -1,0 +1,727 @@
+[DOCUMENT]
+MID: b5a0c4d2e7f1486a9c3d5e6f70810002
+TITLE: Backseat architecture
+VERSION: 0.1
+OPTIONS:
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: TEXT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+- TAG: COMPONENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: INTERFACE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: PLACE
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+- TAG: DECISION
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Open, Decided, Proposed)
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+- TAG: RISK
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: MITIGATION
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Overview
+
+[TEXT]
+STATEMENT: >>>
+One turn: the sensors read the game. The world joins the facts and hides what a player could not know. The mind gets the situation and describes one decision. The gate chooses whether the human is asked. The body carries out the command. The diary records everything, and the memory learns from it.
+<<<
+
+[TEXT]
+STATEMENT: >>>
+Only three parts are made for one game: sensors, building blocks and the short notes about the controls. Everything else is the same for each game.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Components
+
+[COMPONENT]
+UID: C-SENSOR
+TITLE: Sensors
+STATEMENT: >>>
+Read the game: plugin in the engine, HUD, picture of the screen, RAM.
+<<<
+INTERFACE: >>>
+Sensor.read() gives facts, Sensor.events() gives what happened.
+<<<
+PLACE: >>>
+Adapter of the game
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEE-1
+- TYPE: Parent
+  VALUE: R-SEE-3
+- TYPE: Parent
+  VALUE: R-SEE-4
+- TYPE: Parent
+  VALUE: R-GAME-2
+- TYPE: Parent
+  VALUE: R-GAME-1
+
+[COMPONENT]
+UID: C-WORLD
+TITLE: World
+STATEMENT: >>>
+Joins the sensors. Has one view for the mind and one for the building blocks.
+<<<
+INTERFACE: >>>
+World.for_mind(), World.for_skills(), World.events()
+<<<
+PLACE: >>>
+src/backseat/world.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEE-1
+- TYPE: Parent
+  VALUE: R-SEE-2
+
+[COMPONENT]
+UID: C-MIND
+TITLE: Mind
+STATEMENT: >>>
+Understands the situation, chooses goals and commands, proposes skills.
+<<<
+INTERFACE: >>>
+Mind.decide(Situation) gives a Decision
+<<<
+PLACE: >>>
+src/backseat/claude_mind.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-1
+- TYPE: Parent
+  VALUE: R-MIND-2
+- TYPE: Parent
+  VALUE: R-MIND-3
+- TYPE: Parent
+  VALUE: R-MIND-4
+- TYPE: Parent
+  VALUE: R-MIND-5
+
+[COMPONENT]
+UID: C-GATE
+TITLE: Gate
+STATEMENT: >>>
+Chooses from the settings: do, announce, ask or wait.
+<<<
+INTERFACE: >>>
+Gate.level(Decision, category of the block), may_go_on()
+<<<
+PLACE: >>>
+src/backseat/gate.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-ASK-1
+- TYPE: Parent
+  VALUE: R-ASK-2
+- TYPE: Parent
+  VALUE: R-ASK-5
+
+[COMPONENT]
+UID: C-BODY
+TITLE: Body
+STATEMENT: >>>
+Runs one command at a time, and knows who has the controls.
+<<<
+INTERFACE: >>>
+Body.run(), stop(), take_over(), hand_back(), possible_now()
+<<<
+PLACE: >>>
+src/backseat/body.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-BODY-1
+- TYPE: Parent
+  VALUE: R-BODY-2
+- TYPE: Parent
+  VALUE: R-BODY-3
+- TYPE: Parent
+  VALUE: R-STEER-1
+- TYPE: Parent
+  VALUE: R-STEER-2
+
+[COMPONENT]
+UID: C-BLOCK
+TITLE: Building blocks
+STATEMENT: >>>
+Do one thing in the game: walk to, draw weapon, attack. What is behind a block is not visible to others.
+<<<
+INTERFACE: >>>
+Skill.offers(), ready(), start() gives a SkillRun with poll() and cancel()
+<<<
+PLACE: >>>
+Adapter of the game
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-BODY-1
+- TYPE: Parent
+  VALUE: R-GAME-3
+
+[COMPONENT]
+UID: C-SIGHT
+TITLE: Sight
+STATEMENT: >>>
+Plays by looking: asks Claude what is in the picture, and walks to a point on the floor. For games with a camera behind the hero.
+<<<
+INTERFACE: >>>
+Eyes.look(), Eyes.ask(), Camera.aim(), Walk.poll(), approach()
+<<<
+PLACE: >>>
+src/backseat/sight/
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEE-3
+- TYPE: Parent
+  VALUE: R-BODY-7
+- TYPE: Parent
+  VALUE: R-BODY-8
+
+[COMPONENT]
+UID: C-WATCH
+TITLE: Page to watch
+STATEMENT: >>>
+Shows the picture and the diary in a browser. Runs as its own program, so it cannot disturb the player.
+<<<
+INTERFACE: >>>
+Web page on port 7490: /, /live, /trials, /events, /picture
+<<<
+PLACE: >>>
+src/backseat/watch/
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TELL-7
+
+[COMPONENT]
+UID: C-SKILL
+TITLE: Skill book
+STATEMENT: >>>
+Keeps the skills that the player wrote, their results and their stage.
+<<<
+INTERFACE: >>>
+SkillBook.problem(), add(), note(), dump(), load()
+<<<
+PLACE: >>>
+src/backseat/skills.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SKILL-1
+- TYPE: Parent
+  VALUE: R-SKILL-2
+- TYPE: Parent
+  VALUE: R-SKILL-3
+- TYPE: Parent
+  VALUE: R-SKILL-4
+- TYPE: Parent
+  VALUE: R-SKILL-5
+
+[COMPONENT]
+UID: C-CHARACTER
+TITLE: Character
+STATEMENT: >>>
+Keeps the values of the player, and the switch for neutral.
+<<<
+INTERFACE: >>>
+Character.apply(), set(), show(), primer(), dump(), load()
+<<<
+PLACE: >>>
+src/backseat/character.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-CHAR-1
+- TYPE: Parent
+  VALUE: R-CHAR-2
+- TYPE: Parent
+  VALUE: R-CHAR-3
+- TYPE: Parent
+  VALUE: R-CHAR-4
+
+[COMPONENT]
+UID: C-DIARY
+TITLE: Diary
+STATEMENT: >>>
+The record of all events. The source of truth.
+<<<
+INTERFACE: >>>
+Diary.add(), recent(), replay(), times()
+<<<
+PLACE: >>>
+src/backseat/memory.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MEM-1
+- TYPE: Parent
+  VALUE: R-MEM-3
+
+[COMPONENT]
+UID: C-MEMORY
+TITLE: Memory
+STATEMENT: >>>
+Chooses what to remember and what to bring back. Can be exchanged.
+<<<
+INTERFACE: >>>
+Memory.observe(), recall(), maintain(), snapshot(), restore(), show()
+<<<
+PLACE: >>>
+src/backseat/memory.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MEM-2
+- TYPE: Parent
+  VALUE: R-MEM-3
+- TYPE: Parent
+  VALUE: R-MEM-5
+
+[COMPONENT]
+UID: C-GOALS
+TITLE: Goals
+STATEMENT: >>>
+Keeps what the player wants: a big goal, tasks and next steps, each with its source (a person or the log of the game, the human, the player itself), its state and its reason. It knows no game.
+<<<
+INTERFACE: >>>
+Goals.change(), Goals.current(), Goals.show()
+<<<
+PLACE: >>>
+src/backseat/goals.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-5
+- TYPE: Parent
+  VALUE: R-MIND-6
+
+[COMPONENT]
+UID: C-META
+TITLE: Meta layer
+STATEMENT: >>>
+Reads the records of the play, proposes changes to notes, skills, settings or code, tests them, and keeps or removes them. It never presses a key in the playthrough. Not built yet: a developer with Claude Code does this by hand.
+<<<
+INTERFACE: >>>
+Meta.review(records), Meta.propose(), Meta.test(change), Meta.freeze()
+<<<
+PLACE: >>>
+planned: src/backseat/meta.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-META-1
+- TYPE: Parent
+  VALUE: R-META-2
+- TYPE: Parent
+  VALUE: R-META-3
+- TYPE: Parent
+  VALUE: R-META-4
+
+[COMPONENT]
+UID: C-SESSION
+TITLE: Session
+STATEMENT: >>>
+Runs the turn, and connects the human, the narrative and the diary.
+<<<
+INTERFACE: >>>
+Session.turn(), say(), stop(), go_on(), close()
+<<<
+PLACE: >>>
+src/backseat/session.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-STEER-3
+- TYPE: Parent
+  VALUE: R-STEER-4
+- TYPE: Parent
+  VALUE: R-TELL-1
+- TYPE: Parent
+  VALUE: R-TELL-2
+- TYPE: Parent
+  VALUE: R-ASK-3
+- TYPE: Parent
+  VALUE: R-MEM-4
+
+[COMPONENT]
+UID: C-VOICE
+TITLE: Voice
+STATEMENT: >>>
+Speech to text and text to speech, with a fast way for 'stop'. Not built.
+<<<
+INTERFACE: >>>
+Uses Session.say() and Body.stop()
+<<<
+PLACE: >>>
+Not built
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-VOICE-1
+- TYPE: Parent
+  VALUE: R-VOICE-2
+- TYPE: Parent
+  VALUE: R-VOICE-3
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Decisions
+
+[DECISION]
+UID: D-1
+STATUS: Decided
+TITLE: Three levels: goal, command, movement
+STATEMENT: >>>
+The mind sets goals and gives commands of about 10 to 120 seconds. Code does the movement.
+<<<
+RATIONALE: >>>
+No study compared all levels in a 3D role-playing game. This is a judgement from ash and from research on agents with skills.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-1
+
+[DECISION]
+UID: D-2
+STATUS: Decided
+TITLE: The program chooses whether to ask
+STATEMENT: >>>
+The mind gives the kind of decision, the doubt and whether it can be undone. The gate applies the settings.
+<<<
+RATIONALE: >>>
+A model that judges itself is often too sure.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-ASK-2
+
+[DECISION]
+UID: D-3
+STATUS: Decided
+TITLE: Hidden unless marked
+STATEMENT: >>>
+A fact without a mark is for building blocks and scoring only.
+<<<
+RATIONALE: >>>
+A forgotten mark must not become a spoiler.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEE-2
+
+[DECISION]
+UID: D-4
+STATUS: Decided
+TITLE: Skills are data
+STATEMENT: >>>
+A skill is a list of steps with conditions, not program code.
+<<<
+RATIONALE: >>>
+It can be read, checked, stopped and compared.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SKILL-1
+- TYPE: Parent
+  VALUE: R-SKILL-5
+
+[DECISION]
+UID: D-5
+STATUS: Decided
+TITLE: Diary first, conclusions second
+STATEMENT: >>>
+The first memory searches the diary and stores no conclusions.
+<<<
+RATIONALE: >>>
+In one study, stored conclusions were worse than raw records (arXiv 2610.27406).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MEM-1
+- TYPE: Parent
+  VALUE: R-MEM-2
+
+[DECISION]
+UID: D-6
+STATUS: Decided
+TITLE: Two modes: play and study
+STATEMENT: >>>
+Play records what happens, with the human. The study uses the records and asks fixed questions.
+<<<
+RATIONALE: >>>
+A human who steers makes each run different.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-STUDY-1
+
+[DECISION]
+UID: D-7
+STATUS: Decided
+TITLE: Screen in, keys out
+STATEMENT: >>>
+The main way is the picture of the screen, the keyboard and the mouse. A plugin such as ZenGin DevBridge is optional: as a referee in tests, or when walking by sight fails.
+<<<
+RATIONALE: >>>
+Choice of the user, 2026-12-29. It works for more games, and the AI sees only what the human sees. It is harder: walking, combat and the check of success depend on the picture.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-GAME-2
+- TYPE: Parent
+  VALUE: R-GAME-3
+- TYPE: Parent
+  VALUE: R-BODY-7
+
+[DECISION]
+UID: D-8
+STATUS: Proposed
+TITLE: The core becomes asynchronous before voice (R2)
+STATEMENT: >>>
+Mind, voice and body run at the same time and exchange events.
+<<<
+RATIONALE: >>>
+Now the mind waits for the body, and a question stops everything. Voice and R-MIND-4 need this.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-4
+- TYPE: Parent
+  VALUE: R-STEER-5
+- TYPE: Parent
+  VALUE: R-ASK-4
+
+[DECISION]
+UID: D-10
+STATUS: Decided
+TITLE: The gate checks each building block
+STATEMENT: >>>
+The adapter marks blocks that decide something for the story, such as a dialogue choice. The mark sets the lowest level for asking. A skill stops before such a block, and the mind makes a new decision.
+<<<
+RATIONALE: >>>
+An audit showed that a skill called routine made a dialogue choice without a question.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-ASK-2
+- TYPE: Parent
+  VALUE: R-SKILL-5
+
+[DECISION]
+UID: D-12
+STATUS: Proposed
+TITLE: One scale for who starts something
+STATEMENT: >>>
+The slider and the presets are one scale. For 'long arm' and 'role-play' the same mind, gate and body are used, with another question to the mind: not 'what do you do next?' but 'what did the human mean?'. Without words of the human the mind is not called.
+<<<
+RATIONALE: >>>
+Two systems side by side would double the work. The body already carries out orders with several small steps, so an order of the human and a decision of the AI can use the same way.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-STEER-7
+- TYPE: Parent
+  VALUE: R-STEER-8
+- TYPE: Parent
+  VALUE: R-STEER-9
+
+[DECISION]
+UID: D-13
+STATUS: Proposed
+TITLE: A quest is a goal that comes from the game
+STATEMENT: >>>
+The core knows only goals. A quest is a goal with the game as its source. Three parts are kept separate: the goals (core, every game), reading a page or a menu from the picture (sight, most games), and how to open the quest log and what it looks like (adapter, one game). A sensor turns the log into events with the source 'quest log'. Goals are not a part of the memory.
+<<<
+RATIONALE: >>>
+A game without quests still has goals, so the core works there too. If the memory held the goals, a change of the memory would also change what the player wants, and the study could not tell the two effects apart.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-5
+- TYPE: Parent
+  VALUE: R-MIND-6
+- TYPE: Parent
+  VALUE: R-GAME-1
+
+[DECISION]
+UID: D-14
+STATUS: Proposed
+TITLE: One meta layer, three times to run it
+STATEMENT: >>>
+There is one meta layer and not two systems. 'Before', 'during' and 'off' only set when it runs and when its results count. It is separate from the player, and what it learned about a game lies in the folder of this game and not in the core.
+<<<
+RATIONALE: >>>
+The same knowledge can then be learned live and used frozen later, and the study can compare the three. The player stays simple and fast.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-META-1
+- TYPE: Parent
+  VALUE: R-META-4
+
+[DECISION]
+UID: D-11
+STATUS: Open
+TITLE: Research before playing
+STATEMENT: >>>
+Only the manual and the controls, or also reviews and tips without story?
+<<<
+RATIONALE: >>>
+The user asked for a bit of research. Tips can spoil the story.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-3
+
+[DECISION]
+UID: D-9
+STATUS: Open
+TITLE: Which model plays
+STATEMENT: >>>
+Compare a small and a large model in the first real hour.
+<<<
+RATIONALE: >>>
+A large model may cost several dollars an hour. The small one may classify decisions wrongly.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-2
+- TYPE: Parent
+  VALUE: R-QUA-2
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Risks
+
+[RISK]
+UID: K-1
+TITLE: Walking by sight is not good enough
+STATEMENT: >>>
+A language model is too slow to steer, and a simple program may lose the target or get stuck.
+<<<
+MITIGATION: >>>
+It is the first test of R1. The way back: a trained model for this part, or a plugin.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-GAME-2
+
+[RISK]
+UID: K-2
+TITLE: Walking and combat take all the time
+STATEMENT: >>>
+Doors, ladders and groups of enemies have endless special cases.
+<<<
+MITIGATION: >>>
+The human takes over. That is a normal event, not an error.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-GAME-3
+
+[RISK]
+UID: K-3
+TITLE: The model knows the story
+STATEMENT: >>>
+A text in the prompt cannot delete what a model learned.
+<<<
+MITIGATION: >>>
+Measure it first. Ask for a source for each statement. Change names in the study.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-STUDY-2
+- TYPE: Parent
+  VALUE: R-TELL-5
+
+[RISK]
+UID: K-4
+TITLE: Watching is boring
+STATEMENT: >>>
+Slow or empty comments make playing alone better.
+<<<
+MITIGATION: >>>
+Build the companion first (R2). If two evenings are not fun, think again.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TELL-3
+- TYPE: Parent
+  VALUE: R-ASK-5
+
+[RISK]
+UID: K-5
+TITLE: The interfaces fit only the test game
+STATEMENT: >>>
+They were made with one small game.
+<<<
+MITIGATION: >>>
+Expect changes in R1, and write them down.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-GAME-1
+
+[[/SECTION]]

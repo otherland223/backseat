@@ -1,0 +1,545 @@
+# Requirements: R-SEE-3, R-SEE-4, R-BODY-4, R-BODY-7, R-BODY-8
+"""Archolos through the screen and the keyboard. Nothing is read from the memory of the game."""
+from __future__ import annotations
+
+import json
+import math
+import pathlib
+import sys
+import time
+from dataclasses import replace
+from concurrent.futures import ThreadPoolExecutor
+
+import cv2
+import numpy as np
+
+ROOT = pathlib.Path(__file__).parents[2]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "games")]
+from screen import Screen  # noqa: E402
+
+from backseat.ports import Access, Command, Event, Fact, Result, Status  # noqa: E402
+from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
+from backseat.sight.camera import Camera  # noqa: E402
+from backseat.sight.eyes import LOOK, THINGS, Eyes  # noqa: E402
+from backseat.sight.walk import PORTION, RHYTHM, Walk  # noqa: E402
+
+P = Access.PLAYER
+CAMERA = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068)
+LINES = {"type": "object", "additionalProperties": False, "required": ["lines"], "properties": {
+    "lines": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+              "required": ["speaker", "text"],
+              "properties": {"speaker": {"type": "string"}, "text": {"type": "string"}}}}}}
+CHOICES = {"type": "object", "additionalProperties": False, "required": ["choices"],
+           "properties": {"choices": {"type": "array", "items": {"type": "string"}}}}
+
+INT, TEXT = {"type": "integer"}, {"type": "string"}
+FIND = {"type": "object", "additionalProperties": False,
+        "required": ["candidates", "label", "label_kind", "label_over", "message", "free_way", "first_x", "first_y"],
+        "properties": {"candidates": {"type": "array", "items": {
+                           "type": "object", "additionalProperties": False,
+                           "required": ["what", "floor_x", "floor_y", "looks_like_target"],
+                           "properties": {"what": TEXT, "floor_x": INT, "floor_y": INT, "looks_like_target": INT}}},
+                       "label": TEXT, "label_kind": {"enum": ["person", "animal", "thing", "none"]}, "label_over": INT, "message": TEXT, "free_way": {"type": "boolean"},
+                       "first_x": INT, "first_y": INT}}
+WHERE = """\
+Picture of a video game, 1280 x 720 pixels, x to the right and y down. The camera is behind the hero, who stands
+in the middle at the bottom and is not a candidate. The hero is looking for: {target}{name}.
+candidates: everybody and everything of the same kind (for a person: every person) that is even partly in the
+picture. Look at the edges and right beside the hero first. what: the looks in about ten words: hair, clothes with colours,
+standing or sitting. floor_x, floor_y:
+where it touches the floor, for a person between the feet. When the feet are below the picture, estimate where
+they would be: then floor_y is more than 720, up to 1000. looks_like_target: 0 to 10, by the looks only.
+label: the small white name that floats in the picture over what the hero has selected, else empty.
+label_kind: what this name belongs to. A proper name is a person, "Rat" is an animal, "Chest" is a thing.
+label_over: the index of the candidate under this name, -1 when it belongs to something else or there is none.
+message: text of the game at the top, else empty.
+free_way: can the hero walk straight to the best candidate? false when a wall, a door frame or something big is
+between them. Then first_x, first_y: the point on the floor to walk to first, for example the middle of a
+doorway, a little behind it. Else both 0."""
+
+
+# --- What the picture shows, without a model. Boxes are for 1280 x 720.
+def brighter(f):
+    """At night and below deck, people are hardly visible, also for Claude."""
+    level = f[100:680].mean()
+    if level > 70:
+        return f
+    power = max(0.45, np.log(80 / 255) / np.log(max(level, 5) / 255))
+    return cv2.LUT(f, (255 * (np.arange(256) / 255) ** power).astype(np.uint8))
+
+
+def health(f) -> float | None:
+    """How full the bar at the bottom left is, from 0 to 1. None when the game does not show it."""
+    line = f[[691, 709], 30:170].reshape(-1, 3).astype(int)            # its light frame, above and below
+    if np.median(line.min(1)) < 45 or np.abs(line.max(1) - line.min(1)).mean() > 40:
+        return None
+    inside = f[695:705, 20:184].astype(int).mean(0)
+    red = (inside[:, 2] > 60) & (inside[:, 2] > 2.5 * inside[:, 1])
+    return round(float(red.mean()), 2)
+
+
+def in_world(f) -> bool:
+    """The bar of the own health is there only when the hero can move, and it is empty when he is dead."""
+    return bool(health(f))
+
+
+def dead(f) -> bool:
+    return health(f) == 0 and f[695:705, 20:184].max() < 40 and not has_choices(f)
+
+
+def has_choices(f) -> bool:
+    """A flat grey box at the bottom, with a brighter line around it."""
+    inside = f[690:708, 260:1020].astype(int)
+    grey = np.abs(inside.max(2) - inside.min(2)).mean() < 8
+    line = f[569:574, 260:1020].astype(int).mean(2).max(0).mean()
+    return bool(grey and inside.std() < 9 and 20 < inside.mean() < 60 and line > inside.mean() + 25)
+
+
+def rows(f) -> list[float]:
+    """How bright each line of the choices is. The selected one is the brightest."""
+    letters = f[578:706, 248:1030].max(2).astype(int)
+    on = (letters > 110).sum(1) > 0
+    out, start = [], None
+    for y in range(len(on) + 1):
+        if y < len(on) and on[y]:
+            start = y if start is None else start
+        elif start is not None:
+            if y - start >= 6:
+                line = letters[start:y]
+                out.append(float(np.percentile(line[line > 90], 90)))
+            start = None
+    return out
+
+
+def speech(f):
+    """The letters in the box at the top, or None when nobody speaks."""
+    box = f[18:122, 335:945]
+    letters = (box[:, :, 1] > 125) & (box[:, :, 2] > 125)
+    return letters if 150 < letters.sum() < 12000 and np.median(box) < 60 else None
+
+
+class Watcher:
+    """Looks, listens, and keeps what it saw until something changes."""
+
+    def __init__(self, screen: Screen, eyes: Eyes):
+        self.screen, self.eyes, self.name = screen, eyes, "screen"
+        self.stale, self.facts, self.new = True, [], []
+        self.things: dict[str, dict] = {}
+        self.boxes, self.letters = [], None
+        self.pool = ThreadPoolExecutor(4)     # Claude reads and looks while the game goes on
+        self.reading: list = []               # what people said, on its way, in the right order
+        self.looking = None
+        self.trace: list | None = None
+        self.folder: pathlib.Path | None = None      # where to keep what was seen
+        self.looks = 0
+
+    def doing(self, what: str) -> None:
+        """For the page: so that standing still does not look like being stuck."""
+        if self.folder is not None:
+            (self.folder / "doing.txt").write_text(what)
+
+    def log(self, frame, **what) -> None:
+        if self.folder is None:
+            return
+        if frame is not None:
+            self.looks += 1
+            what["picture"] = f"look-{self.looks:03}.jpg"
+            cv2.imwrite(str(self.folder / what["picture"]), cv2.resize(frame, None, fx=0.75, fy=0.75))
+        with open(self.folder / "looks.jsonl", "a") as f:
+            f.write(json.dumps({"at": time.time(), **what}, default=str) + "\n")
+
+    # Fast: called again and again while people talk
+    def listen(self, f) -> None:
+        now = speech(f)
+        if now is not None and self.letters is not None:
+            same = (now & self.letters).sum() / max(1, (now | self.letters).sum())
+            if same > 0.6:
+                return
+        self.letters = now
+        if now is not None:
+            self.boxes.append(f[18:122, 335:945].copy())
+            if len(self.boxes) >= 2:          # do not wait for the end of the conversation
+                self.read_boxes()
+
+    # Slow: asks Claude, in the background
+    def read_boxes(self) -> None:
+        while self.boxes:
+            some, self.boxes = self.boxes[:8], self.boxes[8:]
+            self.reading.append(self.pool.submit(
+                self.eyes.ask, np.vstack(some), f"{len(some)} text boxes of a game, one below the other. Write "
+                "each as one line, in this order. The name above the text is the speaker. Without "
+                "a name, the speaker is Hero.", LINES))
+
+    def events(self):
+        self.read_boxes()
+        if self.stale and self.looking is None:
+            self.looking = self._look()       # at the same time as the reading
+            self.read_boxes()                 # what was said while waiting for a calm picture
+        while self.reading:
+            for x in self.reading.pop(0).result()["lines"]:
+                if x["text"].strip() and not x["text"].startswith("("):
+                    self.new.append(Event("dialogue", f"{x['speaker']}: {x['text']}", self.name, access=P))
+        new, self.new = self.new, []
+        return new
+
+    def read(self):
+        if self.stale:
+            finish, self.looking = self.looking or self._look(), None
+            finish()
+            self.stale = False
+        return self.facts
+
+    def _still(self, f):
+        """After a turn or a loaded save the camera still moves, and then every angle is wrong."""
+        end, calm = time.monotonic() + 4, 0
+        while calm < 5 and time.monotonic() < end:
+            time.sleep(0.08)
+            new = self.screen.frame()
+            moved = np.median(np.abs(new[::8, ::8].astype(int) - f[::8, ::8]))
+            calm, f = calm + 1 if moved < 1 else 0, new
+        return f
+
+    def _look(self):
+        self.doing("looks around")
+        end = time.monotonic() + 8          # a loading screen or a word in passing
+        while not (health(f := self.screen.frame()) is not None or has_choices(f)) and time.monotonic() < end:
+            self.listen(f)
+            time.sleep(0.05)
+        f = self._still(f)
+        if has_choices(f):
+            n = len(rows(f))
+            job = self.pool.submit(self._read_choices, f, n)
+            return lambda: self._know([("dialogue.choices", job.result())])
+        if dead(f):
+            return lambda: self._know([("hero.dead", True), ("hero.health_percent", 0)])
+        if in_world(f):
+            h, w = f.shape[:2]
+            hp = [("hero.health_percent", round(100 * health(f)))]
+            job = self.pool.submit(
+                self.eyes.ask, brighter(f), LOOK.format(w=w, h=h) + " When the game shows a name above somebody, begin "
+                "`name` with this name. scene: one or two sentences, also with any message or name on the screen.", THINGS)
+            return lambda: self._know(hp + self._place(job.result(), h))
+        return lambda: self._know([("place.looks_like", "Somebody is speaking, or a film is running.")])
+
+    def _know(self, facts) -> None:
+        if not any(k.startswith("thing.") for k, _ in facts):
+            self.things = {}
+        self.facts = [Fact(k, v, self.name, P, 0.8) for k, v in facts]
+
+    def _read_choices(self, f, n) -> tuple:
+        for _ in range(2):
+            a = self.eyes.ask(f[565:718, 235:1040], f"The {n} choices in a dialogue of a game, one in each "
+                              "line. Write exactly these lines, from top to bottom. Add nothing: many dialogues "
+                              "have no line END.", CHOICES)
+            if len(a["choices"]) == n:
+                break
+        # The number of lines in the picture is certain. What is too much was invented.
+        return tuple(a["choices"][:n])
+
+    def _place(self, a, h) -> list:
+        self.things, facts = {}, [("place.looks_like", a["scene"])]
+        for t in a["things"]:
+            aim = CAMERA.aim(t["floor_x"], t["floor_y"]) if t["floor_y"] < h else None
+            if aim is None:
+                continue
+            name = t["name"][:60]
+            self.things[name] = t
+            facts.append((f"thing.{name}", {"kind": t["kind"], "steps_away": round(aim[1] * 3),
+                                            "degrees_right": round(aim[0] / CAMERA.circle * 360)}))
+        return facts
+
+
+class Run:
+    """A block as a generator: each `yield` is one look, `return` gives the Result."""
+    needs_ticks = 100_000
+
+    def __init__(self, steps, eye: Watcher, held):
+        self.steps, self.eye, self.held = steps, eye, held
+
+    def poll(self):
+        try:
+            next(self.steps)
+        except StopIteration as end:
+            self.cancel()
+            return end.value
+
+    def cancel(self):
+        self.steps.close()
+        self.held.release_all()
+        self.eye.stale, self.eye.looking = True, None      # a look from before the action is old
+
+
+class Keys:
+    def __init__(self, screen):
+        self.screen, self.down = screen, set()
+
+    def set(self, key, on):
+        if on != (key in self.down):
+            self.screen._key(key, on)
+            (self.down.add if on else self.down.discard)(key)
+
+    def press(self, key):
+        self.screen.hold(key)
+
+    def release_all(self):
+        for key in list(self.down):
+            self.set(key, False)
+
+
+class Block:
+    def __init__(self, verb, steps, offers, eye, keys, category=None):
+        self.verb, self.name, self.steps, self._offers = verb, f"screen-{verb}", steps, offers
+        self.eye, self.keys, self.category = eye, keys, category
+
+    def offers(self, world):
+        return [Command(self.verb, a) for a in self._offers(world)]
+
+    def ready(self, command, world):
+        return any(c.args == command.args for c in self.offers(world))
+
+    def start(self, command, world):
+        return Run(self.steps(**command.args), self.eye, self.keys)
+
+
+def adapter(model="claude-haiku-5-5"):
+    screen = Screen()
+    eye, keys = Watcher(screen, Eyes(model)), Keys(screen)
+
+    def pause(seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            yield
+
+    def world_choices():
+        return next((f.value for f in eye.facts if f.key == "dialogue.choices"), ())
+
+    def conversation():
+        """Listen until there is a choice, or the hero can move again."""
+        eye.doing("listens")
+        since, quiet, gone = None, time.monotonic(), 0
+        while True:
+            f = screen.frame()
+            eye.listen(f)
+            if speech(f) is not None:
+                quiet = time.monotonic()
+            gone = gone + 1 if dead(f) else 0
+            if gone > 40 or time.monotonic() - quiet > 60:      # never wait for ever
+                return Result(Status.FAILED, "the hero is dead" if gone else "nobody has spoken for a minute, and the hero cannot move")
+            if not (has_choices(f) or in_world(f)):
+                since = None
+            elif since is None:
+                since = time.monotonic()
+            # Between two parts of a conversation the hero seems to be free for a moment.
+            elif time.monotonic() - since > (0.15 if has_choices(f) else 1.2):
+                return Result(Status.DONE, "now there is a choice" if has_choices(f) else "the conversation is over")
+            yield
+
+    places: dict[str, tuple] = {}            # where a target was last seen, from where the hero is now
+    looks: dict[str, str] = {}               # how a target looks from near, better than the first words
+    near = [0.35]                            # how near is near enough: people can be spoken to from farther away
+    fresh: list[bool] = []                   # the target was seen in the last look, and nobody moved since
+    turned: list[bool] = []                  # the last step was only a turn
+    names: dict[str, str] = {}               # what the game calls a thing that Claude described
+    helper = ThreadPoolExecutor(1)
+
+    def find(target):
+        if fresh:                            # Claude has just looked at this very place
+            fresh.clear()
+            t = eye.things[target]
+            if math.hypot(*places[target]) > near[0] + 0.4:
+                return Spot(True, t["floor_x"], t["floor_y"])
+        eye.doing("looks where to go")
+        frame = yield from still()
+        name = names.get(target)
+        job = helper.submit(eye.eyes.ask, brighter(frame), WHERE.format(
+            target=target, name=(f", its name is {name}" if name else "")
+            + (f". Seen from nearer: {looks[target]}" if target in looks else "")), FIND)
+        while not job.done():                # so that "stop" works while Claude looks
+            yield
+        a = job.result()
+        label = a["label"].strip("\"' ")
+        a["message"] = a["message"].strip("\"' ")
+        if a["message"]:
+            eye.new.append(Event("message", a["message"], "screen", access=P))
+        found = [c for c in a["candidates"] if c["floor_y"] > CAMERA.horizon + 12]
+        spots = [tuple(map(float, CAMERA.floor(c["floor_x"], c["floor_y"]))) for c in found]
+        rated = [(s, 10 if name and label == name and a["candidates"].index(c) == a["label_over"]
+                      else c["looks_like_target"]) for s, c in zip(spots, found)]
+        best = pick(rated, places.get(target))
+        expected = places.get(target)
+        spot = Spot(False, label=label, message=a["message"])
+        if best is not None:
+            c = found[best]
+            if sure(rated, best, expected):
+                looks[target] = c["what"][:120]
+            # The way that Claude names leads to the one that looks best, and this may be another one.
+            way = (not a["free_way"] and a["first_y"] and rated[best][1] == max(x for _, x in rated)
+                   and math.hypot(*spots[best]) > near[0])
+            spot = Spot(True, c["floor_x"], c["floor_y"], (a["first_x"], a["first_y"]) if way else None,
+                        label, False, a["message"])
+        kind = eye.things[target]["kind"]
+        fits = a["label_kind"] == kind or not {a["label_kind"], kind} & {"person", "animal"}
+        # Claude listed this name as somebody else when it looked around
+        other = label and any(k.startswith(label) for k in eye.things if k != target) and not target.startswith(label)
+        if label and fits and not other and (label == name if name else selected(
+                expected, spots[best] if best is not None else None, rated[best][1] if best is not None else 0,
+                best is not None and a["candidates"].index(found[best]) == a["label_over"])):
+            spot = replace(spot, visible=True, on_target=True)      # the place stays the calculated one
+        elif best is not None:
+            places[target] = spots[best]
+        if eye.trace is not None:            # for finding mistakes: what was seen, and where
+            f = frame.copy()
+            cv2.circle(f, (spot.x, spot.y), 12, (0, 255, 0), 3)
+            eye.trace.append((spot, f))
+        eye.log(frame, target=target, spot=vars(spot), answer=a, expected=expected, now=places.get(target))
+        if spot.on_target:
+            names[target] = spot.label
+        return spot
+
+    def start(target):
+        t = eye.things[target]
+        places.clear()
+        looks.clear()
+        fresh[:] = [True]
+        turned.clear()
+        places[target] = tuple(map(float, CAMERA.floor(t["floor_x"], t["floor_y"])))
+
+    def still():
+        f, calm, end = screen.frame(), 0, time.monotonic() + 2
+        while calm < 4 and time.monotonic() < end:
+            yield from pause(0.06)
+            new = screen.frame()
+            calm = calm + 1 if np.median(np.abs(new[::8, ::8].astype(int) - f[::8, ::8])) < 1 else 0
+            f = new
+        return f
+
+    def walk(x, y, passing):
+        # The shortest press of the key moves the hero by about 0.4, so near the target he only turns.
+        # When that was not enough the last time, he goes one step.
+        distance = (CAMERA.aim(x, y) or (0, 9))[1]
+        close = distance < max(0.8, near[0] + 0.2) and not turned and not passing      # a doorway has to be walked through
+        turned.clear()
+        if close:
+            turned.append(True)
+        eye.doing("walks")
+        step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, x, y,
+                    reach=9 if close else near[0] if passing is False and distance > near[0] + 0.4 else
+                    0.35 if distance > 0.8 else distance - 0.05,
+                    sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
+        before, looks_at_bar = health(screen.frame()), 0
+        while (r := step.poll()) is None:
+            looks_at_bar += 1
+            if looks_at_bar % 8 == 0 and before and (now := health(screen.frame())) is not None and now < before - 0.02:
+                keys.release_all()
+                return Result(Status.INTERRUPTED if now else Status.FAILED,
+                              f"something hurt the hero: health {before:.0%} -> {now:.0%}" if now else "the hero is dead")
+            yield
+        eye.log(None, walk=(x, y), aim=step.aim, passing=passing, turn_only=close, result=r.reason)
+        for k, place in places.items():
+            places[k] = step.now(*place)
+        yield from pause(0.4)
+        if not in_world(screen.frame()):         # somebody spoke to the hero on the way
+            r = yield from conversation()
+            return r if r.status is Status.FAILED else Result(Status.INTERRUPTED, f"somebody spoke to the hero, {r.reason}")
+        return r
+
+    def search(target):
+        """Turn to where it was last seen. When it is not there, look around."""
+        right, forward = places.pop(target, (1.0, 0.3))
+        yield from spin(math.atan2(right, forward) / (2 * math.pi) * CAMERA.circle)
+
+    def go_to(target):
+        start(target)
+        near[0] = 0.35
+        return (yield from approach(lambda: find(target), walk, search=lambda: search(target), tries=6))
+
+    def interact(target):
+        start(target)
+        person = eye.things[target]["kind"] in ("person", "animal")
+        near[0] = 0.9 if person else 0.35
+
+        def act(spot):
+            keys.set("Control_L", True)
+            yield from pause(0.12)
+            keys.set("w", True)
+            yield from pause(0.3)
+            keys.release_all()
+            end = time.monotonic() + 1.5
+            while time.monotonic() < end:
+                if not in_world(screen.frame()):
+                    r = yield from conversation()
+                    return Result(r.status, f"with {spot.label}, {r.reason}")
+                yield
+            return None if person else Result(Status.DONE, f"used {spot.label}, look what changed")
+        return (yield from approach(lambda: find(target), walk, act, lambda: search(target),
+                                    patience=7 if person else 3))
+
+    def choose(index):
+        lines = rows(screen.frame())
+        if len(lines) != len(world_choices()):
+            return Result(Status.FAILED, f"cannot match the choices with the {len(lines)} lines in the picture")
+        for _ in range(12):
+            lines = rows(screen.frame())
+            now = int(np.argmax(lines))
+            if now == index:
+                break
+            keys.press("Down" if now < index else "Up")
+            yield from pause(0.2)
+        else:
+            return Result(Status.FAILED, "could not select this line")
+        keys.press("Return")
+        yield from pause(0.6)
+        return (yield from conversation())
+
+    def spin(steps):
+        left = round(steps)
+        while left:
+            step = max(-PORTION, min(PORTION, left))
+            screen.nudge(step)
+            left -= step
+            yield from pause(RHYTHM)
+        yield from pause(0.6)
+        for k, place in places.items():
+            places[k] = CAMERA.after_turn(*place, round(steps))
+
+    def turn(direction):
+        yield from spin({"left": -1, "right": 1, "around": 2}[direction] * CAMERA.circle / 4)
+        return Result(Status.DONE)
+
+    def save_game():
+        keys.press("F5")
+        yield from pause(2.5)
+        return Result(Status.DONE, "after a death the game goes on from here")
+
+    def load_game():
+        keys.press("F9")
+        yield from pause(3)
+        end = time.monotonic() + 30
+        while not in_world(screen.frame()):
+            if time.monotonic() > end:
+                return Result(Status.FAILED, "the game did not load")
+            yield
+        yield from pause(1)
+        return Result(Status.DONE, "the hero lives again and stands where the game was saved. What he did after that did not happen in the world, but you remember it")
+
+    def things(world):
+        return [{"target": k.removeprefix("thing.")} for k in world.facts if k.startswith("thing.")]
+
+    def living(world):
+        return [a for a in things(world) if eye.things.get(a["target"], {}).get("kind") != "way"]
+
+    def answers(world):
+        return [{"index": i} for i in range(len(world.get("dialogue.choices", ())))]
+
+    def ways(world):
+        return [] if world.get("dialogue.choices") or world.get("hero.dead") else [{"direction": d} for d in ("left", "right", "around")]
+
+    def can_save(world):
+        return [{}] if (world.get("hero.health_percent") or 0) > 25 and not world.get("dialogue.choices") else []
+
+    def can_load(world):
+        return [{}] if world.get("hero.dead") else []
+    make = lambda *a, **k: Block(*a, eye, keys, **k)
+    return [eye], keys, [make("go_to", go_to, things), make("interact", interact, living),
+                         make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
+                         make("save_game", save_game, can_save), make("load_game", load_game, can_load)]

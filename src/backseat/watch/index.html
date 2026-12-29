@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backseat</title>
+<style>
+:root { color-scheme: dark; --back: #171a1f; --panel: #20242b; --line: #343a44; --text: #e6e3dc; --quiet: #a3a9b4; --accent: #e3b35f; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(320px, 27rem); background: var(--back); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+h1 { font-size: 1.05rem; margin: 0; }
+#state { color: var(--quiet); flex: 1; }
+#state.on::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .45rem; border-radius: 50%; background: #69b578; }
+select, button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .6rem; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { display: flex; flex-direction: column; justify-content: center; min-height: 0; padding: 1rem; }
+main img { width: 100%; min-height: 0; object-fit: contain; }
+#caption { margin: .6rem 0 0; color: var(--quiet); text-align: center; }
+aside { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); }
+nav { display: flex; gap: .5rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+nav [aria-pressed=true] { border-color: var(--accent); }
+#feed, #mind { flex: 1; overflow-y: auto; padding: .5rem 1rem 2rem; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+#mind h2 { font-size: 1rem; margin: 1.4rem 0 .2rem; }
+#mind ul { list-style: none; margin: .5rem 0; padding: 0; }
+#mind li { padding: .45rem 0; border-top: 1px solid var(--line); }
+#mind small { display: block; color: var(--quiet); font-size: .85rem; }
+#find { width: 100%; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .35rem .6rem; margin-top: .5rem; }
+#feed > * { margin: .8rem 0; }
+.decision { display: block; width: 100%; text-align: left; cursor: pointer; padding: .6rem .75rem; }
+.decision[aria-pressed=true] { border-color: var(--accent); }
+.decision span { display: block; color: var(--quiet); font-size: .88rem; margin-top: .3rem; }
+.dialogue b { color: var(--accent); }
+.quiet { color: var(--quiet); font-size: .92rem; }
+@media (max-width: 800px) { body { grid-template: auto auto 1fr / minmax(0, 1fr); } main { padding: 0; } aside { border: 0; min-height: 60dvh; } #caption { margin: .4rem; } }
+</style>
+<header>
+  <h1>Backseat</h1>
+  <span id="state" role="status">Connecting</span>
+  <label>Trial <select id="trial"></select></label>
+  <button id="sound" aria-pressed="false">Turn sound on</button>
+  <button id="back" hidden>Back to live</button>
+</header>
+<main>
+  <img id="picture" alt="Picture of the game">
+  <p id="caption"></p>
+</main>
+<aside>
+  <nav>
+    <button id="to-feed" aria-pressed="true">Thoughts</button>
+    <button id="to-mind" aria-pressed="false">Memory</button>
+  </nav>
+  <section id="feed" aria-label="Thoughts and conversations" tabindex="0"></section>
+  <section id="mind" aria-label="What the player knows" tabindex="0" hidden>
+    <input id="find" type="search" placeholder="Search in the memory" aria-label="Search in the memory">
+    <div id="pages"></div>
+  </section>
+</aside>
+<script>
+const $ = id => document.getElementById(id), feed = $("feed");
+let trial = "", doing = "", last = 0, chosen = 0, follow = true, running = false, newest = null, round = 0, started = 0, broken = false;
+const day = t => new Date(t * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const get = async url => { const r = await fetch(url); if (!r.ok) throw Error(r.status); return r.json(); };
+
+function live() {
+  chosen = 0;
+  $("picture").src = "/live?" + Date.now();
+  $("back").hidden = true;
+  mark(); caption();
+}
+function show(turn) {
+  chosen = turn;
+  $("picture").src = `/picture?trial=${trial}&turn=${turn}`;
+  $("back").hidden = false;
+  mark(); caption();
+}
+function mark() {
+  for (const b of feed.querySelectorAll(".decision")) b.setAttribute("aria-pressed", +b.dataset.turn === chosen);
+}
+function caption() {
+  $("caption").textContent = chosen ? `After decision ${chosen}` : running ? "" : "Last picture of the game";
+}
+$("picture").onerror = () => { if (chosen) $("caption").textContent = `There is no picture for decision ${chosen}`; };
+
+function add(e) {
+  let el;
+  if (e.kind === "decision") {
+    el = document.createElement("button");
+    el.className = "decision"; el.dataset.turn = e.turn; el.onclick = () => show(e.turn);
+    el.setAttribute("aria-pressed", "false");
+    el.append(e.thought || e.text);
+    const s = document.createElement("span");
+    s.textContent = `${e.turn}. ${e.action}` + (e.for_goal ? ` · Goal: ${e.for_goal}` : "");
+    el.append(s);
+  } else {
+    el = document.createElement("p");
+    const cut = e.text.indexOf(": ");
+    if (e.kind === "dialogue" && cut > 0) {
+      el.className = "dialogue";
+      const b = document.createElement("b"); b.textContent = e.text.slice(0, cut + 1);
+      el.append(b, e.text.slice(cut + 1));
+    } else { el.className = "quiet"; el.textContent = (e.kind === "human" ? "You: " : "") + e.text; }
+  }
+  el.title = day(e.at);
+  feed.append(el);
+}
+// Every memory describes itself in the same form, so this works for all of them.
+let mind = null, decisions = {};
+function drawMind() {
+  const words = $("find").value.toLowerCase().split(/\s+/).filter(Boolean), turn = chosen || Math.max(0, ...Object.keys(decisions));
+  const pages = [], d = decisions[turn];
+  if (d) pages.push({ title: `Remembered for decision ${turn}`, about: d.recalled ? "" : "This trial did not save it.",
+                      items: d.recalled || [], empty: d.recalled && "Nothing fitted." });
+  if (mind?.memory) pages.push(...mind.pages); else pages.push({ title: "Memory", about: "This trial did not save its memory.", items: [] });
+  $("pages").replaceChildren(...pages.map(p => {
+    const box = document.createElement("div"), h = document.createElement("h2"), list = document.createElement("ul");
+    const items = p.items.map(x => typeof x === "string" ? { text: x } : x)
+      .filter(x => words.every(w => `${x.text} ${x.note || ""}`.toLowerCase().includes(w)));
+    h.textContent = p.title; box.append(h);
+    const note = p.about || (!items.length && (words.length ? "Nothing found." : p.empty || "Nothing yet."));
+    if (note) { const s = document.createElement("p"); s.className = "quiet"; s.textContent = note; box.append(s); }
+    for (const x of items.slice(-300).reverse()) {       // the newest first
+      const li = document.createElement("li"); li.textContent = x.text;
+      if (x.note) { const s = document.createElement("small"); s.textContent = x.note; li.append(s); }
+      list.append(li);
+    }
+    box.append(list); return box;
+  }));
+}
+async function loadMind() {
+  if ($("mind").hidden || !trial) return;
+  const asked = trial, m = await get(`/mind?trial=${asked}`);
+  if (asked !== trial) return;
+  const key = JSON.stringify([m, chosen, Object.keys(decisions).length]);
+  if (key !== loadMind.key) { loadMind.key = key; mind = m; drawMind(); }
+}
+function side(toMind) {
+  $("mind").hidden = !toMind; $("feed").hidden = toMind;
+  $("to-mind").setAttribute("aria-pressed", toMind); $("to-feed").setAttribute("aria-pressed", !toMind);
+  if (toMind) loadMind(); else feed.scrollTop = feed.scrollHeight;
+}
+$("to-feed").onclick = () => side(false); $("to-mind").onclick = () => side(true);
+$("find").oninput = drawMind;
+
+function open(name) { decisions = {}; mind = null; trial = name; last = 0; feed.replaceChildren(); $("trial").value = name; }
+
+async function look() {
+  try {
+    if (round++ % 3 === 0) {
+      const t = await get("/trials");
+      if (started && started !== t.started) return location.reload();   // the server is new, perhaps this page too
+      started = t.started;
+      if (broken) { broken = false; if (!chosen) live(); }              // the stream does not come back by itself
+      const names = t.trials.map(x => x.name).join();
+      if (names !== $("trial").dataset.names) {
+        $("trial").dataset.names = names;
+        $("trial").replaceChildren(...t.trials.map(x => new Option("", x.name)));
+        if (follow && t.trials[0] && trial !== t.trials[0].name) open(t.trials[0].name);
+        $("trial").value = trial;
+      }
+      t.trials.forEach((x, i) => $("trial").options[i].text = `${day(x.from)}, ${x.decisions} decision${x.decisions === 1 ? "" : "s"}`);
+      newest = t.trials[0]; running = t.running;
+    }
+    if (trial) {
+      const asked = trial, r = await get(`/events?trial=${asked}&after=${last}`);
+      if (asked === trial) {
+        const low = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+        for (const e of r.events) { add(e); if (e.kind === "decision") decisions[e.turn] = e; last = e.id; }
+        if (r.events.length && low) feed.scrollTop = feed.scrollHeight;
+      }
+      running = r.running; doing = r.doing;
+      await loadMind();
+    }
+    $("state").className = running ? "on" : "";
+    $("state").textContent = running ? (doing ? `He ${doing}` : "The game is running, but nobody is playing") : newest ? `Nothing is running. Last trial: ${day(newest.to)}` : "No trials yet";
+    if (!chosen) caption();
+  } catch { broken = true; round = 0; $("state").className = ""; $("state").textContent = "No connection. Trying again"; }
+  setTimeout(look, 1000);
+}
+$("trial").onchange = () => {
+  follow = $("trial").selectedIndex === 0;
+  open($("trial").value);
+  follow ? live() : show(1);
+};
+$("back").onclick = () => { follow = true; if (newest && trial !== newest.name) open(newest.name); live(); };
+
+// The browser allows sound only after a click, so it starts switched off.
+let audio = null;
+const pause = ms => new Promise(r => setTimeout(r, ms));
+function soundButton() {
+  const on = audio?.state === "running";
+  $("sound").textContent = on ? "Turn sound off" : "Turn sound on";
+  $("sound").setAttribute("aria-pressed", on);
+}
+async function listen(ctx) {
+  while (audio === ctx) {
+    try {
+      const r = await fetch("/sound", { signal: ctx.stop.signal });
+      if (!r.ok) throw Error(r.status);
+      const reader = r.body.getReader();
+      let rest = new Uint8Array(0), at = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const all = new Uint8Array(rest.length + value.length);
+        all.set(rest); all.set(value, rest.length);
+        const n = all.length >> 2;                       // two channels with two bytes each
+        rest = all.slice(n * 4);
+        if (!n || at > ctx.currentTime + 0.6) continue;  // too far behind the picture: leave something out
+        const s = new Int16Array(all.buffer, 0, n * 2), b = ctx.createBuffer(2, n, 48000);
+        for (const c of [0, 1]) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = s[2 * i + c] / 32768; }
+        const source = ctx.createBufferSource();
+        source.buffer = b; source.connect(ctx.out);
+        if (at < ctx.currentTime + 0.02) at = ctx.currentTime + 0.15;
+        source.start(at); at += b.duration;
+      }
+    } catch { /* the server or the game is gone: try again */ }
+    await pause(2000);
+  }
+}
+$("sound").onclick = () => {
+  if (audio) { const old = audio; audio = null; old.stop.abort(); old.close(); return soundButton(); }
+  const ctx = audio = new AudioContext();
+  ctx.stop = new AbortController();
+  ctx.out = ctx.createGain(); ctx.out.connect(ctx.destination);
+  ctx.onstatechange = soundButton;
+  ctx.resume(); listen(ctx);
+};
+live(); look();
+</script>
+</html>
