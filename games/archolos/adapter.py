@@ -1,4 +1,4 @@
-# Requirements: R-SEE-3, R-SEE-4, R-BODY-4, R-BODY-7, R-BODY-8
+# Requirements: R-SEE-3, R-SEE-4, R-SEE-5, R-BODY-4, R-BODY-7, R-BODY-8
 """Archolos through the screen and the keyboard. Nothing is read from the memory of the game."""
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from backseat.ports import Access, Command, Event, Fact, ModelError, Result, Sta
 from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
 from backseat.sight.camera import Camera  # noqa: E402
 from backseat.sight.eyes import LOOK, THINGS, Eyes  # noqa: E402
+from backseat.sight.letters import letters, spans  # noqa: E402
 from backseat.sight.walk import PORTION, RHYTHM, Walk  # noqa: E402
 
 P = Access.PLAYER
@@ -134,20 +135,35 @@ def log_rows(f) -> list[int]:
     return found
 
 
+CHOICE_BOX = (slice(578, 706), slice(248, 1030))
+
+
+def choice_lines(f) -> list[tuple[int, int]]:
+    """From where to where each line of the choices goes, inside CHOICE_BOX."""
+    return spans((f[CHOICE_BOX].max(2) > 110).sum(1) > 0)
+
+
 def rows(f) -> list[float]:
     """How bright each line of the choices is. The selected one is the brightest."""
-    letters = f[578:706, 248:1030].max(2).astype(int)
-    on = (letters > 110).sum(1) > 0
-    out, start = [], None
-    for y in range(len(on) + 1):
-        if y < len(on) and on[y]:
-            start = y if start is None else start
-        elif start is not None:
-            if y - start >= 6:
-                line = letters[start:y]
-                out.append(float(np.percentile(line[line > 90], 90)))
-            start = None
-    return out
+    letters = f[CHOICE_BOX].max(2).astype(int)
+    return [float(np.percentile(line[line > 90], 90)) for line in (letters[a:b] for a, b in choice_lines(f))]
+
+
+def said(box, reader) -> dict | None:
+    """Who says what in a box of speech, read without Claude. None when it is not sure."""
+    bright = box.max(2) > 125
+    bright[:8] = bright[-8:] = bright[:, :8] = bright[:, -8:] = False      # the frame around it
+    places = spans(bright.sum(1) > 0)
+    texts = reader.lines(box, places) if places else None
+    if not texts:
+        return None
+    if texts[-1].count('"') % 2:
+        texts[-1] = texts[-1].removesuffix('"')        # a corner of the frame
+    # A name is white, and what this person says is yellow. The hero speaks in white, without a name.
+    white = [np.median(box[a:b][bright[a:b]][:, 0]) > 80 for a, b in places]
+    if white[0] and len(texts) > 1 and not any(white[1:]):
+        return {"speaker": texts[0], "text": " ".join(texts[1:])}
+    return {"speaker": "Hero", "text": " ".join(texts)} if all(white) else None
 
 
 def speech(f):
@@ -165,6 +181,7 @@ class Watcher:
         self.stale, self.facts, self.new = True, [], []
         self.things: dict[str, dict] = {}
         self.boxes, self.letters = [], None
+        self.reader = letters()               # None when it is not installed, then Claude reads everything
         self.pool = ThreadPoolExecutor(4)     # Claude reads and looks while the game goes on
         self.quests: set[bytes] = set()       # pages of the quest log that were read already
         self.reading: list = []               # what people said, on its way, in the right order
@@ -198,17 +215,26 @@ class Watcher:
         self.letters = now
         if now is not None:
             self.boxes.append(f[18:122, 335:945].copy())
-            if len(self.boxes) >= 2:          # do not wait for the end of the conversation
+            if self.reader or len(self.boxes) >= 2:          # do not wait for the end of the conversation
                 self.read_boxes()
 
-    # Slow: asks Claude, in the background
+    def _read_one(self, box) -> dict:
+        one = said(box, self.reader)
+        return {"lines": [one]} if one else self._read(box, *self._question(1))
+
+    @staticmethod
+    def _question(n: int) -> tuple:
+        return (f"{n} text boxes of a game, one below the other. Write each as one line, in this order. The name above "
+                "the text is the speaker. Without a name, the speaker is Hero.", LINES)
+
+    # In the background, because without the quick reader it asks Claude
     def read_boxes(self) -> None:
+        while self.reader and self.boxes:
+            self.reading.append(self.pool.submit(self._read_one, self.boxes.pop(0)))
         while self.boxes:
             some, self.boxes = self.boxes[:8], self.boxes[8:]
             self.reading.append(self.pool.submit(
-                self._read, np.vstack(some), f"{len(some)} text boxes of a game, one below the other. Write "
-                "each as one line, in this order. The name above the text is the speaker. Without "
-                "a name, the speaker is Hero.", LINES))
+                self._read, np.vstack(some), *self._question(len(some))))
 
     def _read(self, *question) -> dict:
         for _ in range(3):
@@ -278,6 +304,8 @@ class Watcher:
         self.facts = [Fact(k, v, self.name, P, 0.8) for k, v in facts]
 
     def _read_choices(self, f, n) -> tuple:
+        if self.reader and (lines := self.reader.lines(f[CHOICE_BOX], choice_lines(f))):
+            return tuple(lines)
         for _ in range(2):
             a = self.eyes.ask(f[565:718, 235:1040], f"The {n} choices in a dialogue of a game, one in each "
                               "line. Write exactly these lines, from top to bottom. Add nothing: many dialogues "

@@ -227,14 +227,18 @@ function drawPlayer(p, now) {
     question = q.number;
     $("options").replaceChildren(...q.options.map((text, i) => {
       const b = document.createElement("button"); b.textContent = `${i + 1}. ${text}`;
-      if (i === q.own) { const s = document.createElement("small"); s.className = "lean"; s.textContent = " (its own choice)"; b.append(s); }
       b.onclick = () => answer(q.replies[i]); return b;
     }));
     if (q.own !== null && q.options.length > 1) { const b = document.createElement("button"); b.textContent = "Let the AI decide"; b.onclick = () => answer(""); $("options").append(b); }
-    $("why").textContent = q.why; $("own-text").value = "";
+    $("own-text").value = "";
     for (const b of $("ask").querySelectorAll("button")) b.disabled = false;
     $("ask").hidden = false; $("ask-title").textContent = "Your decision";
     $("hint").hidden = !$("bell").checked || ring();
+  }
+  if (q) {                                     // the AI can finish thinking while the question is open
+    $("why").textContent = q.why || (q.own === -1 ? "The AI is still thinking about it." : "");
+    const b = $("options").children[q.own];
+    if (b && !b.querySelector("small")) { const s = document.createElement("small"); s.className = "lean"; s.textContent = " (its own choice)"; b.append(s); }
   }
   if (q) $("time").textContent = q.until === null ? "It waits until you answer." : `Without an answer it decides in ${span(Math.max(0, q.until - now))}.`;
   if (!p) return;

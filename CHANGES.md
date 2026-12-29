@@ -1,5 +1,11 @@
 # Changes
 
+## 0.6.0, 29 December 2026
+
+- A choice in a conversation is shown at once, while the AI still thinks. What it would do is added when it is ready. You can answer before that.
+- In Archolos, a small model on your computer reads the text boxes in 0.02 seconds. Before, Claude needed about 4 seconds for each. When it is not sure, Claude still reads the box.
+- For your own `Human` class: `decision.choice` is -1 while the AI is still thinking, and `ask` can give back -1 for "decide yourself".
+
 ## 0.5.0, 29 December 2026
 
 - The page calls you with a sound when the AI wants a decision, and you answer there: choose, or write your own words. Directions and "stop" work on the page too.

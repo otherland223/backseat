@@ -1,12 +1,12 @@
 # Backseat
 
-**An AI plays a story game while you do other things. You follow it like a film and step in at the moments that matter to you, so the story takes its course with your decisions. When you want to play yourself, you take over.**
+**An AI plays a story game while you do other things. You follow it like a film and make the decisions that matter to you. Speak or click to steer it, or take control at any time and play yourself.**
 
 **The problem:** a great story game can take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother". Backseat lies between playing and watching. The AI does the walking, the searching and the talking, so nobody has to stay at the keyboard. When a key moment comes, you type a sentence or choose the answer, and otherwise the AI decides.
 
 **The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game. It calls you with a sound when it wants a decision from you. Steering by voice and playing yourself in a real game are planned, and not built yet.
 
-**The aim behind it:** a lab for agents. Memory, model, eyes and movement are separate parts, so that different memory architectures, language models and later world models can be plugged in and compared in the same long game with the same benchmarks. The first parts can be exchanged today. The experiments have not started.
+**The aim behind it:** a lab for agents that works like a mosaic. Memory, model, eyes and skills are separate parts, and scripts, trained models and later world models can be plugged in for single tasks. A language model knows which skills it has, such as "go there", "talk to him" or "draw a weapon", and decides which one to use. So different parts can be compared in the same long game. The first parts can be exchanged today. The experiments have not started.
 
 [![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/otherland223/backseat)](../../releases)
@@ -99,7 +99,7 @@ Most of this has been done before in other projects:
 
 ## Your part
 
-When the AI wants a decision from you, it opens a **decision point**: what is to be decided, the possible answers, and how long it waits. A conversation in the game works like every other decision. You answer in the way that suits you at that moment, and all ways lead to the same place.
+When the AI wants a decision from you, it opens a **decision point**: what is to be decided, the possible answers, and how long it waits. In a conversation it opens at once, while the AI is still thinking. A conversation in the game works like every other decision. You answer in the way that suits you at that moment, and all ways lead to the same place.
 
 | You want to | How | State |
 |---|---|---|
@@ -184,7 +184,8 @@ The aim is to replace one part at a time, keep everything else the same, and mea
 | Model that decides | Claude, or a few fixed rules | Several Claude models, models of other companies, local models |
 | Eyes | Claude describes the picture | Picture encoders, for example to notice "this place was seen before" |
 | World model | Nothing, and no place to plug it in yet | A trained model, such as a JEPA, that predicts what an action will change |
-| Movement | Written building blocks | Trained models for walking or fighting |
+| Reading text | A small trained model reads the text boxes in 0.02 seconds. Before, Claude needed about 4. | The same for menus, maps and signs |
+| Skills | Written building blocks, such as "go to this person" | Trained models for walking or fighting, and blocks of different sizes, from "draw a weapon" to "go to the next town" |
 
 The benchmarks will be fixed tasks from the same save games, and fixed questions about the same recorded story. Each result will come with its cost, its time and the spread between equal runs, and other people will be able to test their own part in the same way. One part of the benchmarks will use the test village, so that nobody needs a commercial game for it.
 

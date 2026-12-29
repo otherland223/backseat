@@ -304,6 +304,14 @@ There is one display for a decision, with the possible answers. I answer by voic
 <<<
 SOURCE: The PI, 2026-12-29
 
+[NEED]
+UID: N-27
+TITLE: A mosaic of building blocks
+STATEMENT: >>>
+The most important thing is that everything is modular. Tools and trained models can be plugged in for different tasks and tested, like a mosaic. The model gets building blocks as its skills, knows which ones it has, and decides which one it uses. How a building block works inside is open. Building blocks can be small or large: draw a weapon, fight there, go there, or even go to a city. This can be a subject of research.
+<<<
+SOURCE: The PI, 2026-12-29
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -384,6 +392,27 @@ Compare one hour of play with the text of the game: at least 98 % of the lines a
 RELATIONS:
 - TYPE: Parent
   VALUE: N-13
+
+[REQUIREMENT]
+UID: R-SEE-5
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: R3
+TITLE: Read text boxes at once
+STATEMENT: >>>
+The text boxes of a game shall be read by a small trained model on the computer of the player, in less than 0.2 seconds. When it is not sure of a line, or is not installed, the language model shall read the box.
+<<<
+RATIONALE: >>>
+Claude needs about 4 seconds for a box. Measured on 2026-12-29 with 39 different pictures of choices from Archolos: 0.02 seconds for each, and all 83 lines right when compared with the pictures. The rules for where a box is belong to the game, the reader does not.
+<<<
+VERIFICATION: >>>
+Automated test with drawn text and with noise. Comparison with recorded boxes of the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-11
+- TYPE: Parent
+  VALUE: N-27
 
 [[/SECTION]]
 
@@ -689,6 +718,27 @@ RELATIONS:
   VALUE: N-26
 - TYPE: Parent
   VALUE: N-6
+
+[REQUIREMENT]
+UID: R-ASK-11
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R3
+TITLE: Ask while the AI still thinks
+STATEMENT: >>>
+When the game offers a choice and the settings say that the human is asked, the decision point shall open at once. What the AI would do shall be added when it has finished thinking. An answer of the human shall count at once, without waiting for the AI.
+<<<
+RATIONALE: >>>
+Before, the human waited for the reading and for the thinking, together about 8 seconds, and looked at a choice that the game had shown long ago.
+<<<
+VERIFICATION: >>>
+Automated test: an answer before and after the AI is ready, 'decide yourself', the end of the time, and an error of the AI.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-26
+- TYPE: Parent
+  VALUE: N-7
 
 [REQUIREMENT]
 UID: R-ASK-6
@@ -1374,6 +1424,27 @@ RELATIONS:
   VALUE: N-10
 - TYPE: Parent
   VALUE: N-6
+
+[REQUIREMENT]
+UID: R-BODY-9
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R5
+TITLE: Building blocks of every size
+STATEMENT: >>>
+Small and large building blocks shall stand side by side, for example 'draw a weapon', 'fight this animal', 'go to this person' and 'go to this town'. A large one shall report on its way, end when something important happens, and say why. The model shall see for each what it does, how well it has worked until now and how long it takes.
+<<<
+RATIONALE: >>>
+Partly built: blocks of different sizes work side by side, and skills made of blocks show how often they worked. Blocks themselves have no such record, and there is no block for a long way.
+<<<
+VERIFICATION: >>>
+In Archolos: reach a place that is out of sight with one decision. The way ends early when an animal appears.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-27
+- TYPE: Parent
+  VALUE: N-10
 
 [REQUIREMENT]
 UID: R-SKILL-7
@@ -2175,6 +2246,27 @@ VERIFICATION: >>>
 A person who did not build the system tests an own memory with the guide only.
 <<<
 RELATIONS:
+- TYPE: Parent
+  VALUE: N-25
+
+[REQUIREMENT]
+UID: R-STUDY-11
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R5
+TITLE: Compare building blocks and their size
+STATEMENT: >>>
+The study shall be able to compare different insides of the same building block, for example a script and a trained model, and different sets of building blocks, from small to large, with the same model and the same tasks.
+<<<
+RATIONALE: >>>
+Large blocks need fewer decisions, so they are faster and cheaper. Small ones can react to the unexpected. Where the best size is, and if it depends on the model, is an open question.
+<<<
+VERIFICATION: >>>
+The same tasks with at least three sets of building blocks and two models: success, time, cost and number of decisions, with the spread between equal runs.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-27
 - TYPE: Parent
   VALUE: N-25
 

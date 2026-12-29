@@ -1,4 +1,4 @@
-# Requirements: R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-5
+# Requirements: R-ASK-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-5
 """One turn: look, remember, decide, maybe ask, act, record."""
 from __future__ import annotations
 
@@ -39,9 +39,33 @@ class Mind(Protocol):
 
 class Human(Protocol):
     def ask(self, decision: Decision, patience: Callable[[], float | None]) -> int | str | None: ...
-    # The index of an option, an answer in own words, or None for no answer. `patience()` gives the seconds
+    # The index of an option, an answer in own words, -1 for "decide yourself", or None for no answer.
+    # `decision.choice` is -1 when the AI is still thinking. `patience()` gives the seconds
     # that the human has, or None for no limit. It can change while the question is open.
     def approve(self, recipe: Recipe) -> bool: ...
+
+
+class Thinking:
+    """The mind at work while the human sees the question already."""
+
+    def __init__(self, mind: Mind, situation: Situation, then: Callable[[Decision], None]):
+        self.decision: Decision | None = None
+        self.error: Exception | None = None
+
+        def work():
+            try:
+                self.decision = mind.decide(situation)
+                then(self.decision)
+            except Exception as e:           # raised again by result(), where somebody can handle it
+                self.error = e
+        self._thread = threading.Thread(target=work, daemon=True)
+        self._thread.start()
+
+    def result(self) -> Decision:
+        self._thread.join()
+        if self.decision is None:
+            raise self.error
+        return self.decision
 
 
 @dataclass
@@ -229,7 +253,8 @@ class Session:
                     "Propose them as new_skill, then one decision is enough.")
         return ""
 
-    def _think(self) -> Turn:
+    def _look(self) -> tuple[Turn, Situation | None]:
+        """What the mind gets for the next decision. No situation: there is nothing to think about."""
         with self._lock:
             news, said = self._news[-self.MOST_NEWS:], self._said
             self._news, self._said = [], []
@@ -244,15 +269,54 @@ class Session:
             # One line in a dialogue is no decision, so nobody has to think about it.
             turn.decision = Decision("routine", (possible[0],), why="there is only one answer", reversible=True)
             turn.only_one = True
-            return turn
+            return turn, None
+        return turn, Situation(
+            seen, news, recent, memories, self.body.verbs(), possible, self._me(seen), said,
+            primer(self.game_notes, self.character.primer()), self.goals.for_mind(), self._hint())
+
+    def _think(self, turn: Turn, situation: Situation) -> None:
         try:
-            turn.decision = self.mind.decide(Situation(
-                seen, news, recent, memories, self.body.verbs(), possible, self._me(seen), said,
-                primer(self.game_notes, self.character.primer()), self.goals.for_mind(), self._hint()))
+            turn.decision = self.mind.decide(situation)
         except Exception:
             self._put_back(turn)
             raise
-        return turn
+
+    def _known_question(self, t: Turn) -> Decision | None:
+        """The game offers a choice that is the human's for sure, so it can be asked before the mind has thought."""
+        offers = tuple(c for c in t.possible if self.body.category(c.verb))      # for example the lines of a conversation
+        if t.said or len(offers) < 2 or len({c.verb for c in offers}) != 1:
+            return None
+        d = Decision(self.body.category(offers[0].verb), offers, choice=-1)
+        return d if self.gate.level(d) >= Level.ASK else None
+
+    def _ask_at_once(self, t: Turn, first: Decision, situation: Situation) -> int | str | None:
+        """The human sees the choice while the mind still thinks. Whoever is ready first counts."""
+        thinking = Thinking(self.mind, situation, getattr(self.human, "opinion", lambda d: None))
+
+        def patience():
+            d = thinking.decision or first
+            return self.gate.patience(d, self.gate.level(d, first.category))
+        t.decision, stops = first, self.body.stops
+        answer = self.human.ask(first, patience)
+        if isinstance(answer, str) or self.body.stops != stops:
+            return answer                    # the decision is thrown away, so nobody waits for the mind
+        chosen = None if answer is None or answer < 0 else first.options[answer]
+        if chosen is not None and thinking.decision is None:
+            with self._lock:                 # the mind did not finish, so it hears the news with the next decision
+                self._news = t.news + self._news
+            t.decision = replace(first, why="the human chose before the AI had finished thinking")
+            return answer
+        try:
+            t.decision = thinking.result()
+        except Exception:
+            self._put_back(t)
+            raise
+        self._accept(t)
+        if chosen is None:
+            return answer
+        if chosen not in t.decision.options:
+            t.decision = replace(t.decision, options=(*t.decision.options, chosen))
+        return t.decision.options.index(chosen)
 
     def _put_back(self, t: Turn) -> None:
         """The decision is thrown away, so the next one has to hear the same things again."""
@@ -306,28 +370,36 @@ class Session:
         if self.paused:
             return Result(Status.INTERRUPTED, "stopped by the human")
 
-        t = self._waiting
+        t, answer, asked = self._waiting, None, False
         if t is not None:
             possible = self.body.possible_now()
             if self._said or any(o in t.possible and o not in possible for o in t.decision.options):
                 self._put_back(t)        # new words, or the moment has passed
                 t = None
         if t is None:
-            t = self._think()
+            t, situation = self._look()
+            if situation and (first := self._known_question(t)):
+                answer, asked = self._ask_at_once(t, first, situation), True
+                if isinstance(answer, str):
+                    self.say(answer)
+            elif situation:
+                self._think(t, situation)
             if self.body.stops != since:
                 self._put_back(t)
                 return Result(Status.INTERRUPTED, self.body.stop_reason)
-            self._accept(t)
+            if not asked:
+                self._accept(t)
 
         d = t.decision
         choice, by = d.choice, "ai"
         level = Level.DO if t.only_one else self.gate.level(d, self.body.category(d.options[choice].verb))
         if level is Level.ANNOUNCE:
             self._tell(f"Next: {d.options[choice].verb}. {d.why}")
-        if level >= Level.ASK:
+        if level >= Level.ASK or asked:
             def patience():
                 return self.gate.patience(d, level)
-            answer = self.human.ask(d, patience)
+            if not asked:
+                answer = self.human.ask(d, patience)
             if isinstance(answer, str):
                 self.say(answer)
             if self.body.stops != since:
@@ -335,7 +407,7 @@ class Session:
                 return Result(Status.INTERRUPTED, self.body.stop_reason)
             if answer is not None and 0 <= answer < len(d.options):
                 choice, by, self.helped = answer, "human", True
-            elif patience() is None:
+            elif answer is None and patience() is None:
                 if not t.asked:
                     self._log("question", t, choice, level, "ai")
                 t.asked, self._waiting = True, t

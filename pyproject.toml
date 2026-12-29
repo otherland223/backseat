@@ -1,7 +1,7 @@
 [project]
 name = "backseat"
-version = "0.5.0"
-description = "An AI plays a story game, and you steer from the back seat"
+version = "0.6.0"
+description = "An AI plays a story game while you do other things. Decide what matters to you, or take control"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -9,9 +9,13 @@ dependencies = []      # the core needs only Python
 
 [project.optional-dependencies]
 screen = ["numpy", "opencv-python-headless", "python-xlib"]   # play by looking at the screen
+read = ["rapidocr", "onnxruntime"]                            # read text boxes at once, on this computer
 
 [dependency-groups]
-dev = ["pytest", "numpy", "opencv-python-headless", "python-xlib"]
+dev = ["pytest", "numpy", "opencv-python-headless", "python-xlib", "rapidocr", "onnxruntime"]
+
+[tool.uv]
+override-dependencies = ["opencv-python; python_version < '3'"]     # rapidocr asks for it, but the headless one is enough
 
 [build-system]
 requires = ["hatchling"]

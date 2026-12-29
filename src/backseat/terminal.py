@@ -79,18 +79,30 @@ class Terminal:
         if q and q["number"] == number:
             q["held"] = True
 
+    def opinion(self, decision) -> None:
+        """The AI has finished thinking while the question is open: what it would do, and why."""
+        q = self.question
+        if q and q["own"] == -1:
+            own = decision.options[decision.choice]
+            if own in q["commands"]:
+                q["own"], q["why"] = q["commands"].index(own), decision.why
+                self.show(f"    It would take {q['own'] + 1}: {decision.why}")
+            else:
+                q["why"] = f"It would rather do something else, {self._words(own)}: {decision.why}"
+                self.show(f"    {q['why']}")
+
     def left(self) -> float | None:
         """Seconds until the open question ends without an answer. None: it stays open."""
         q = self.question
         limit = None if not q or q["held"] else q["patience"]()
         return None if limit is None else max(0.0, q["since"] + limit - time.monotonic())
 
-    def _open(self, why: str, options: list[str], replies: list[str], own: int | None, patience) -> None:
+    def _open(self, why: str, options: list[str], replies: list[str], own: int | None, patience, commands=()) -> None:
         while not self._answers.empty():
             self._answers.get()                     # said before the question
         self._number += 1
         self.question = {"number": self._number, "why": why, "options": options, "replies": replies, "own": own,
-                         "patience": patience, "since": time.monotonic(), "held": False}
+                         "patience": patience, "since": time.monotonic(), "held": False, "commands": commands}
         self._asked = True
 
     def _close(self) -> None:
@@ -113,15 +125,15 @@ class Terminal:
 
     def ask(self, decision, patience) -> int | str | None:
         n = len(decision.options)
-        self._open(decision.why, [self._words(o) for o in decision.options], [str(i + 1) for i in range(n)], decision.choice, patience)
-        self.show(f"\n    {decision.why or 'What do you want?'}")
+        self._open(decision.why, [self._words(o) for o in decision.options], [str(i + 1) for i in range(n)], decision.choice, patience, decision.options)
+        self.show(f"\n    {decision.why or 'Your decision:'}")
         for i, o in enumerate(decision.options):
             self.show(f"    {i + 1}  {self._words(o)}{'   (its own choice)' if i == decision.choice else ''}")
         try:
             while True:
-                answer = self._wait()
+                answer, own = self._wait(), self.question["own"]
                 if answer is None or not answer.isdigit():
-                    return decision.choice if answer == "" else answer
+                    return own if answer == "" else answer
                 if 1 <= int(answer) <= len(decision.options):
                     return int(answer) - 1
                 self.show(f"    a number from 1 to {n}, please")
