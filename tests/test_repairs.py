@@ -245,3 +245,9 @@ def test_known_names_survive_a_restart_but_inventions_do_not():  # R-SEE-2
     from backseat.session import Session
     Session(world, s.body, s.mind, s.human, s.gate, s.memory, s.diary)
     assert world.knows("bandit") and world.knows("wolf") and not world.knows("santa")
+
+
+def test_what_is_possible_is_said_when_something_is_not():  # R-BODY-3
+    _, s, _ = make(engine_adapter)
+    r = s.body.run(Command("fly"))
+    assert r.status is Status.UNSUPPORTED and "Possible now: " in r.reason and "go_to" in r.reason

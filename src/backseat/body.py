@@ -104,7 +104,8 @@ class Body:
             return Result(Status.INTERRUPTED, self.stop_reason)
         run = self._start(command)
         if run is None:
-            return Result(Status.UNSUPPORTED, f"{command.verb} is not possible now, or you do not know its target")
+            can = ", ".join(sorted({c.verb for c in self.possible_now()})) or "nothing"
+            return Result(Status.UNSUPPORTED, f"{command.verb} is not possible now, or you do not know its target. Possible now: {can}")
         result = self._finish(run, command, on_tick, since)
         # An interruption says nothing about the skill, so it is not counted.
         # A success that the check cannot show is not counted either.
