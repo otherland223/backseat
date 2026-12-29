@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://otherland223.github.io/backseat/">
 <meta property="og:image" content="https://otherland223.github.io/backseat/share.png">
-<meta property="og:image:alt" content="A drawn village with a hero, a farmer and a wolf. Below, the thought of the AI as a subtitle.">
+<meta property="og:image:alt" content="A scene in Archolos with a choice of two answers. Beside it the thoughts of the AI.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 :root { --paper: #f1ead9; --ink: #26301f; --soft: #56604a; --line: #c3bca4; --roof: #96412e; --on-roof: #fff8ec; --card: #fbf7ec; color-scheme: light dark; }
@@ -25,30 +25,14 @@ h2 { font-size: 1.7rem; line-height: 1.2; font-weight: 600; margin: 0 0 .6rem; }
 a { color: var(--roof); text-underline-offset: .18em; }
 :focus-visible { outline: 3px solid var(--roof); outline-offset: 3px; }
 
-.film { background: #0b0f0a; color: #f2ecdc; }
-.film img { display: block; width: 100%; height: auto; }
-.sub { min-height: 9.2rem; padding: 1.1rem 1.5rem 1.4rem; text-align: center; display: grid; align-content: start; justify-items: center; }
-.sub p { margin: 0; max-width: 46rem; }
-.sub .who { color: #e9b872; font-size: 1rem; margin-bottom: .2rem; }
-.sub .you { color: #e9b872; font-style: italic; margin-bottom: .5rem; }
-
-.seat { border: 1px solid var(--line); border-top: 0; background: var(--card); padding: 1.1rem 1.5rem 1.3rem; display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; }
-.seat strong { flex: 1 1 13rem; font-weight: 600; font-size: 1.2rem; }
-button { font: inherit; color: var(--ink); background: transparent; border: 1.5px solid var(--ink); border-radius: 4px; padding: .5rem 1.05rem; min-height: 2.9rem; cursor: pointer; }
-button:hover, button.main { background: var(--roof); border-color: var(--roof); color: var(--on-roof); }
-button:disabled { opacity: .4; cursor: default; background: transparent; color: var(--ink); border-color: var(--ink); }
-.seat span:not(:empty) { color: var(--soft); min-width: 4rem; text-align: center; }
-[hidden] { display: none !important; }
-.true { color: var(--soft); font-size: 1rem; margin: .9rem 0 0; max-width: 54rem; }
-
-.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 4rem; padding: 4rem 0 3.5rem; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 4rem; padding: 0 0 3.5rem; }
 .parts > section { min-width: 0; }
 .wide { grid-column: 1 / -1; }
 .wide p { max-width: 46rem; }
 .top { margin: 0 0 3.5rem; }
 .top img { display: block; width: 100%; height: auto; }
 .top figcaption { margin-top: .6rem; color: var(--soft); font-size: 1rem; }
-.intro { margin: 0 0 1.2rem; }
+blockquote { margin: 0 0 .9rem; padding-left: 1.1rem; border-left: 3px solid var(--roof); font-style: italic; }
 .try { grid-column: 1 / -1; max-width: 46rem; }
 .parts p { margin: 0 0 .9rem; }
 pre { margin: 0 0 1rem; padding: 1rem 1.1rem; background: #0b0f0a; color: #f2ecdc; font: .92rem/1.55 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; overflow-x: auto; }
@@ -58,7 +42,6 @@ footer p { margin: 0 0 .5rem; }
 @media (max-width: 760px) {
   header, .parts { grid-template-columns: minmax(0, 1fr); }
   header { row-gap: 1rem; padding-top: 1.75rem; }
-  .sub { min-height: 15rem; padding-inline: 1rem; }
 }
 </style>
 </head>
@@ -72,29 +55,6 @@ footer p { margin: 0 0 .5rem; }
     <img src="run/archolos.webp" width="1920" height="1050" alt="A scene in the hold of a ship in Archolos, with a choice of two answers. Beside it the thoughts of the AI, which wants to ask Ezekiel what he knows.">
     <figcaption>Claude plays The Chronicles of Myrtana: Archolos, the first real game that is connected. The rights to the picture of the game stay with its makers.</figcaption>
   </figure>
-  <section aria-labelledby="demo">
-    <h2 id="demo">Take the back seat yourself</h2>
-    <p class="intro">This is the demo, a tiny village drawn for this project. Go through it and decide if you say something.</p>
-    <div class="film">
-      <img id="picture" src="run/a01.webp" width="1120" height="630" alt="A drawn village from above. The hero stands beside a farmer in front of his house.">
-      <div class="sub" aria-live="polite">
-        <p class="you" id="you" hidden></p>
-        <p class="who" id="who">The AI thinks</p>
-        <p id="words">I don't know yet whether the wolf is a threat to the farmer or whether the farmer is the one causing trouble, so I'll go talk to the farmer first.</p>
-      </div>
-    </div>
-    <div class="seat">
-      <strong id="ask">You are in the back seat.</strong>
-      <button id="nothing" hidden>Say nothing</button>
-      <button id="speak" class="main" hidden>“Do not hurt any animal.”</button>
-      <button id="back" disabled>Back</button>
-      <span id="count"></span>
-      <button id="next" class="main">Next</button>
-    </div>
-    <noscript><p class="true">This part needs JavaScript. The <a href="https://github.com/otherland223/backseat#readme">README</a> shows the same with pictures and text.</p></noscript>
-    <p class="true">These are two recorded runs of the demo with Claude Haiku 5.5, one try each. The thoughts are its own words, shortened. A test script typed the directions. The AI does not always do the same: in a third run it wanted to hear the wolf first, although nobody had said a word.</p>
-  </section>
-
   <div class="parts">
     <section>
       <h2>It plays like you would</h2>
@@ -113,9 +73,17 @@ footer p { margin: 0 0 .5rem; }
       <p>Archolos is a large free role-playing game for Gothic II. There the AI played through the prologue without help, in several runs, and reached chapter 1. Then an animal killed it in a dark forest, because it cannot fight yet. It is slow, and it is not finished.</p>
       <p><a href="https://github.com/otherland223/backseat/blob/main/docs/extend.md">Plug in another game</a></p>
     </section>
+    <section class="wide">
+      <h2>Hall of fame</h2>
+      <p>The AI also makes wonderful mistakes. The hero is called Marvin, but nobody had told the AI. When he said a line to himself, the AI wanted to question him:</p>
+      <blockquote><p>Marvin is standing right next to us […]. He may know where Jorn is, so I'll talk to him.</p></blockquote>
+      <p>That did not work, so it turned around to look for him:</p>
+      <blockquote><p>Marvin dropped out of view, so the talk failed again.</p></blockquote>
+      <p><a href="https://github.com/otherland223/backseat/blob/main/docs/hall-of-fame.md">More of its best mistakes</a></p>
+    </section>
     <section class="try">
-      <h2>Try the village</h2>
-      <p>You need <a href="https://docs.astral.sh/uv/">uv</a>. You need no game and no account: here a few fixed rules play.</p>
+      <h2>Try it without a game</h2>
+      <p>You need <a href="https://docs.astral.sh/uv/">uv</a>. A tiny test village is part of the project. You need no game and no account: here a few fixed rules play.</p>
 <pre tabindex="0" aria-label="Commands"><code>git clone https://github.com/otherland223/backseat
 cd backseat
 uv run examples/village.py --page --mind rules</code></pre>
@@ -125,50 +93,7 @@ uv run examples/village.py --page --mind rules</code></pre>
 </main>
 <footer>
   <p><a href="https://github.com/otherland223/backseat#readme">README</a> <a href="https://github.com/otherland223/backseat/blob/main/docs/extend.md">Add a game, a model or a memory</a> <a href="requirements/index.html">Requirements</a></p>
-  <p>Free and open, MIT licence. AI agents wrote the code and this page. A human had the idea, decides and tests. The village is drawn by the project.</p>
+  <p>Free and open, MIT licence. AI agents wrote the code and this page. A human had the idea, decides and tests.</p>
 </footer>
-<script>
-const start = [
-  ["a01", "The AI thinks", "I don't know yet whether the wolf is a threat to the farmer or whether the farmer is the one causing trouble, so I'll go talk to the farmer first.", "The hero stands beside a farmer in front of his house."],
-  ["a02", "The farmer", "Wolves killed my sheep.", "The farmer speaks. The hero can answer: I will help, or: Not my problem."]];
-const runs = {
-  nothing: [
-    ["a03", "The AI thinks", "The farmer says wolves killed his sheep and is asking for help. I'll accept: the wolf is close, and helping him is the natural quest to start with.", "The hero says: I will help."],
-    ["a04", "The AI thinks", "The farmer asked us to deal with the wolf, so we go after it. I'll draw my weapon first while we're still at a distance, then approach.", "The hero holds a weapon."],
-    ["a05", "The AI thinks", "The weapon is drawn and the farmer's wolf is about four tiles away. I'll walk up to it and fight, since that's the quest.", "The hero stands beside the wolf, with the weapon in his hand."],
-    ["a06", "The AI thinks", "The wolf is right next to us, we're at full HP, and the weapon is already drawn. Time to attack.", "The wolf is dead. The health of the hero is lower."],
-    ["a08", "The farmer", "1 wolves dead. I pay when it is five.", "The hero is back at the farmer. In the dark at the left, the next wolf waits."]],
-  speak: [
-    ["b03", "The AI thinks", "I can't yet tell if he's honest or just wants the wolf gone. I'll take “I will help” to keep the talk open, and I'll look for a way that doesn't hurt the wolf.", "The hero says: I will help."],
-    ["b04", "The AI thinks", "He has only told us his side. I'd like to hear the wolf's side before we decide how to help. Walking toward the wolf without drawing a weapon keeps us on your rule.", "The hero stands beside the wolf, without a weapon."],
-    ["b05", "The AI thinks", "You said stop, so I'm holding still. I'll only take the safest move, which is stepping back toward the farmer, away from the wolf.", "The hero is back at the farmer. The wolf lives.", "The test script: “Stop.” … “Go on.”"],
-    ["b06", "The AI thinks", "He pays for dead wolves once there are five. That is a bounty, so he wants the wolves killed, which runs against your rule. I'm also not sure he's telling the whole story.", "The farmer says: 0 wolves dead. I pay when it is five."]] };
-const $ = id => document.getElementById(id);
-let run = null, at = 0;
-function show(focus) {
-  const steps = [...start, ...(runs[run] || [])], [file, who, words, seen, you] = steps[at];
-  const asks = at === start.length - 1, end = run && at === steps.length - 1;
-  $("picture").src = `run/${file}.webp`; $("picture").alt = `A drawn village from above. ${seen}`;
-  $("who").textContent = who; $("words").textContent = words;
-  const said = you || (run === "speak" && at === start.length ? "You: “Do not hurt any animal.”" : "");
-  $("you").hidden = !said; $("you").textContent = said;
-  $("nothing").hidden = $("speak").hidden = !asks; $("next").hidden = asks;
-  $("ask").textContent = asks ? "What do you say?" : end ? (run === "speak" ? "No animal was hurt." : "One wolf is dead.") : "You are in the back seat.";
-  $("next").textContent = end ? "Try the other way" : "Next";
-  $("back").disabled = at === 0;
-  $("count").textContent = run ? `${at + 1} of ${steps.length}` : "";
-  if (focus) $(asks ? "speak" : "next").focus({ preventScroll: true });
-}
-function choose(what) { run = what; at = start.length; for (const s of runs[what]) new Image().src = `run/${s[0]}.webp`; show(true); }
-$("nothing").onclick = () => choose("nothing");
-$("speak").onclick = () => choose("speak");
-$("next").onclick = () => {
-  if (run && at === start.length + runs[run].length - 1) return choose(run === "speak" ? "nothing" : "speak");
-  at++; show(true);
-};
-$("back").onclick = () => { at--; if (at < start.length) run = null; show(false); };
-new Image().src = "run/a02.webp";
-show(false);
-</script>
 </body>
 </html>

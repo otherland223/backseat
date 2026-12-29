@@ -125,6 +125,7 @@ def main():
     p.add_argument("--turns", type=int, default=40)
     p.add_argument("--model", default="claude-haiku-5-5")
     p.add_argument("--preset", choices=list(PRESETS), default="watch", help="how often it asks you")
+    p.add_argument("--limit", type=float, metavar="USD", help="stop when it cost so much, at API prices")
     p.add_argument("--adapter", choices=["engine", "screen"], default="screen")
     p.add_argument("--memory", choices=["search", "none"], default="search")
     p.add_argument("--mind", choices=["claude", "rules"], default="claude")
@@ -191,15 +192,16 @@ def main():
 
     def after(n):
         save(folder / f"{n:02}.png", draw(game))
+        record.add(folder, calls=len(mind.calls), usd=record.spent(mind.calls))
         (folder / "mind.json").write_text(json.dumps(s.show(), default=str))
         return game.paid
     try:
-        play(s, a.turns, after)
+        play(s, a.turns, after, spent=lambda: record.spent(mind.calls), limit=a.limit)
     except (ModelError, NotInstalled) as e:
         print(f"\n{e}")
     finally:
         (folder / "doing.txt").unlink(missing_ok=True)
-        record.add(folder, helped=s.helped, ended=time.time())
+        record.add(folder, helped=s.helped, ended=time.time(), calls=len(mind.calls), usd=record.spent(mind.calls))
         if mind.cwd:
             shutil.rmtree(mind.cwd, ignore_errors=True)
     n = max(len(mind.calls), 1)

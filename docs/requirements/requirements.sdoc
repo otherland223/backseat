@@ -1865,15 +1865,15 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: R-QUA-2
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 RELEASE: R3
 TITLE: Costs in view
 STATEMENT: >>>
-The system shall show the cost of a session and stop asking the model at a limit that the human sets.
+While it plays, the system shall show on the page and in the terminal what the current run has cost so far, with all its earlier parts, and say when a part is not known. It shall stop asking the model at a limit that the human sets. The decision before the limit may go a little over it.
 <<<
 VERIFICATION: >>>
-Limit reached in a test: the player stops safely and says so.
+The cost on the page grows during a run. Limit reached in a test: the player stops safely and says so.
 <<<
 RELATIONS:
 - TYPE: Parent

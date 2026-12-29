@@ -37,6 +37,7 @@ nav [aria-pressed=true] { border-color: var(--accent); }
 <header>
   <h1>Backseat</h1>
   <span id="state" role="status">Connecting</span>
+  <span id="cost" title="What the model cost in this trial, at API prices. With a Claude plan you do not pay this, it counts towards your limits."></span>
   <label>Trial <select id="trial"></select></label>
   <button id="sound" aria-pressed="false">Turn sound on</button>
   <button id="back" hidden>Back to live</button>
@@ -159,6 +160,8 @@ async function look() {
         $("trial").value = trial;
       }
       t.trials.forEach((x, i) => $("trial").options[i].text = `${day(x.from)}, ${x.decisions} decision${x.decisions === 1 ? "" : "s"}`);
+      const c = t.trials.find(x => x.name === trial);
+      $("cost").textContent = c ? `Cost ${c.usd_known ? "" : "at least "}$${c.usd.toFixed(c.usd < 1 ? 3 : 2)}` : "";
       newest = t.trials[0]; running = t.running;
     }
     if (trial) {

@@ -1,3 +1,4 @@
+# Requirements: R-QUA-2
 """Plays a number of decisions. Waits while the human has stopped it, and survives a bad answer of the model."""
 from __future__ import annotations
 
@@ -11,10 +12,16 @@ TRIES = 3
 
 
 def play(session: Session, decisions: int, after: Callable[[int], bool | None] = lambda n: None,
-         show: Callable[[str], None] = print, rest: float = 0.2) -> None:
-    """`after` is called after each decision with its number. It can return True to end."""
+         show: Callable[[str], None] = print, rest: float = 0.2,
+         spent: Callable[[], float] = lambda: 0.0, limit: float | None = None) -> None:
+    """`after` is called after each decision with its number. It can return True to end.
+    `limit`: no new decision when this many US dollars are spent. The decision before can go a little over it."""
     wrong = 0
     while session.decisions < decisions:
+        if limit is not None and spent() >= limit:
+            session.body.stop("the cost limit is reached")
+            show(f"    The limit of ${limit:g} is reached. The player stops here.")
+            return
         before = session.decisions
         try:
             session.turn()

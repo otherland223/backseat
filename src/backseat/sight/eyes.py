@@ -22,7 +22,8 @@ THINGS = {
                            "sure": {"type": "boolean"}}}}}}
 LOOK = """\
 This is a picture of a video game, {w} x {h} pixels, x to the right and y down. The camera is behind
-the hero, who stands in the middle at the bottom. Do not list the hero.
+the hero, who stands in the middle at the bottom. Do not list the hero: somebody whom you see from behind
+in the middle is always the hero, also when he swims, kneels or lies.
 List what the hero could walk to: people, animals, doors, ways and useful things, the clearest first,
 at most 10. Name each by its looks, in a few words, not by its place, because the hero moves:
 "young man, dark jacket, black hair". floor_x and floor_y: the

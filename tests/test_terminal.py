@@ -216,3 +216,10 @@ def test_what_goes_wrong_with_the_program_is_said_clearly(monkeypatch, tmp_path)
             ask(0.5)
     program.write_text("""#!/bin/sh\necho '{"type":"result","structured_output":{"a":1},"total_cost_usd":2,"duration_ms":3}'\n""")
     assert ask() == ({"a": 1}, {"cost": 2, "ms": 3})
+
+
+def test_the_player_stops_at_the_cost_limit_and_says_so():  # R-QUA-2
+    _, s, _ = make(engine_adapter, preset="watch")
+    said = []
+    play(s, 10, show=said.append, rest=0, spent=lambda: s.decisions * 0.01, limit=0.03)
+    assert s.decisions == 3 and "limit of $0.03 is reached" in said[-1]

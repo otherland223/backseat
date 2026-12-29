@@ -1,4 +1,4 @@
-# Requirements: R-STUDY-6
+# Requirements: R-STUDY-6, R-QUA-2
 """What is needed to explain a run later, and to compare it with another one."""
 from __future__ import annotations
 
@@ -30,8 +30,24 @@ def write(folder: pathlib.Path, **entries) -> dict:
 
 
 def add(folder: pathlib.Path, **entries) -> None:
-    f = folder / "run.json"
-    f.write_text(json.dumps(json.loads(f.read_text()) | entries, indent=1, default=str))
+    f, new = folder / "run.json", folder / "run.json.new"
+    new.write_text(json.dumps(json.loads(f.read_text()) | entries, indent=1, default=str))
+    new.replace(f)                       # the page reads it at the same time
+
+
+def spent(calls: list[dict]) -> float:
+    """US dollars at API prices. With a Claude plan nothing is paid, but it counts towards its limits."""
+    return round(sum(c["cost"] for c in calls), 4)
+
+
+def cost(folder: pathlib.Path) -> tuple[float, bool]:
+    """What the whole story cost until now, with all its parts, and if every part is known."""
+    try:
+        r = json.loads((folder / "run.json").read_text())
+    except (OSError, ValueError):
+        return 0.0, False
+    parts = [r, *r.get("parts", [])]
+    return round(sum(p.get("usd") or 0 for p in parts), 4), all("usd" in p for p in parts)
 
 
 def go_on(folder: pathlib.Path, **entries) -> None:

@@ -21,9 +21,9 @@ It is early: it is slow, it cannot fight, and it has played only the beginning o
 - You choose how much you decide, from "ask me about nearly everything" to "I lean back".
 - It gets only what a player could see or hear, so it cannot spoil the story from inside the game.
 - The game, the model, the memory and the building blocks can each be changed without touching the rest.
-- You can read every thought, every decision and everything that it remembers on one page.
+- You can read every thought, every decision, everything that it remembers and what the run has cost so far on one page.
 
-**[See two real runs of the demo in the browser](https://otherland223.github.io/backseat/)**, and decide what you would have said.
+It also makes wonderful mistakes. Once it turned around to look for a man who was the hero himself. The best ones are in the **[hall of fame](docs/hall-of-fame.md)**.
 
 [Try it](#try-it) · [The idea](#the-idea) · [State](#state) · [How it works](#how-it-works) · [Change a part](#change-a-part) · [The study](#the-study) · [Limits](#limits)
 
@@ -43,12 +43,6 @@ uv run examples/village.py --page --preset coop
 ```
 
 With `coop` it asks you about people, quests and its character. `director` asks more, `highlights` less, `watch` never. The text of the game goes to Anthropic and counts towards your plan, about a tenth of a US cent for each decision at API prices.
-
-<p align="center">
-<img src="docs/img/watch.webp" width="900" alt="The page to watch. At the left a small drawn village: the hero stands beside a wolf, without a weapon. At the right the direction: do not hurt any animal. Below it the thoughts of the AI, which looks for a way to help the farmer without hurting the wolf.">
-</p>
-
-<sub>The demo: a tiny village drawn by this project, played by Claude Haiku 5.5. A test script typed the direction.</sub>
 
 This is from a real run, shortened. The first line is the direction, typed by a test script:
 
@@ -81,7 +75,7 @@ Backseat is not a bot for one game. The system decides, asks, remembers and show
 
 | Game | What it is for |
 |---|---|
-| [The village](examples/village.py) | A tiny drawn game in this repository, for the demo and the tests |
+| [The village](examples/village.py) | A tiny game in this repository, for the tests and for a first try without a game |
 | [Archolos](games/archolos) | *The Chronicles of Myrtana: Archolos*, a large free role-playing game for Gothic II. The first real test, seen only through its picture. |
 | Enderal | Planned, to find out what really carries over to a second large game |
 | [Yours](docs/extend.md) | One adapter |
@@ -206,4 +200,4 @@ Each test names the requirement that it checks. The run stops when something tha
 
 The PI has the vision, decides, and watches the play. AI agents (Claude Code) wrote the code, the requirements and this page.
 
-Licence: [MIT](LICENSE). The games belong to their makers. This repository shows one screenshot of Archolos, which the licence does not cover. It has no other pictures, sounds or files from the games, and the project has no connection to them.
+Licence: [MIT](LICENSE). The games belong to their makers. This repository shows one scene of Archolos, on two pictures of the page, which the licence does not cover. It has no other pictures, sounds or files from the games, and the project has no connection to them.

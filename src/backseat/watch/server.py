@@ -19,6 +19,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import cv2
 
+from ..record import cost
+
 PAGE = pathlib.Path(__file__).with_name("index.html")
 MOST_STREAMS = 8        # pictures and sound of all viewers together
 RUN = re.compile(r"[a-z]+-\d{8}-\d{6}")
@@ -112,7 +114,8 @@ def trials(root: pathlib.Path) -> list[dict]:
             except sqlite3.OperationalError:      # busy or half written: the page asks again
                 continue
             if first is not None:
-                out.append({"name": folder.name, "from": first, "to": last, "decisions": n})
+                usd, known = cost(folder)
+                out.append({"name": folder.name, "from": first, "to": last, "decisions": n, "usd": usd, "usd_known": known})
     return sorted(out, key=lambda t: t["to"], reverse=True)      # an old run can go on
 
 

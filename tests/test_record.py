@@ -40,3 +40,16 @@ def test_the_version_changes_with_the_code(tmp_path):  # R-STUDY-6
     assert one == record.program_version(tmp_path)
     (tmp_path / "a.py").write_text("2")
     assert one != record.program_version(tmp_path)
+
+
+def test_the_cost_of_all_parts_is_counted_and_a_missing_part_is_said(tmp_path):  # R-QUA-2
+    from backseat.record import cost, spent
+    assert cost(tmp_path) == (0.0, False)
+    entries = dict.fromkeys(record.NEEDED, "x")
+    record.write(tmp_path, **entries)
+    record.add(tmp_path, usd=spent([{"cost": 0.01}, {"cost": 0.02}]))
+    assert cost(tmp_path) == (0.03, True)
+    record.go_on(tmp_path, **entries)
+    assert cost(tmp_path) == (0.03, False)
+    record.add(tmp_path, usd=0.04)
+    assert cost(tmp_path) == (0.07, True)

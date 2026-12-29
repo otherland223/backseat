@@ -44,6 +44,7 @@ p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
 p.add_argument("--neutral", action="store_true")
 p.add_argument("--go-on", metavar="RUN", help="play this run further, with all its memories, for example archolos-20261229-151042")
+p.add_argument("--limit", type=float, metavar="USD", help="stop when this part of the run cost so much, at API prices")
 p.add_argument("--save-game", default="unknown", help="the save game from which this run starts")
 a = p.parse_args()
 
@@ -53,7 +54,12 @@ try:
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)      # two players would press keys against each other
 except BlockingIOError:
     raise SystemExit("another player is already running")
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))         # so that all keys are released
+def end(*_):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)             # a second one must not cut off the cleaning up
+    sys.exit(1)
+
+
+signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
 sensors, keys, blocks = adapter()
 if in_world(sensors[0].screen.frame()):
@@ -82,11 +88,13 @@ try:
     human.join(s)
 
     def after(n):
+        calls = mind.calls + sensors[0].eyes.calls
+        record.add(folder, calls=len(calls), usd=record.spent(calls))
         (folder / "character.json").write_text(character.dump())
         (folder / "mind.json").write_text(json.dumps(s.show(), default=str))
         sensors[0].screen.save(str(folder / f"{n:02}.png"))
-        print(f"\n--- {n}, {time.monotonic() - start:.0f} s", flush=True)
-    play(s, s.decisions + a.turns, after)
+        print(f"\n--- {n}, {time.monotonic() - start:.0f} s, ${record.spent(calls):.3f}", flush=True)
+    play(s, s.decisions + a.turns, after, spent=lambda: record.spent(mind.calls + sensors[0].eyes.calls), limit=a.limit)
 except (ModelError, NotInstalled) as e:
     print(f"\n{e}")
 finally:
@@ -98,7 +106,7 @@ finally:
                       "mind_s": [round(c["ms"] / 1000, 1) for c in mind.calls],
                       "eyes_s": [round(c["ms"] / 1000, 1) for c in sensors[0].eyes.calls],
                       "character": s.character.show()}))
-    record.add(folder, helped=s.helped, ended=time.time(), calls=len(calls), usd=round(sum(c["cost"] for c in calls), 4),
+    record.add(folder, helped=s.helped, ended=time.time(), calls=len(calls), usd=record.spent(calls),
                eyes_s=[c["ms"] / 1000 for c in sensors[0].eyes.calls], mind_s=[c["ms"] / 1000 for c in mind.calls])
     for d in (mind.cwd, sensors[0].eyes.cwd):
         shutil.rmtree(d, ignore_errors=True)

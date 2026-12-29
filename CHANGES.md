@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.0, 29 December 2026
+
+- The page and the terminal show what the run has cost so far. `--limit 0.50` stops the player at 50 US cents.
+- The AI no longer takes its own hero for somebody else when he swims or lies down.
+- A goal keeps its first words, so that it does not drift away from what was meant.
+- The [hall of fame](docs/hall-of-fame.md) collects its best mistakes.
+- Archolos is the first picture on both pages.
+
 ## 0.2.0, 29 December 2026
 
 - Archolos: open a chest or a dead body, take the things, and close it again. Before, the open window blocked the hero.
