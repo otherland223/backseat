@@ -2,7 +2,7 @@
 
 Written by `tests/trace.py write`. Do not edit. The requirements are in [requirements.sdoc](requirements.sdoc), the manual checks in [manual-checks.md](manual-checks.md).
 
-41 requirements are built. 39 have an automated test, 2 only a manual check. 7 are partly built. 44 are not built yet.
+41 requirements are built. 39 have an automated test, 2 only a manual check. 7 are partly built. 46 are not built yet.
 
 | Requirement | Title | Code | Automated tests | Manual checks |
 |---|---|---|---|---|
@@ -50,4 +50,4 @@ Written by `tests/trace.py write`. Do not edit. The requirements are in [require
 
 Partly built, the text of each requirement says what is missing: R-SEE-3, R-SEE-4, R-MIND-6, R-BODY-4, R-BODY-6, R-BODY-7, R-BODY-8.
 
-Not built yet: R-MIND-4, R-ASK-4, R-ASK-5, R-ASK-8, R-ASK-6, R-STEER-5, R-STEER-6, R-STEER-7, R-STEER-8, R-STEER-9, R-STEER-10, R-TELL-6, R-TELL-3, R-TELL-4, R-TELL-5, R-VOICE-1, R-VOICE-2, R-VOICE-3, R-TELL-8, R-TELL-9, R-TELL-10, R-BODY-5, R-SKILL-7, R-SKILL-6, R-META-1, R-META-2, R-META-3, R-META-4, R-META-5, R-MEM-5, R-MEM-6, R-MEM-7, R-GAME-2, R-GAME-3, R-GAME-4, R-GAME-5, R-STUDY-1, R-STUDY-2, R-STUDY-3, R-QUA-1, R-STUDY-4, R-STUDY-5, R-STUDY-7, R-STUDY-8.
+Not built yet: R-MIND-4, R-ASK-4, R-ASK-5, R-ASK-8, R-ASK-6, R-STEER-5, R-STEER-6, R-STEER-7, R-STEER-8, R-STEER-9, R-STEER-10, R-TELL-6, R-TELL-3, R-TELL-4, R-TELL-5, R-VOICE-1, R-VOICE-2, R-VOICE-3, R-TELL-8, R-TELL-9, R-TELL-10, R-BODY-5, R-SKILL-7, R-SKILL-6, R-META-1, R-META-2, R-META-3, R-META-4, R-META-5, R-MEM-5, R-MEM-6, R-MEM-7, R-GAME-2, R-GAME-3, R-GAME-4, R-GAME-5, R-STUDY-1, R-STUDY-2, R-STUDY-3, R-QUA-1, R-STUDY-4, R-STUDY-5, R-STUDY-7, R-STUDY-8, R-STUDY-9, R-STUDY-10.

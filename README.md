@@ -6,7 +6,7 @@
 
 **The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game.
 
-Backseat is also built for research on agents: which kind of memory helps over many hours, how an agent learns from its own play, and what happens when it may change its own skills and code. These experiments have not started.
+**The aim behind it:** a lab for agents. Memory, model, eyes and movement are separate parts, so that different memory architectures, language models and later world models can be plugged in and compared in the same long game with the same benchmarks. The first parts can be exchanged today. The experiments have not started.
 
 [![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/otherland223/backseat)](../../releases)
@@ -158,9 +158,21 @@ The reasons behind this are in the [architecture](docs/requirements/architecture
 
 ## The study
 
-Three questions, with the same recordings and save games for each comparison:
+The aim is to replace one part at a time, keep everything else the same, and measure what changes.
 
-- **Memory:** which kind helps in a long story? None, everything, summaries, search or notes. Only none and search exist today.
+| Part | Exists today | Planned to compare |
+|---|---|---|
+| Memory | None, or a search in the diary | The whole diary, summaries, notes, and other memory architectures |
+| Model that decides | Claude, or a few fixed rules | Several Claude models, models of other companies, local models |
+| Eyes | Claude describes the picture | Picture encoders, for example to notice "this place was seen before" |
+| World model | Nothing, and no place to plug it in yet | A trained model, such as a JEPA, that predicts what an action will change |
+| Movement | Written building blocks | Trained models for walking or fighting |
+
+The benchmarks will be fixed tasks from the same save games, and fixed questions about the same recorded story. Each result will come with its cost, its time and the spread between equal runs, and other people will be able to test their own part in the same way. One part of the benchmarks will use the test village, so that nobody needs a commercial game for it.
+
+Three questions come first:
+
+- **Memory:** which kind helps in a long story, and does the answer change with the model?
 - **Self-modification:** does the player get better when it may change its own notes, skills, settings or code? Or does it write down rules that only worked once by chance?
 - **Performance:** what can it do alone, in fixed tasks, and what does this cost?
 

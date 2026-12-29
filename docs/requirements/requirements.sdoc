@@ -292,7 +292,7 @@ SOURCE: The PI, 2026-12-29
 UID: N-25
 TITLE: A lab with an article
 STATEMENT: >>>
-The project shall be a lab for experiments. The first article shall show how well different kinds of memory work with different models. Later experiments can exchange how the current situation is described, for example with a trained encoder or a JEPA model.
+The project shall be a lab for experiments. The first article shall show how well different kinds of memory work with different models. Later experiments can exchange how the current situation is described, for example with a trained encoder or a JEPA model. The repository shall name this aim: parts such as memory architectures, language models and world models are plugged in, tried and compared with benchmarks.
 <<<
 SOURCE: The PI, 2026-12-29
 
@@ -2017,6 +2017,44 @@ Such a model gives numbers and no words. It can help to notice "I was here befor
 <<<
 VERIFICATION: >>>
 The same recorded pictures for each encoder: is it the same place, and did the action change something? Compared with a simple comparison of pictures.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-25
+
+[REQUIREMENT]
+UID: R-STUDY-9
+STATUS: Draft
+PRIORITY: Could
+RELEASE: R5
+TITLE: Plug in a world model
+STATEMENT: >>>
+The system shall have a place for a model that predicts what an action will change. The player shall work without one.
+<<<
+RATIONALE: >>>
+There is no such place in the architecture yet. A prediction can warn before a useless action, and a wrong prediction is a sign that something new happened.
+<<<
+VERIFICATION: >>>
+In the test game, a simple model is plugged in without a change of the other parts. Its predictions are compared with "nothing changes".
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-25
+
+[REQUIREMENT]
+UID: R-STUDY-10
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R5
+TITLE: A benchmark for one exchanged part
+STATEMENT: >>>
+One command shall run the same tasks and questions with one part exchanged and everything else the same, and write a table with success, cost, time and the spread between equal runs. Other people shall be able to use it for their own part.
+<<<
+RATIONALE: >>>
+A part of the benchmark needs no commercial game, so that everybody can repeat it. Recorded text of a game belongs to its makers and is not published.
+<<<
+VERIFICATION: >>>
+A person who did not build the system tests an own memory with the guide only.
 <<<
 RELATIONS:
 - TYPE: Parent
