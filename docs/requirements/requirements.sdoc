@@ -562,7 +562,7 @@ PRIORITY: Must
 RELEASE: R0
 TITLE: Wait means wait
 STATEMENT: >>>
-For a decision with the level 'wait', nothing shall happen in the game until the human answers. The question and the words of the human shall not be lost.
+For a decision with the level 'wait', nothing shall happen in the game until the human answers, unless the human has set a time for big decisions (R-ASK-4). The question and the words of the human shall not be lost.
 <<<
 VERIFICATION: >>>
 Automated test in the test game.
@@ -573,15 +573,15 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: R-ASK-4
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 RELEASE: R3
-TITLE: Ask with a time limit
+TITLE: How long it waits for an answer
 STATEMENT: >>>
-For the level 'ask', the player shall continue after a time that the human sets, with the safest step that can be undone.
+The human shall set how long the player waits for an answer: always, or a number of seconds. After that time it shall carry out its own choice. Big decisions, and steps that cannot be undone, shall have a time of their own. Without a setting it shall always wait. The setting shall also count for a question that is open now, and the time shall not run out while the human writes an answer.
 <<<
 VERIFICATION: >>>
-Test in the game, with and without an answer.
+Automated test with and without an answer, and with a change while the question is open. Manual check on the page.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -860,8 +860,11 @@ TITLE: Text chat
 STATEMENT: >>>
 The human shall be able to write to the player at any time and see its answers.
 <<<
+RATIONALE: >>>
+Partly built: directions, answers and 'stop' can be sent from the page. The player shows its thoughts, but does not answer a question about itself yet.
+<<<
 VERIFICATION: >>>
-Manual check while the game runs.
+Automated test of the way from the page to the player. Manual check while the game runs.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -926,7 +929,7 @@ PRIORITY: Should
 RELEASE: R1
 TITLE: Watch from another computer
 STATEMENT: >>>
-A web page shall show the live picture, play the sound of the game when the viewer turns it on, and show the thoughts, the decisions and the conversations of the player, and earlier trials with a picture for each decision. It shall control nothing, and only the user's own devices shall reach it.
+A web page shall show the live picture, play the sound of the game when the viewer turns it on, and show the thoughts, the decisions and the conversations of the player, and earlier trials with a picture for each decision. It shall never touch the game: words, answers and settings go to the player, which decides what to do with them. Other web pages shall not be able to speak to the player. Only the user's own devices shall reach it.
 <<<
 VERIFICATION: >>>
 Automated test of the page. Manual check on a second computer.
@@ -1087,6 +1090,8 @@ STATEMENT: >>>
 The system shall give a signal when an important conversation, a big decision or a turn in the story begins, and wait when the viewer wants that.
 <<<
 RATIONALE: >>>
+Partly built: a question to the viewer comes with a sound, in the page and in its title. An important moment without a question gives no signal yet.
+
 Otherwise the viewer has to look all the time, and then it is not on the side.
 <<<
 VERIFICATION: >>>

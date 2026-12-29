@@ -37,8 +37,8 @@ class ScriptedHuman:
     def __init__(self, answer=None):
         self.answer, self.asked = answer, []
 
-    def ask(self, decision, wait):
-        self.asked.append((decision, wait))
+    def ask(self, decision, patience):
+        self.asked.append((decision, patience()))
         return self.answer
 
     def approve(self, recipe):

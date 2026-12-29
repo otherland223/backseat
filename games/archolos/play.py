@@ -16,13 +16,14 @@ from backseat.body import Body
 from backseat.character import Character
 from backseat.claude_cli import ModelError, NotInstalled
 from backseat.claude_mind import ClaudeMind
-from backseat.gate import PRESETS, Gate
+from backseat.gate import PRESETS, Gate, seconds
 from backseat.loop import play
 from backseat.memory import Diary, DiarySearch
 from backseat.ports import Access, Event
 from backseat.session import Session
 from backseat.skills import SelfModification, SkillBook
 from backseat.terminal import Terminal
+from backseat.watch.link import Link
 from backseat.world import World
 
 NOTES = """The hero is called Marvin. When a text on the screen begins with Marvin, the hero himself is speaking or thinking.
@@ -44,6 +45,8 @@ p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
 p.add_argument("--neutral", action="store_true")
 p.add_argument("--go-on", metavar="RUN", help="play this run further, with all its memories, for example archolos-20261229-151042")
+p.add_argument("--wait", type=seconds, metavar="SECONDS", help="how long it waits for an answer, or 'always' (default)")
+p.add_argument("--wait-big", type=seconds, metavar="SECONDS", help="the same for big decisions and for what cannot be undone")
 p.add_argument("--silent", action="store_true", help="do not write what it thinks, only its questions")
 p.add_argument("--limit", type=float, metavar="USD", help="stop when this part of the run cost so much, at API prices")
 p.add_argument("--save-game", default="unknown", help="the save game from which this run starts")
@@ -80,14 +83,15 @@ for e in diary.replay():
 if (folder / "character.json").exists():
     character.load((folder / "character.json").read_text())
     character.on = not a.neutral
-s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset),
+s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character)
-s.silent = a.silent
+s.silent, link = a.silent, None
 try:
     think = mind.decide
     mind.decide = lambda situation: (sensors[0].doing("thinks about what to do"), think(situation))[1]
     human.join(s)
+    link = Link(folder, human, s)
 
     def after(n):
         calls = mind.calls + sensors[0].eyes.calls
@@ -101,6 +105,8 @@ except (ModelError, NotInstalled) as e:
     print(f"\n{e}")
 finally:
     keys.release_all()
+    if link:
+        link.close()
     (folder / "doing.txt").unlink(missing_ok=True)
     print("\nDIARY"); print(*s.diary.recent(200), sep="\n")
     calls = mind.calls + sensors[0].eyes.calls

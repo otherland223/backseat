@@ -22,13 +22,14 @@ from backseat import record  # noqa: E402
 from backseat.body import Body  # noqa: E402
 from backseat.claude_cli import ModelError, NotInstalled  # noqa: E402
 from backseat.claude_mind import ClaudeMind  # noqa: E402
-from backseat.gate import PRESETS, Decision, Gate, Level  # noqa: E402
+from backseat.gate import PRESETS, Decision, Gate, Level, seconds  # noqa: E402
 from backseat.loop import play  # noqa: E402
 from backseat.memory import Diary, DiarySearch, NoMemory  # noqa: E402
 from backseat.ports import Command, Result, Status  # noqa: E402
 from backseat.session import Session  # noqa: E402
 from backseat.skills import SelfModification, SkillBook  # noqa: E402
 from backseat.terminal import Terminal  # noqa: E402
+from backseat.watch.link import Link  # noqa: E402
 from backseat.world import World  # noqa: E402
 
 NOTES = """Controls: go_to(target), talk() when next to someone, choose(index) in a dialogue,
@@ -125,6 +126,8 @@ def main():
     p.add_argument("--turns", type=int, default=40)
     p.add_argument("--model", default="claude-haiku-5-5")
     p.add_argument("--preset", choices=list(PRESETS), default="watch", help="how often it asks you")
+    p.add_argument("--wait", type=seconds, metavar="SECONDS", help="how long it waits for an answer, or 'always' (default)")
+    p.add_argument("--wait-big", type=seconds, metavar="SECONDS", help="the same for big decisions and for what cannot be undone")
     p.add_argument("--silent", action="store_true", help="do not write what it thinks, only its questions")
     p.add_argument("--limit", type=float, metavar="USD", help="stop when it cost so much, at API prices")
     p.add_argument("--adapter", choices=["engine", "screen"], default="screen")
@@ -187,9 +190,10 @@ def main():
     body = Body(blocks, keys, world, SkillBook(SelfModification(a.skills)))
     human = Terminal()
     memory = DiarySearch() if a.memory == "search" else NoMemory()
-    s = Session(world, body, mind, human, Gate(a.preset), memory, Diary(str(folder / "diary.sqlite")),
+    s = Session(world, body, mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big), memory, Diary(str(folder / "diary.sqlite")),
                 lambda t: print("   ", t), game_notes=NOTES, on_tick=lambda: time.sleep(0.12 if a.page else 0))
     human.join(s)
+    link = Link(folder, human, s) if a.page else None
     s.silent = a.silent
 
     def after(n):
@@ -202,6 +206,8 @@ def main():
     except (ModelError, NotInstalled) as e:
         print(f"\n{e}")
     finally:
+        if link:
+            link.close()
         (folder / "doing.txt").unlink(missing_ok=True)
         record.add(folder, helped=s.helped, ended=time.time(), calls=len(mind.calls), usd=record.spent(mind.calls))
         if mind.cwd:

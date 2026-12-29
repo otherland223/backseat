@@ -6,7 +6,7 @@
 <style>
 :root { color-scheme: dark; --back: #171a1f; --panel: #20242b; --line: #343a44; --text: #e6e3dc; --quiet: #a3a9b4; --accent: #e3b35f; }
 * { box-sizing: border-box; }
-body { margin: 0; height: 100dvh; display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(320px, 27rem); background: var(--back); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+body { margin: 0; height: 100dvh; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) minmax(320px, 27rem); background: var(--back); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
 header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
 h1 { font-size: 1.05rem; margin: 0; }
 #state { color: var(--quiet); flex: 1; }
@@ -32,16 +32,35 @@ nav [aria-pressed=true] { border-color: var(--accent); }
 .decision span { display: block; color: var(--quiet); font-size: .88rem; margin-top: .3rem; }
 .dialogue b { color: var(--accent); }
 .quiet { color: var(--quiet); font-size: .92rem; }
+#ask { align-self: center; width: min(100%, 40rem); margin-top: .8rem; padding: .8rem 1rem 1rem; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; }
+#ask h2 { font-size: 1.05rem; margin: 0; }
+#ask p { margin: .3rem 0 0; color: var(--quiet); font-size: .92rem; }
+#options { display: grid; gap: .4rem; margin: .7rem 0; }
+#options button { text-align: left; background: var(--back); padding: .5rem .75rem; }
+#options button:hover, #options button:focus-visible { border-color: var(--accent); }
+#options small { color: var(--quiet); }
+form { display: flex; gap: .5rem; }
+form input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--back); border: 1px solid var(--line); border-radius: 6px; padding: .35rem .6rem; }
+#steer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; border-top: 1px solid var(--line); background: var(--back); }
+#steer form { flex: 1 1 20rem; }
+#steer label { white-space: nowrap; }
+#told { color: var(--quiet); font-size: .92rem; }
+#told:empty { display: none; }
 /* Like a film: only the game. The bar appears when somebody moves the mouse, taps or uses the keyboard. */
 .film { display: block; background: #000; }
 .film aside, .film #caption { display: none; }
 .film main { height: 100dvh; padding: 0; }
 .film main img { width: 100%; height: 100%; }
 .film header { position: fixed; inset: 0 0 auto; z-index: 1; background: var(--back); transition: opacity .4s; }
+.film #steer { position: fixed; inset: auto 0 0; z-index: 1; transition: opacity .4s; }
+.film #ask { position: fixed; z-index: 2; top: 4rem; right: 1rem; width: min(26rem, calc(100% - 2rem)); margin: 0; max-height: calc(100dvh - 9rem); overflow-y: auto; }
+.film .lean { display: none; }
 .film.still { cursor: none; }
+.film.still.asked { cursor: auto; }
+.film.still #steer:not(:focus-within) { opacity: 0; pointer-events: none; }
 .film.still header:not(:focus-within) { opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .film header { transition: none; } }
-@media (max-width: 800px) { body:not(.film) { grid-template: auto auto 1fr / minmax(0, 1fr); } main { padding: 0; } aside { border: 0; min-height: 60dvh; } #caption { margin: .4rem; } }
+@media (prefers-reduced-motion: reduce) { .film header, .film #steer { transition: none; } }
+@media (max-width: 800px) { body:not(.film) { grid-template: auto auto 1fr auto / minmax(0, 1fr); } .film #ask { top: auto; bottom: 1rem; } main { padding: 0; } aside { border: 0; min-height: 60dvh; } #caption { margin: .4rem; } }
 </style>
 <header>
   <h1>Backseat</h1>
@@ -55,6 +74,14 @@ nav [aria-pressed=true] { border-color: var(--accent); }
 <main>
   <img id="picture" alt="Picture of the game">
   <p id="caption"></p>
+  <section id="ask" aria-labelledby="ask-title" hidden>
+    <h2 id="ask-title" role="alert"></h2>
+    <p id="why" class="lean"></p>
+    <div id="options"></div>
+    <form id="own"><input id="own-text" maxlength="1000" autocomplete="off" placeholder="Or in your own words" aria-label="Answer in your own words"><button>Send</button></form>
+    <p id="time"></p>
+    <p id="hint">Click anywhere once, so that the browser allows a sound for the next question.</p>
+  </section>
 </main>
 <aside>
   <nav>
@@ -67,6 +94,20 @@ nav [aria-pressed=true] { border-color: var(--accent); }
     <div id="pages"></div>
   </section>
 </aside>
+<footer id="steer" hidden>
+  <form id="say"><input id="say-text" maxlength="1000" autocomplete="off" placeholder="Tell it something, for example: go to the cave" aria-label="Tell the player something"><button>Send</button></form>
+  <button id="stop">Stop</button>
+  <label>Ask me <select id="preset">
+    <option value="watch">never</option>
+    <option value="highlights">in story and moral decisions</option>
+    <option value="coop">also about people and quests</option>
+    <option value="director">about nearly everything</option>
+  </select></label>
+  <label>Wait <select id="wait"></select></label>
+  <label>In big decisions <select id="wait_big"></select></label>
+  <label><input type="checkbox" id="bell" checked> Sound for a question</label>
+  <span id="told" role="status"></span>
+</footer>
 <script>
 const $ = id => document.getElementById(id), feed = $("feed");
 let trial = "", doing = "", last = 0, chosen = 0, follow = true, running = false, newest = null, round = 0, started = 0, broken = false;
@@ -153,7 +194,96 @@ function side(toMind) {
 $("to-feed").onclick = () => side(false); $("to-mind").onclick = () => side(true);
 $("find").oninput = drawMind;
 
+// The player asks, and the human answers, gives directions and says how long it waits.
+let player = null, question = 0, clock = 0, told = 0;
+const TIMES = [["always", "until I answer"], [20, "20 seconds"], [60, "1 minute"], [300, "5 minutes"], [900, "15 minutes"]];
+const span = s => s >= 60 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")} minutes` : `${Math.floor(s)} seconds`;
+for (const id of ["wait", "wait_big"]) $(id).append(...TIMES.map(([v, t]) => new Option(t, v)));
+
+async function tell(message, done) {
+  clearTimeout(told);
+  try {
+    const r = await fetch(`/tell?trial=${trial}`, { method: "POST", body: JSON.stringify(message) });
+    if (!r.ok) throw Error(await r.text());
+    $("told").textContent = done;
+  } catch (e) { $("told").textContent = `Not sent: ${e.message}`; return false; }
+  told = setTimeout(() => $("told").textContent = "", 4000);
+  return true;
+}
+async function answer(text) {
+  const n = question;
+  for (const b of $("ask").querySelectorAll("button")) b.disabled = true;
+  if (await tell({ question: n, text }, "Answer sent")) { if (question === n) $("ask").hidden = true; }
+  else for (const b of $("ask").querySelectorAll("button")) b.disabled = false;
+}
+function drawPlayer(p, now) {
+  player = p; clock = now - Date.now() / 1000;
+  $("steer").hidden = !p;
+  const q = p?.question;
+  document.body.classList.toggle("asked", !!q);
+  document.title = q ? "Your decision! Backseat" : "Backseat";
+  if (!q) { question = 0; $("ask").hidden = true; }
+  else if (q.number !== question) {
+    question = q.number;
+    $("options").replaceChildren(...q.options.map((text, i) => {
+      const b = document.createElement("button"); b.textContent = `${i + 1}. ${text}`;
+      if (i === q.own) { const s = document.createElement("small"); s.className = "lean"; s.textContent = " (its own choice)"; b.append(s); }
+      b.onclick = () => answer(q.replies[i]); return b;
+    }));
+    if (q.own !== null && q.options.length > 1) { const b = document.createElement("button"); b.textContent = "Let the AI decide"; b.onclick = () => answer(""); $("options").append(b); }
+    $("why").textContent = q.why; $("own-text").value = "";
+    for (const b of $("ask").querySelectorAll("button")) b.disabled = false;
+    $("ask").hidden = false; $("ask-title").textContent = "Your decision";
+    $("hint").hidden = !$("bell").checked || ring();
+  }
+  if (q) $("time").textContent = q.until === null ? "It waits until you answer." : `Without an answer it decides in ${span(Math.max(0, q.until - now))}.`;
+  if (!p) return;
+  $("stop").textContent = p.paused ? "Go on" : "Stop";
+  for (const id of ["preset", "wait", "wait_big"]) {
+    if (document.activeElement === $(id)) continue;             // not while somebody chooses
+    const value = String(p[id] ?? "always");
+    if (![...$(id).options].some(o => o.value === value)) $(id).append(new Option(span(value), value));
+    $(id).value = value;
+  }
+}
+for (const id of ["preset", "wait", "wait_big"]) $(id).onchange = () => {
+  tell({ [id]: id === "preset" || $(id).value === "always" ? $(id).value : +$(id).value }, "Changed"); $(id).blur();
+};
+$("own").onsubmit = e => { e.preventDefault(); const t = $("own-text").value.trim(); if (t) answer(t); };
+$("own-text").oninput = () => { if (player?.question?.until) tell({ hold: question }, "It waits while you write"); };
+$("say").onsubmit = async e => {
+  e.preventDefault();
+  const t = $("say-text").value.trim();
+  if (t && await tell({ text: t }, "Sent")) $("say-text").value = "";
+};
+$("stop").onclick = () => tell({ text: player?.paused ? "go on" : "stop" }, "Sent");
+
+// Two soft tones. The browser allows them only after the first click or key on the page.
+let bell = null;
+function unlock() { bell ??= new AudioContext(); if (bell.state === "suspended") bell.resume(); }
+for (const what of ["pointerup", "keydown"]) addEventListener(what, unlock);
+function ring() {
+  if (!$("bell").checked || bell?.state !== "running") return false;
+  [660, 880].forEach((tone, i) => {
+    const o = bell.createOscillator(), g = bell.createGain(), at = bell.currentTime + i * 0.22;
+    o.frequency.value = tone; o.connect(g).connect(bell.destination);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.25, at + 0.02); g.gain.exponentialRampToValueAtTime(0.001, at + 0.9);
+    o.start(at); o.stop(at + 1);
+  });
+  return true;
+}
+try { $("bell").checked = localStorage.bell !== "off"; } catch { /* on */ }
+$("bell").onchange = () => { try { localStorage.bell = $("bell").checked ? "on" : "off"; } catch { /* not remembered */ } if ($("bell").checked) ring(); };
+
 function open(name) { decisions = {}; mind = null; trial = name; last = 0; feed.replaceChildren(); $("trial").value = name; }
+
+// A browser slows down the clock of a page in the background, but not the clock of a worker.
+let soon = f => setTimeout(f, 1000);
+try {
+  const w = new Worker(URL.createObjectURL(new Blob(["onmessage = () => setTimeout(() => postMessage(0), 1000)"])));
+  soon = f => { w.onmessage = f; w.postMessage(0); };
+  w.onerror = () => { soon = f => setTimeout(f, 1000); soon(look); };
+} catch { /* the slower clock */ }
 
 async function look() {
   try {
@@ -181,14 +311,15 @@ async function look() {
         for (const e of r.events) { add(e); if (e.kind === "decision") decisions[e.turn] = e; last = e.id; }
         if (r.events.length && low) feed.scrollTop = feed.scrollHeight;
       }
+      if (asked === trial) drawPlayer(r.player, r.now);
       running = r.running; doing = r.doing;
       await loadMind();
     }
     $("state").className = running ? "on" : "";
-    $("state").textContent = running ? (doing ? `The AI ${doing}` : "The game is running, but nobody is playing") : newest ? `Nothing is running. Last trial: ${day(newest.to)}` : "No trials yet";
+    $("state").textContent = running ? player?.question ? "The AI waits for your decision" : player?.paused ? "The AI stopped and waits for you" : (doing ? `The AI ${doing}` : "The game is running, but nobody is playing") : newest ? `Nothing is running. Last trial: ${day(newest.to)}` : "No trials yet";
     if (!chosen) caption();
   } catch { broken = true; round = 0; $("state").className = ""; $("state").textContent = "No connection. Trying again"; }
-  setTimeout(look, 1000);
+  soon(look);
 }
 $("trial").onchange = () => {
   follow = $("trial").selectedIndex === 0;

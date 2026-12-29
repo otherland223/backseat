@@ -1,7 +1,8 @@
-# Requirements: R-TELL-7, R-TELL-11, R-MEM-8
+# Requirements: R-TELL-6, R-TELL-7, R-TELL-10, R-TELL-11, R-MEM-8
 """Shows the live picture and what the player thinks, and earlier trials.
 
-It reads the folder of the trials and never writes to the game. The picture comes from a
+It reads the folder of the trials and never writes to the game. What the viewer says goes to the
+player through `link.py`. The picture comes from a
 function `open_eye()`, which gives an object with `frame()` or raises when no game runs.
 The sound comes from `open_sound()`, a process that writes 16 bit stereo at 48000 Hz, or None.
 """
@@ -21,6 +22,7 @@ from urllib.parse import parse_qs, urlsplit
 import cv2
 
 from ..record import cost
+from . import link
 
 PAGE = pathlib.Path(__file__).with_name("index.html")
 MOST_STREAMS = 8        # pictures and sound of all viewers together
@@ -69,7 +71,9 @@ class Live:
                     saved = now
             except (Exception, SystemExit):       # the game was closed, or is just starting
                 eye, self.running, pause = None, False, 2
-            self._end.wait(pause)
+            # In short steps, so that a new viewer does not look at nothing.
+            while not self._end.wait(min(pause, 0.2)) and pause > 0.2 and self.wanted < now:
+                pause -= 0.2
 
     def next(self, after: int, wait=1.0):
         self.wanted = time.monotonic()
@@ -144,7 +148,7 @@ def make_server(address, root: pathlib.Path, live: Live, hosts: set[str],
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; "
-                             "script-src 'unsafe-inline'; frame-ancestors 'none'")
+                             "script-src 'unsafe-inline'; worker-src blob:; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
 
@@ -154,9 +158,41 @@ def make_server(address, root: pathlib.Path, live: Live, hosts: set[str],
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 pass
 
-        def _get(self):
+        def do_POST(self):
+            try:
+                self._post()
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                pass
+
+        def _known_host(self) -> bool:
             # A foreign web page must not read this one through a name of its own.
-            if self.headers.get("Host", "").rsplit(":", 1)[0] not in hosts:
+            return self.headers.get("Host", "").rsplit(":", 1)[0] in hosts
+
+        def _post(self):
+            """The viewer says something to the player that runs now."""
+            self.close_connection = True         # the rest of a refused message is not read
+            # Every browser names the page that sends, so a foreign page cannot speak to the player.
+            if not self._known_host() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
+                return self._send(b"not for other pages", "text/plain", 403)
+            url, size = urlsplit(self.path), self.headers.get("Content-Length", "")
+            name = parse_qs(url.query).get("trial", [""])[0]
+            if url.path != "/tell" or not RUN.fullmatch(name):
+                return self._send(b"not found", "text/plain", 404)
+            if not size.isdecimal() or int(size) > 8000:
+                return self._send(b"too long", "text/plain", 413)
+            try:
+                message = json.loads(self.rfile.read(int(size)))
+            except ValueError:
+                message = None
+            if wrong := link.problem(message):
+                return self._send(wrong.encode(), "text/plain", 400)
+            if not link.state(root / name):
+                return self._send(b"nobody is playing", "text/plain", 409)
+            link.tell(root / name, message)
+            self._json({})
+
+        def _get(self):
+            if not self._known_host():
                 return self._send(b"unknown host", "text/plain", 403)
             # It could not read an answer, but it could start a stream here again and again.
             if self.headers.get("Sec-Fetch-Site") == "cross-site" and self.headers.get("Sec-Fetch-Mode") != "navigate":
@@ -174,7 +210,7 @@ def make_server(address, root: pathlib.Path, live: Live, hosts: set[str],
                 after = query.get("after", "0")
                 doing = root / name / "doing.txt"
                 fresh = doing.exists() and time.time() - doing.stat().st_mtime < 120
-                return self._json({"running": live.running, "doing": doing.read_text() if fresh else "",
+                return self._json({"running": live.running, "doing": doing.read_text() if fresh else "", "now": time.time(), "player": link.state(root / name),
                                    "events": events(root / name, int(after) if after.isdecimal() else 0)})
             if url.path == "/mind" and name:
                 f = root / name / "mind.json"

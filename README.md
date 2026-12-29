@@ -4,7 +4,7 @@
 
 **The problem:** a great story game can take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother". Backseat lies between playing and watching. The AI does the walking, the searching and the talking, so nobody has to stay at the keyboard. When a key moment comes, you type a sentence or choose the answer, and otherwise the AI decides.
 
-**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game. It can stop and ask you before big decisions, but only in the terminal. A signal that calls you back for a key moment is planned.
+**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game. It calls you with a sound when it wants a decision from you. Important moments without a decision give no signal yet.
 
 **The aim behind it:** a lab for agents. Memory, model, eyes and movement are separate parts, so that different memory architectures, language models and later world models can be plugged in and compared in the same long game with the same benchmarks. The first parts can be exchanged today. The experiments have not started.
 
@@ -44,13 +44,13 @@ git clone https://github.com/otherland223/backseat && cd backseat
 uv run examples/village.py --page --mind rules
 ```
 
-Open <http://localhost:7490> right away. It plays for about a minute, and Ctrl+C ends it. Here a few fixed rules play, so it runs without an account. With [Claude Code](https://claude.com/claude-code) installed and signed in, Claude plays, and you can steer it by typing:
+Open <http://localhost:7490> right away. It plays for about a minute, and Ctrl+C ends it. Here a few fixed rules play, so it runs without an account. With [Claude Code](https://claude.com/claude-code) installed and signed in, Claude plays, and you can steer it on the page or by typing in the terminal:
 
 ```sh
 uv run examples/village.py --page --preset coop
 ```
 
-With `coop` it asks you about people, quests and its character. `director` asks more, `highlights` less, `watch` never. The text of the game goes to Anthropic and counts towards your plan, about a tenth of a US cent for each decision at API prices.
+With `coop` it asks you about people, quests and its character. `director` asks more, `highlights` less, `watch` never. It waits until you answer. With `--wait 60` it decides by itself after a minute, and `--wait-big` sets the same for big decisions. All of this can be changed on the page while it plays. The text of the game goes to Anthropic and counts towards your plan, about a tenth of a US cent for each decision at API prices.
 
 This is from a real run, shortened. The first line is the direction, typed by a test script:
 
@@ -107,11 +107,12 @@ The core works and has tests. Archolos is the only real game that is connected s
 |---|---|
 | decide, ask, act, diary, exchangeable memory, character, skills | Built, with tests in a small test game |
 | Steer by typing: directions, answers, stop | Built. First tries with Claude in the test village and in Archolos. |
-| Page to watch, with sound. Thoughts and memory can be opened | Built. Directions are typed in the terminal, not on the page. `--silent` keeps the thoughts out of the terminal too. |
+| Page to watch, with sound. Thoughts and memory can be opened | Built. `--silent` keeps the thoughts out of the terminal too. |
 | Take over keyboard and mouse, and give them back | Built in the core, not connected in Archolos yet |
 | Goals that last for hours and restarts | Built, first tries |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
-| A signal for key moments, and "what did I miss?" | Planned |
+| Questions on the page, with a sound, answers and directions | Built. You set how often it asks, and how long it waits: until you answer, or for example one minute. |
+| A signal for key moments without a question, and "what did I miss?" | Planned |
 | Voice | Planned |
 | Meta layer (it improves its own notes, skills and settings after playing) | Planned |
 

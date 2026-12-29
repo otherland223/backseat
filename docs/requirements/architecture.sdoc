@@ -162,7 +162,7 @@ STATEMENT: >>>
 Chooses from the settings: do, announce, ask or wait.
 <<<
 INTERFACE: >>>
-Gate.level(Decision, category of the block), may_go_on()
+Gate.level(Decision, category of the block), patience()
 <<<
 PLACE: >>>
 src/backseat/gate.py

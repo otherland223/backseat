@@ -1,4 +1,4 @@
-# Requirements: R-ASK-1, R-ASK-2
+# Requirements: R-ASK-1, R-ASK-2, R-ASK-4
 """Decides whether the human is asked. The mind describes, this code decides."""
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from .skills import Recipe
 class Level(IntEnum):
     DO = 0        # just do it
     ANNOUNCE = 1  # say it and do it
-    ASK = 2       # ask. Gate.on_silence says what happens without an answer
-    WAIT = 3      # ask, and wait as long as it takes
+    ASK = 2       # ask. Gate.wait says how long
+    WAIT = 3      # ask in a big decision. Gate.wait_big says how long
 
 
 CATEGORIES = ("routine", "exploration", "economy", "combat", "quest",
@@ -49,7 +49,9 @@ class Decision:
 class Gate:
     preset: str = "coop"
     overrides: dict[str, Level] = field(default_factory=dict)
-    on_silence: str = "wait"   # "wait": go on only when it can be undone. "ai": unless it cannot
+    # Seconds until the AI decides by itself, or None: it waits until the human answers.
+    wait: float | None = None
+    wait_big: float | None = None
 
     def level(self, d: Decision, at_least: str | None = None) -> Level:
         """`at_least`: the category that the building block itself has, if it has one."""
@@ -71,8 +73,16 @@ class Gate:
             level = max(level, Level.ASK)
         return level
 
-    def may_go_on(self, d: Decision, level: Level) -> bool:
-        """The human was asked and did not answer."""
-        if level is Level.WAIT:
-            return False
-        return d.reversible is True or (self.on_silence == "ai" and d.reversible is None)
+    def patience(self, d: Decision, level: Level) -> float | None:
+        """How long the human has for an answer. What cannot be undone counts as big."""
+        return self.wait_big if level is Level.WAIT or d.reversible is False else self.wait
+
+
+def seconds(text) -> float | None:
+    """A time to wait as the human writes it: "always", or a number of seconds."""
+    if str(text) == "always":
+        return None
+    value = float(text)
+    if not 1 <= value <= 86400:         # also refuses "nan"
+        raise ValueError("a time to wait is 'always', or from 1 to 86400 seconds")
+    return value

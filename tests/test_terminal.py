@@ -21,9 +21,9 @@ from backseat.terminal import Terminal
 TWO = Decision("story", (Command("choose", {"index": 0}), Command("choose", {"index": 1})), choice=1, why="hm")
 
 
-def terminal(patience=5.0):
+def terminal():
     _, s, _ = make(engine_adapter)
-    t = Terminal(show=lambda x: None, patience=patience)
+    t = Terminal(show=lambda x: None)
     t.session = s
     return t, s
 
@@ -32,7 +32,7 @@ def terminal(patience=5.0):
 def test_an_answer_is_a_number_own_words_or_enter(typed, answer):  # R-ASK-1
     t, _ = terminal()
     got = []
-    asking = threading.Thread(target=lambda: got.append(t.ask(TWO, wait=True)))
+    asking = threading.Thread(target=lambda: got.append(t.ask(TWO, lambda: None)))
     asking.start()
     while not t._asked:
         time.sleep(0.001)
@@ -43,18 +43,18 @@ def test_an_answer_is_a_number_own_words_or_enter(typed, answer):  # R-ASK-1
 
 
 def test_a_question_shows_the_lines_of_the_dialogue():  # R-ASK-1
-    t, s = terminal(patience=0.01)
+    t, s = terminal()
     shown, s.last_seen = [], {"dialogue.choices": ("I will help", "Not my problem")}
     t.show = shown.append
-    t.ask(TWO, wait=False)
+    t.ask(TWO, lambda: 0.01)
     assert '1  "I will help"' in shown[1] and "its own choice" in shown[2]
 
 
 def test_no_answer_and_nobody_there():  # R-ASK-1
-    t, _ = terminal(patience=0.01)
-    assert t.ask(TWO, wait=False) is None
-    t.gone = True
-    assert t.ask(TWO, wait=True) is None                 # does not wait for ever
+    t, _ = terminal()
+    assert t.ask(TWO, lambda: 0.01) is None
+    t.closed = True
+    assert t.ask(TWO, lambda: None) is None                 # does not wait for ever
 
 
 def test_words_count_without_a_question_and_stop_means_stop():  # R-STEER-4
@@ -94,7 +94,7 @@ def test_the_loop_tries_again_after_a_bad_answer_but_not_for_ever():  # R-MIND-2
 def test_a_last_direction_is_still_heard_when_the_keyboard_is_closed():  # R-STEER-4
     _, s, _ = make(engine_adapter, preset="watch")
     s.human = Terminal(show=lambda x: None)
-    s.human.gone = True
+    s.human.closed = True
     good, first = s.mind.decide, [1]
 
     def decide(situation):
@@ -158,7 +158,7 @@ def test_the_loop_ends_when_nobody_can_answer():  # R-ASK-1
     good = s.mind.decide
     s.mind.decide = lambda x: dataclasses.replace(good(x), category="moral")
     s.human = Terminal(show=lambda x: None)
-    s.human.gone = True
+    s.human.closed = True
     play(s, 3, rest=0)
     assert s.decisions == 0
 

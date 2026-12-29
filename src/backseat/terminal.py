@@ -1,10 +1,11 @@
-# Requirements: R-ASK-1, R-STEER-4
-"""The human beside the player, at a terminal: gives directions, answers questions, stops."""
+# Requirements: R-ASK-1, R-ASK-4, R-STEER-4
+"""The human beside the player, at a terminal and at the page: gives directions, answers questions, stops."""
 from __future__ import annotations
 
 import queue
 import sys
 import threading
+import time
 
 from .goals import GoalChange
 
@@ -27,10 +28,19 @@ When it asks you:         the number of an answer, your own words, or only Enter
 class Terminal:
     """Reads lines all the time, so that a word counts at once and not only when there is a question."""
 
-    def __init__(self, lines=None, show=print, patience: float = 20):
-        self.lines, self.show, self.patience = keyboard() if lines is None else lines, show, patience
-        self.session, self.gone = None, False       # gone: nobody can type any more
-        self._asked, self._answers = False, queue.Queue()
+    def __init__(self, lines=None, show=print):
+        self.lines, self.show = keyboard() if lines is None else lines, show
+        self.session = None
+        self.closed, self.page = False, False       # no more typed lines. A page can answer too
+        self.question = None                        # what is asked now, for the page
+        self._asked, self._answers, self._number = False, queue.Queue(), 0
+
+    @property
+    def gone(self) -> bool:
+        """Nobody can answer any more."""
+        return self.closed and not self.page
+
+    _LOOK = object()                                # no answer, but something has changed
 
     def join(self, session) -> None:
         self.session = session
@@ -40,8 +50,8 @@ class Terminal:
     def _read(self) -> None:
         for line in self.lines:
             self.hear(line.strip())
-        self.gone = True
-        self._answers.put(None)
+        self.closed = True
+        self._answers.put(self._LOOK)
 
     def hear(self, text: str) -> None:
         if text.lower() == "stop":
@@ -57,27 +67,66 @@ class Terminal:
         elif text:
             self.session.say(text)
 
-    def ask(self, decision, wait: bool) -> int | str | None:
+    def answer(self, number: int, text: str) -> None:
+        """An answer from the page. It counts only for the question that the page showed."""
+        q = self.question
+        if q and q["number"] == number and self._asked:
+            self._answers.put(text)
+
+    def hold(self, number: int) -> None:
+        """The human is writing an answer, so the time does not run out."""
+        q = self.question
+        if q and q["number"] == number:
+            q["held"] = True
+
+    def left(self) -> float | None:
+        """Seconds until the open question ends without an answer. None: it stays open."""
+        q = self.question
+        limit = None if not q or q["held"] else q["patience"]()
+        return None if limit is None else max(0.0, q["since"] + limit - time.monotonic())
+
+    def _open(self, why: str, options: list[str], replies: list[str], own: int | None, patience) -> None:
         while not self._answers.empty():
             self._answers.get()                     # said before the question
+        self._number += 1
+        self.question = {"number": self._number, "why": why, "options": options, "replies": replies, "own": own,
+                         "patience": patience, "since": time.monotonic(), "held": False}
         self._asked = True
+
+    def _close(self) -> None:
+        self._asked, self.question = False, None
+
+    def _wait(self) -> str | None:
+        """The next answer, or None: stopped, out of time, or nobody is there."""
+        while not self.gone:
+            left = self.left()
+            if left == 0:
+                self.show("    No answer, so it decides by itself.")
+                return None
+            try:                                    # short, because the setting can change meanwhile
+                answer = self._answers.get(timeout=min(left or 0.5, 0.5))
+            except queue.Empty:
+                continue
+            if answer is not self._LOOK:
+                return answer
+        return None
+
+    def ask(self, decision, patience) -> int | str | None:
+        n = len(decision.options)
+        self._open(decision.why, [self._words(o) for o in decision.options], [str(i + 1) for i in range(n)], decision.choice, patience)
         self.show(f"\n    {decision.why or 'What do you want?'}")
         for i, o in enumerate(decision.options):
             self.show(f"    {i + 1}  {self._words(o)}{'   (its own choice)' if i == decision.choice else ''}")
         try:
             while True:
-                if self.gone:
-                    return None
-                answer = self._answers.get(timeout=None if wait else self.patience)
+                answer = self._wait()
                 if answer is None or not answer.isdigit():
                     return decision.choice if answer == "" else answer
                 if 1 <= int(answer) <= len(decision.options):
                     return int(answer) - 1
-                self.show(f"    a number from 1 to {len(decision.options)}, please")
-        except queue.Empty:
-            return None
+                self.show(f"    a number from 1 to {n}, please")
         finally:
-            self._asked = False
+            self._close()
 
     def _words(self, command) -> str:
         """For an answer in a dialogue the line itself, not its number."""
@@ -88,13 +137,11 @@ class Terminal:
 
     def approve(self, recipe) -> bool:
         self.show(f"\n    New skill {recipe.name}: {recipe.about}. Allow it? (yes or no)")
-        while not self._answers.empty():
-            self._answers.get()
-        self._asked = True
+        self._open(f"New skill {recipe.name}: {recipe.about}. Allow it?", ["Yes", "No"], ["yes", "no"], None, lambda: None)
         try:
-            answer = "" if self.gone else (self._answers.get() or "")
+            answer = self._wait() or ""
             if answer.lower() not in ("", "y", "yes", "n", "no"):
                 self.session.say(answer)             # own words are a direction, and no permission
             return answer.lower() in ("y", "yes")
         finally:
-            self._asked = False
+            self._close()

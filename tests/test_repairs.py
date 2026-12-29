@@ -1,6 +1,7 @@
 """One test for each bug of the audit of 2026-12-29. Each failed before the repair."""
 import dataclasses
 
+import pytest
 from fakegame import Game, engine_adapter
 from test_core import make
 from test_skills import HUNT, WOLF, body
@@ -133,19 +134,15 @@ def test_answer_in_own_words():  # R-ASK-7
     assert s.mind.saw[-1].human_said == ["neither, walk away"]
 
 
-def test_silence_after_a_question():  # R-ASK-3
-    quest = Decision("quest", (Command("draw_weapon"), GO.options[0]))
+@pytest.mark.parametrize("wait, big, reversible, goes_on", [
+    (None, None, None, False), (60, None, None, True), (60, None, True, True),
+    (60, None, False, False), (None, 60, False, True), (None, 60, None, False)])
+def test_silence_after_a_question(wait, big, reversible, goes_on):  # R-ASK-3, R-ASK-4
+    quest = Decision("quest", (Command("draw_weapon"), GO.options[0]), reversible=reversible)
     game, s, _ = session(quest, answer=None)
+    s.gate.wait, s.gate.wait_big = wait, big
     s.turn()
-    assert not game.armed
-    game, s, _ = session(quest, answer=None)
-    s.gate.on_silence = "ai"
-    s.turn()
-    assert game.armed
-    game, s, _ = session(dataclasses.replace(quest, reversible=False), answer=None)
-    s.gate.on_silence = "ai"
-    s.turn()
-    assert not game.armed
+    assert game.armed == goes_on
 
 
 def test_doubt_and_no_way_back():  # R-ASK-1, R-ASK-2

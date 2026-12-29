@@ -75,12 +75,21 @@ def test_live_picture_and_a_closed_game(site):  # R-TELL-7
     assert json.loads(get("/trials")[1])["running"] is False
 
 
+def test_a_new_viewer_soon_gets_a_picture(tmp_path):  # R-TELL-7
+    live = Live(lambda: Eye(), tmp_path / "last.jpg")
+    time.sleep(0.5)                                      # nobody watches, so it rests
+    number, since = live.number, time.monotonic()
+    while live.next(number)[1] == number:
+        assert time.monotonic() - since < 2
+    live.stop()
+
+
 def test_only_shows_trials_and_changes_nothing(site):  # R-TELL-7
     get, _ = site()
     for bad in ("/secret.txt", "/../secret.txt", "/picture?trial=..&turn=1", "/events?trial=../x", "/picture?trial=" + NAME + "&turn=99"):
         assert get(bad)[0] == 404
     assert get("/", Host="evil.example")[0] == 403
-    assert get("/", method="POST")[0] == 501
+    assert get("/", method="POST")[0] == 403
 
 
 def test_sound_only_while_somebody_listens(site):  # R-TELL-7

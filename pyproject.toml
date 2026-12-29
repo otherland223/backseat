@@ -1,6 +1,6 @@
 [project]
 name = "backseat"
-version = "0.4.0"
+version = "0.5.0"
 description = "An AI plays a story game, and you steer from the back seat"
 readme = "README.md"
 license = "MIT"

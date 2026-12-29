@@ -8,7 +8,7 @@ from typing import Callable, Protocol
 
 from .body import Body
 from .character import Character
-from .gate import Decision, Gate, Level
+from .gate import PRESETS, Decision, Gate, Level, seconds
 from .goals import GoalChange, Goals
 from .memory import Diary
 from .ports import Command, Event, Memory, ModelError, Result, Status
@@ -38,8 +38,9 @@ class Mind(Protocol):
 
 
 class Human(Protocol):
-    def ask(self, decision: Decision, wait: bool) -> int | str | None: ...
-    # The index of an option, an answer in own words, or None for no answer
+    def ask(self, decision: Decision, patience: Callable[[], float | None]) -> int | str | None: ...
+    # The index of an option, an answer in own words, or None for no answer. `patience()` gives the seconds
+    # that the human has, or None for no limit. It can change while the question is open.
     def approve(self, recipe: Recipe) -> bool: ...
 
 
@@ -58,7 +59,7 @@ class Turn:
 
 class Session:
     MAINTAIN_EVERY = 50    # events between two calls of memory.maintain
-    OWN = ("decision", "question", "result", "skill", "character", "goal")   # not learned from the game
+    OWN = ("decision", "question", "result", "skill", "character", "goal", "setting")   # not learned from the game
     MOST_NEWS = 40         # after a long time of watching, only the latest
 
     def __init__(self, world: World, body: Body, mind: Mind, human: Human, gate: Gate,
@@ -138,6 +139,19 @@ class Session:
             if text:
                 self._record(Event("goal", text, by, data))
         return text
+
+    def set_asking(self, preset: str | None = None, **waits) -> None:
+        """The human changes how often it is asked, and how long an answer may take: wait=60, wait_big="always"."""
+        if preset is not None and preset not in PRESETS:
+            raise ValueError(f"unknown preset {preset}")
+        waits = {k: seconds(waits[k]) for k in ("wait", "wait_big") if k in waits}
+        with self._lock:
+            self.gate.preset = preset or self.gate.preset
+            for name, value in waits.items():
+                setattr(self.gate, name, value)
+            g = self.gate
+            how = [f"{x:g} s" if x else "always" for x in (g.wait, g.wait_big)]
+            self.diary.add(Event("setting", f"asks: {g.preset}, waits: {how[0]}, in big decisions: {how[1]}", "human"))
 
     def close(self) -> None:
         self.memory.maintain("end")
@@ -311,7 +325,9 @@ class Session:
         if level is Level.ANNOUNCE:
             self._tell(f"Next: {d.options[choice].verb}. {d.why}")
         if level >= Level.ASK:
-            answer = self.human.ask(d, wait=level is Level.WAIT)
+            def patience():
+                return self.gate.patience(d, level)
+            answer = self.human.ask(d, patience)
             if isinstance(answer, str):
                 self.say(answer)
             if self.body.stops != since:
@@ -319,7 +335,7 @@ class Session:
                 return Result(Status.INTERRUPTED, self.body.stop_reason)
             if answer is not None and 0 <= answer < len(d.options):
                 choice, by, self.helped = answer, "human", True
-            elif not self.gate.may_go_on(d, level):
+            elif patience() is None:
                 if not t.asked:
                     self._log("question", t, choice, level, "ai")
                 t.asked, self._waiting = True, t

@@ -1,5 +1,13 @@
 # Changes
 
+## 0.5.0, 29 December 2026
+
+- The page calls you with a sound when the AI wants a decision, and you answer there: choose, or write your own words. Directions and "stop" work on the page too.
+- You set how long it waits for you: until you answer, or a time such as one minute. Big decisions have a time of their own. While you write, the time does not run out.
+- How often it asks can be changed on the page while it plays.
+- Changed: without a setting it now always waits for your answer. Before, it gave up on smaller questions after 20 seconds.
+- For your own `Human` class: `ask` gets a function `patience()` in place of `wait`.
+
 ## 0.4.0, 29 December 2026
 
 - The page starts like a film and shows only the game. The thoughts of the AI open with one click.
