@@ -10,10 +10,10 @@ It has two purposes. One is joy: a story game that you can follow and steer with
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 <p align="center">
-<img src="docs/img/watch.webp" width="900" alt="The page to watch. At the left a small drawn village: the hero stands beside a wolf, without a weapon. At the right the direction: do not hurt any animal. Below it the thoughts of the AI, which looks for a way to help the farmer without hurting the wolf.">
+<img src="docs/img/archolos.webp" width="900" alt="At the left a scene in the hold of a ship in Archolos, with a choice of two answers. At the right the thoughts of the AI: it walked to Ezekiel to ask him what he knows, and asks first why he is sailing to Archolos.">
 </p>
 
-<sub>A recorded run of the demo with Claude Haiku 5.5. A test script typed the direction. The village is drawn by this project.</sub>
+<sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected. The rights to the picture of the game stay with its makers, and the MIT licence does not cover it.</sub>
 
 It is early: it is slow, it cannot fight, and it has played only the beginning of one real game.
 
@@ -23,7 +23,7 @@ It is early: it is slow, it cannot fight, and it has played only the beginning o
 - The game, the model, the memory and the building blocks can each be changed without touching the rest.
 - You can read every thought, every decision and everything that it remembers on one page.
 
-**[See two real runs in the browser](https://otherland223.github.io/backseat/)**, and decide what you would have said.
+**[See two real runs of the demo in the browser](https://otherland223.github.io/backseat/)**, and decide what you would have said.
 
 [Try it](#try-it) · [The idea](#the-idea) · [State](#state) · [How it works](#how-it-works) · [Change a part](#change-a-part) · [The study](#the-study) · [Limits](#limits)
 
@@ -43,6 +43,12 @@ uv run examples/village.py --page --preset coop
 ```
 
 With `coop` it asks you about people, quests and its character. `director` asks more, `highlights` less, `watch` never. The text of the game goes to Anthropic and counts towards your plan, about a tenth of a US cent for each decision at API prices.
+
+<p align="center">
+<img src="docs/img/watch.webp" width="900" alt="The page to watch. At the left a small drawn village: the hero stands beside a wolf, without a weapon. At the right the direction: do not hurt any animal. Below it the thoughts of the AI, which looks for a way to help the farmer without hurting the wolf.">
+</p>
+
+<sub>The demo: a tiny village drawn by this project, played by Claude Haiku 5.5. A test script typed the direction.</sub>
 
 This is from a real run, shortened. The first line is the direction, typed by a test script:
 
@@ -79,12 +85,6 @@ Backseat is not a bot for one game. The system decides, asks, remembers and show
 | [Archolos](games/archolos) | *The Chronicles of Myrtana: Archolos*, a large free role-playing game for Gothic II. The first real test, seen only through its picture. |
 | Enderal | Planned, to find out what really carries over to a second large game |
 | [Yours](docs/extend.md) | One adapter |
-
-<p align="center">
-<img src="docs/img/archolos.webp" width="900" alt="At the left a scene in the hold of a ship in Archolos, with a choice of two answers. At the right the thoughts of the AI: it walked to Ezekiel to ask him what he knows, and asks first why he is sailing to Archolos.">
-</p>
-
-The same page as in the village, now with Archolos. The picture shows the game *The Chronicles of Myrtana: Archolos*, and the rights to it stay with the makers of the game. The MIT licence of this repository does not cover it.
 
 ## What exists already
 

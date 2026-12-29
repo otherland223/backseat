@@ -29,6 +29,7 @@ class Goal:
     state: str = "open"
     why: str = ""
     quest: str = ""       # its title in the quest log
+    first: str = ""       # its first words: a goal that is written again and again drifts away from what was meant
 
 
 def _same(text: str) -> str:
@@ -50,12 +51,12 @@ class Goals:
             if number or not text or c.state != "open" or sum(not g.quest for g in self.open().values()) >= MOST_OPEN:
                 return "", {}
             source = "self" if c.source == "human" and not human_spoke else c.source      # it cannot pretend
-            number, new = max(self.all, default=0) + 1, Goal(text, source, "open", c.why)
+            number, new = max(self.all, default=0) + 1, Goal(text, source, "open", c.why, first=text)
         else:
             # Only the human gives up what the human wants, or changes it.
             if old.source == "human" and not human_spoke and (c.state == "dropped" or text not in ("", old.text)):
                 return "", {}
-            new = Goal(text or old.text, old.source, c.state, c.why or old.why, old.quest)
+            new = Goal(text or old.text, old.source, c.state, c.why or old.why, old.quest, old.first)
             if (_same(new.text), new.state) == (_same(old.text), old.state):
                 return "", {}
         self.all[number] = new
@@ -67,7 +68,7 @@ class Goals:
         if not title or state not in STATES:
             return "", {}
         number, old = next(((n, g) for n, g in list(self.all.items()) if _same(g.quest) == _same(title)), (0, None))
-        new = Goal(f"{title}: {text}"[:300] if text else old.text if old else title, "game", state, old.why if old else "", title)
+        new = Goal(f"{title}: {text}"[:300] if text else old.text if old else title, "game", state, old.why if old else "", title, old.first if old else title)
         if old and (old.text, old.state) == (new.text, new.state):
             return "", {}
         if old and old.state == "dropped" and state == "open" and old.text == new.text:
@@ -78,7 +79,8 @@ class Goals:
         return f"{what}: {new.text}", {"id": number, **asdict(new)}
 
     def restore(self, data: dict) -> None:
-        self.all[data["id"]] = Goal(data["text"], data["source"], data["state"], data["why"], data.get("quest", ""))
+        self.all[data["id"]] = Goal(data["text"], data["source"], data["state"], data["why"], data.get("quest", ""),
+                                    data.get("first") or (old.first if (old := self.all.get(data["id"])) else data["text"]))
 
     def open(self) -> dict[int, Goal]:
         return {n: g for n, g in list(self.all.items()) if g.state == "open"}
@@ -86,7 +88,9 @@ class Goals:
     def for_mind(self) -> list[dict]:
         """All open goals, and the last closed ones, so that it does not begin them again."""
         closed = [n for n, g in list(self.all.items()) if g.state != "open"][-5:]
-        return [{"id": n, "text": g.text, "state": g.state, "from": g.source} for n, g in list(self.all.items())
+        return [{"id": n, "text": g.text, "state": g.state, "from": g.source}
+                | ({"first_words": g.first} if g.first and g.first != g.text and not g.quest else {})
+                for n, g in list(self.all.items())
                 if g.state == "open" or n in closed]
 
     def show(self) -> dict:

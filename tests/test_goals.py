@@ -91,3 +91,11 @@ def test_a_quest_that_was_given_up_comes_back_only_with_news():  # R-MIND-6
     g.change(GoalChange(1, state="dropped"))
     assert g.from_log("Wolf", "open", "Kill it.") == ("", {}) and not g.open()
     assert g.from_log("Wolf", "open", "It only wanted food.")[0] and g.open()
+
+
+def test_a_goal_keeps_its_first_words():  # R-MIND-5
+    g, again = Goals(), Goals()
+    for text in ("Jorn wants us to fetch the old man", "Find the old man Jorn mentioned", "Find the old man Jorn"):
+        again.restore({k: v for k, v in g.change(GoalChange(bool(g.all), text))[1].items() if k != "first"})     # as in older diaries
+    assert g.for_mind()[0]["first_words"] == again.for_mind()[0]["first_words"] == "Jorn wants us to fetch the old man"
+    assert g.for_mind()[0]["text"] == "Find the old man Jorn"

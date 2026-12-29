@@ -66,6 +66,7 @@ Each turn you get the situation as JSON and answer with one decision.
   Without an open goal, make one. Close what is done or cannot be done any more.
   A goal from `game` is what the quest log of the game says, and it is right. Compare your other goals with it and with
   what you remember: somebody you look for may be a person whom you met already under a name. Then close the old goal.
+  `first_words` is how a goal began. When the text says something else now, the first words are right.
 - for_goal: the id of the open goal that this decision serves, 0 when none.
 - new_skill (optional): a recipe from existing verbs. Write parameters as {target} in args and keys.
   steps run in order. needs, stop and success are conditions on keys from `seen`,

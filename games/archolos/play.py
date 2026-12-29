@@ -25,7 +25,8 @@ from backseat.skills import SelfModification, SkillBook
 from backseat.terminal import Terminal
 from backseat.world import World
 
-NOTES = """You see the world as a list of things in view, made from the picture.
+NOTES = """The hero is called Marvin. When a text on the screen begins with Marvin, the hero himself is speaking or thinking.
+You see the world as a list of things in view, made from the picture.
 go_to(target): walk to a thing in view. interact(target): walk there, then talk to it, take it or use it.
 choose(index): answer in a dialogue, index from 0. turn(direction): look left, right or around.
 save_game(): takes two seconds. Do it before anything that can kill the hero, such as a new or dark place, an animal or
