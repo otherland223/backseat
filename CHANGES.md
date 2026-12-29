@@ -1,5 +1,10 @@
 # Changes
 
+## 0.8.1, 29 December 2026
+
+- The first release with the changes of 0.8.0. That version had a mistake in the requirements pages, so it has no release.
+- The release script builds these pages before it sends anything.
+
 ## 0.8.0, 29 December 2026
 
 - Questions, your own words and short notes are shown on top of the picture of the game. So the page is not needed when you sit at the game or stream it.
