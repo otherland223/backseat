@@ -124,7 +124,7 @@ SOURCE: The PI, 2026-12-27 and 2026-12-29
 UID: N-4
 TITLE: Talk to it
 STATEMENT: >>>
-I interact by voice, and maybe with text too.
+I interact by voice, and with text too. That I can steer by voice is a feature of its own.
 <<<
 SOURCE: The PI, 2026-12-27 and 2026-12-29
 
@@ -140,7 +140,7 @@ SOURCE: The PI, 2026-12-27 and 2026-12-29
 UID: N-6
 TITLE: Steer and play myself
 STATEMENT: >>>
-I steer the player whenever I want, and I can play myself.
+I steer the player whenever I want. I can take over at any time and really play the game myself.
 <<<
 SOURCE: The PI, 2026-12-29
 
@@ -293,6 +293,14 @@ UID: N-25
 TITLE: A lab with an article
 STATEMENT: >>>
 The project shall be a lab for experiments. The first article shall show how well different kinds of memory work with different models. Later experiments can exchange how the current situation is described, for example with a trained encoder or a JEPA model. The repository shall name this aim: parts such as memory architectures, language models and world models are plugged in, tried and compared with benchmarks.
+<<<
+SOURCE: The PI, 2026-12-29
+
+[NEED]
+UID: N-26
+TITLE: One decision point, many ways to answer
+STATEMENT: >>>
+There is one display for a decision, with the possible answers. I answer by voice, by click or in another way. Conversations in the game work in the same way and are no exception. The game can run on my own computer or on another one. On my own computer I can also answer in the game itself, with my keyboard.
 <<<
 SOURCE: The PI, 2026-12-29
 
@@ -641,6 +649,48 @@ RELATIONS:
   VALUE: N-7
 
 [REQUIREMENT]
+UID: R-ASK-9
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: One decision point for everything
+STATEMENT: >>>
+Every question to the human shall have the same form: what is to be decided, the possible answers, what the AI would do, and the time that is left. This counts for a conversation in the game, for every other decision and for the permission of a new skill. Every way to answer (click, typing, voice, the game itself) shall answer the same question, the first answer shall count, and the display shall then close everywhere.
+<<<
+RATIONALE: >>>
+Partly built: the page and the terminal show the same question, and a click or typed words answer it. Voice and an answer in the game itself are missing. A new way to answer then needs no change in the mind or in the session.
+<<<
+VERIFICATION: >>>
+Automated test: each way answers a conversation, another decision and a permission. Two answers at the same time: only the first counts.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-26
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-ASK-10
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Answer in the game itself
+STATEMENT: >>>
+When the human picks a line in the game with the own keyboard or mouse, the system shall notice it, close the open question and record the line as the choice of the human.
+<<<
+RATIONALE: >>>
+On the computer of the game this is the natural way. Today the question would stay open although the conversation goes on.
+<<<
+VERIFICATION: >>>
+Ten conversations in Archolos, answered in the game: each question closes within two seconds, and the diary has the right line.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-26
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
 UID: R-ASK-6
 STATUS: Draft
 PRIORITY: Should
@@ -846,6 +896,48 @@ RELATIONS:
 - TYPE: Parent
   VALUE: N-20
 
+[REQUIREMENT]
+UID: R-STEER-11
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R3
+TITLE: Play yourself on the computer of the game
+STATEMENT: >>>
+The human shall be able to take over at any time by using keyboard, mouse or gamepad. The AI shall let go of all keys at once and only watch. It shall go on only when the human gives the controls back, and then know what has happened.
+<<<
+RATIONALE: >>>
+Partly built: the core can hand over the controls, watch and take them back, tested in the test game. In Archolos the game runs without a visible window, and the keys of the human are not noticed yet.
+<<<
+VERIFICATION: >>>
+In Archolos: take over during a walk, in a conversation and while it thinks. Within 0.2 seconds no key of the AI is held. After ten minutes of own play it names what happened.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+- TYPE: Parent
+  VALUE: N-26
+
+[REQUIREMENT]
+UID: R-STEER-12
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: Play yourself from another computer
+STATEMENT: >>>
+On the page the human shall be able to take over, and keyboard and mouse shall then reach the game. The page shall show clearly who has the controls. When the connection breaks, all keys shall be released and the game shall be paused when it can be.
+<<<
+RATIONALE: >>>
+The delay of the picture decides if this is good enough for a fight. It is not measured yet. When it is not, a program for game streaming can carry picture and keys, and the page keeps the questions.
+<<<
+VERIFICATION: >>>
+In Archolos from a second computer: walk to a person, talk and open the inventory. The delay from key to picture is measured. Pull the network: no key stays held.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+- TYPE: Parent
+  VALUE: N-26
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -997,7 +1089,7 @@ PRIORITY: Must
 RELEASE: R4
 TITLE: Push to talk
 STATEMENT: >>>
-The human shall be able to speak while a key is held. The sound shall stay on the computer.
+The human shall be able to speak while a key is held. The sound shall stay on the computers of the human, and no outside service shall get it.
 <<<
 VERIFICATION: >>>
 Twenty spoken instructions during loud game music, at least 18 understood.
@@ -1039,6 +1131,27 @@ RELATIONS:
   VALUE: N-4
 - TYPE: Parent
   VALUE: N-6
+
+[REQUIREMENT]
+UID: R-VOICE-4
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: Answer and steer by voice
+STATEMENT: >>>
+The human shall be able to answer a decision by voice, with the number, the line or own words, and to give directions, change the settings and take over by voice. It shall work at the computer of the game and at another computer. The words that were understood shall be shown.
+<<<
+RATIONALE: >>>
+Spoken words go the same way as typed ones, so only the ear is new. A browser gives a page the microphone only over a secure connection, which the page does not have yet.
+<<<
+VERIFICATION: >>>
+Twenty decisions answered by voice at each of the two places, at least 18 as meant. A sentence that was not understood changes nothing.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-4
+- TYPE: Parent
+  VALUE: N-26
 
 [REQUIREMENT]
 UID: R-TELL-8
