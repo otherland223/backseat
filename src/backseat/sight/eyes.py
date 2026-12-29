@@ -26,7 +26,8 @@ the hero, who stands in the middle at the bottom. Do not list the hero: somebody
 in the middle is always the hero, also when he swims, kneels or lies.
 List what the hero could walk to: people, animals, doors, ways and useful things, the clearest first,
 at most 10. Name each by its looks, in a few words, not by its place, because the hero moves:
-"young man, dark jacket, black hair". floor_x and floor_y: the
+"young man, dark jacket, black hair". A way: list each direction in which he could go on, and point far along it,
+not at his feet. floor_x and floor_y: the
 pixel where it touches the floor, on the side near the hero. For a person: between the feet.
 sure: false when you cannot see where it touches the floor. Describe only what you see."""
 

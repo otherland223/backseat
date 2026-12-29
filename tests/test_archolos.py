@@ -22,17 +22,17 @@ def picture(full=None):
 
 
 @pytest.mark.parametrize("full", [1, 0.5, 0.04])
-def test_the_health_is_read_from_the_bar(full):  # R-SEE-3
+def test_the_health_is_read_from_the_bar(full):  # R-SEE-4
     assert health(picture(full)) == pytest.approx(full, abs=0.03) and in_world(picture(full)) and not dead(picture(full))
 
 
-def test_an_empty_bar_is_death_and_no_bar_is_a_conversation():  # R-SEE-3
+def test_an_empty_bar_is_death_and_no_bar_is_a_conversation():  # R-SEE-4
     assert dead(picture(0)) and not in_world(picture(0))
     assert health(picture()) is None and not dead(picture()) and not in_world(picture())
 
 
 @pytest.mark.parametrize("left", [1, 0.4, 0])
-def test_under_water_there_is_a_second_bar_with_the_air(left):  # R-SEE-3
+def test_under_water_there_is_a_second_bar_with_the_air(left):  # R-SEE-4
     f = picture(1)
     assert air(f) is None
     f[690:711, 556:728] = (75, 85, 90)
@@ -41,13 +41,13 @@ def test_under_water_there_is_a_second_bar_with_the_air(left):  # R-SEE-3
     assert air(f) == pytest.approx(left, abs=0.03) and in_world(f)
 
 
-def test_death_under_water_is_seen_although_blue_shines_through():  # R-SEE-3
+def test_death_under_water_is_seen_although_blue_shines_through():  # R-SEE-4
     f = picture(0)
     f[693:708, 60:75] = (60, 45, 20)
     assert dead(f)
 
 
-def test_an_open_chest_is_seen_and_its_things_are_counted():  # R-SEE-3
+def test_an_open_chest_is_seen_and_its_things_are_counted():  # R-SEE-4
     f = picture(1)
     assert window(f) is None
     for left in (35, 895):
@@ -73,3 +73,21 @@ def test_the_quest_log_shows_which_part_is_open_and_its_entries():  # R-MIND-6
     for y in (188, 206):
         f[y - 5:y + 5, 570:700] = (150, 200, 220)
     assert log_section(f) == 1 and [round(y / 2) for y in log_rows(f)] == [94, 103]
+
+
+def test_water_at_both_sides():  # R-BODY-7
+    from adapter import in_water
+    night = np.zeros((720, 1280, 3), np.uint8)
+    night[:] = (12, 7, 5)
+    assert not in_water(night)
+    night[400:, 640:] = (45, 14, 8)                 # he walks along the shore
+    assert not in_water(night)
+    night[400:] = (45, 14, 8)
+    assert in_water(night)
+
+
+def test_a_remark_of_the_reader_is_not_speech():  # R-SEE-4
+    from adapter import spoken
+    assert spoken({"speaker": "..Rupert", "text": "I saw some silhouettes."}) == "Rupert: I saw some silhouettes."
+    assert spoken({"speaker": "Hero", "text": "[No legible text: the box is cut off.]"}) == "Somebody: ... (not understood)"
+    assert spoken({"speaker": "Hero", "text": "[laughs] Fine."}) == "Hero: [laughs] Fine."

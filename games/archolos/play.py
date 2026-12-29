@@ -10,10 +10,10 @@ import sys
 import threading
 import time
 
-from adapter import ROOT, adapter, air, has_choices, in_world
+from adapter import ROOT, adapter, air, has_choices, health, in_world, window
 from hands import Hands, listen
 from overlay import Overlay
-from saves import GoodSave, keep_old_save
+from saves import AutoSave, GoodSave, keep_old_save
 from Xlib.error import ConnectionClosedError, XError
 
 from backseat import record
@@ -35,8 +35,9 @@ NOTES = """The hero is called Marvin. When a text on the screen begins with Marv
 You see the world as a list of things in view, made from the picture.
 go_to(target): walk to a thing in view. interact(target): walk there, then talk to it, take it or use it.
 choose(index): answer in a dialogue, index from 0. turn(direction): look left, right or around.
-save_game(): takes two seconds. Do it before anything that can kill the hero, such as a new or dark place, an animal or
-a fight, and after you reached something. load_game(): only when the hero is dead, goes on from the last save.
+follow(target): go on along a way until something new comes into view or it ends. The best command to get far.
+When hero.in_water is true, he swims, and follow takes him to the nearest land. Open sea leads nowhere.
+The game is saved by itself every few decisions, so you do not have to think about it. load_game(): only when the hero is dead, goes on from the last save.
 go_back(): when you are getting nowhere, goes back to the save from when something last happened. You keep what you know.
 swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty. Do it at once.
 The hero cannot fight yet, because you have no command for it. Keep away from animals and armed enemies.
@@ -120,7 +121,19 @@ try:
     boxes = Overlay(eye.screen.name, eye.screen.wayland, hands)
     print("    In the game: any key to play yourself, F10 to give the controls back, F2 to tell it something, F3 for its thoughts.")
 
+    def is_safe():
+        f = eye.screen.frame()
+        return (s.body.owner == "ai" and in_world(f) and air(f) is None and (health(f) or 0) > 0.25
+                and not has_choices(f) and window(f) is None)
+
+    def save():
+        keys.press("F5")
+        time.sleep(2.5)
+        good.saved()
+    auto = AutoSave(s.progress, save, is_safe)
+
     def after(n):
+        auto.after_decision()
         calls = mind.calls + sensors[0].eyes.calls
         record.add(folder, calls=len(calls), usd=record.spent(calls))
         (folder / "character.json").write_text(character.dump())

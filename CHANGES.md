@@ -1,5 +1,14 @@
 # Changes
 
+## 0.10.0, 29 December 2026
+
+- The hero can follow a way with one decision. He takes quick looks in between, and stops when something new comes into view or the way ends.
+- Places right beside the hero are no longer offered as a place to go to. Nearly half of his walks went there.
+- The program saves the game by itself. Before, a quarter of the decisions was spent on saving.
+- The AI is told when the hero swims, and following a way then leads to the nearest land. He also stops when a walk leads into water, but that has not happened in the game yet. Water is recognised at night only so far.
+- A remark about an unreadable picture is no longer written down as something that a person said.
+- Corrected: the notes of 0.9.0 and the start page said that the hero no longer swims out in the dark. The pictures of that run show him swimming.
+
 ## 0.9.0, 29 December 2026
 
 - The player notices when it is getting nowhere. After ten decisions without anything new in the story it is told so, and after twenty it asks you, unless you only watch.

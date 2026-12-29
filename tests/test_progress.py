@@ -70,3 +70,15 @@ def test_the_good_save_is_not_the_one_in_the_sea(tmp_path, monkeypatch):  # R-MI
     good.bring_back()
     assert (quick / "world.sav").read_text() == "shore" and not good.is_lost()
     assert [f.read_text() for f in (tmp_path / "runs" / "saves").rglob("world.sav")] == ["sea"]      # nothing is lost
+
+
+def test_the_program_saves_and_not_the_mind():  # R-BODY-10
+    from saves import AutoSave
+    p, count, safe = Progress(), [], [True]
+    auto = AutoSave(p, lambda: count.append(1), lambda: safe[0])
+    assert [auto.after_decision() for _ in range(7)] == [False] * 5 + [True, False]
+    p.observe(Event("dialogue", "Fabio: Follow me.", "screen"))
+    safe[0] = False                                 # for example in a conversation, or under water
+    assert not auto.after_decision()
+    safe[0] = True
+    assert auto.after_decision() and len(count) == 2

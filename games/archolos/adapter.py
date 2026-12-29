@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import pathlib
+import re
 import sys
 import time
 from dataclasses import replace
@@ -25,6 +26,7 @@ from backseat.sight.letters import letters, spans  # noqa: E402
 from backseat.sight.walk import PORTION, RHYTHM, Walk  # noqa: E402
 
 P = Access.PLAYER
+LEGS = 8                # parts of a way that are followed without a new decision
 CAMERA = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068)
 LINES = {"type": "object", "additionalProperties": False, "required": ["lines"], "properties": {
     "lines": {"type": "array", "items": {"type": "object", "additionalProperties": False,
@@ -44,6 +46,19 @@ FIND = {"type": "object", "additionalProperties": False,
                            "properties": {"what": TEXT, "floor_x": INT, "floor_y": INT, "looks_like_target": INT}}},
                        "label": TEXT, "label_kind": {"enum": ["person", "animal", "thing", "none"]}, "label_over": INT, "message": TEXT, "free_way": {"type": "boolean"},
                        "first_x": INT, "first_y": INT}}
+NEXT = {"type": "object", "additionalProperties": False, "required": ["goes_on", "x", "y", "new"],
+        "properties": {"goes_on": {"type": "boolean"}, "x": INT, "y": INT, "new": TEXT}}
+ONWARD = """\
+Picture of a video game, 1280 x 720 pixels, x to the right and y down. The camera is behind the hero, who stands
+in the middle at the bottom. He follows this way: {target}. He wants to get far, not to look at each stone.
+{point}
+new: a person, an animal, a building, an entrance or an object to take that is worth a stop, in up to eight words.
+Empty when there is none, or when it is one of these, which he knows already: {known}."""
+ON_LAND = """x, y: the farthest point on the ground that he can walk to from here in a straight line, along this way or where it
+leads on. On dry ground, not in water, not on a wall, with nothing big in between. Not right at his feet: y is less
+than 560 when the ground is free. goes_on: false when there is no such point, because a wall, water or a drop ends the way."""
+SWIMS = """He swims, and has to get out of the water. x, y: the nearest place at the edge of the water where the ground is flat
+and he can climb out, not a steep rock. goes_on: false when no such place is in the picture."""
 WHERE = """\
 Picture of a video game, 1280 x 720 pixels, x to the right and y down. The camera is behind the hero, who stands
 in the middle at the bottom and is not a candidate. The hero is looking for: {target}{name}.
@@ -62,6 +77,16 @@ doorway, a little behind it. Else both 0."""
 
 
 # --- What the picture shows, without a model. Boxes are for 1280 x 720.
+def in_water(f) -> bool:
+    """Is there water at both sides of the hero? Measured in pictures of one night. By day it is not tried."""
+    h, w = f.shape[:2]
+    for left, right in ((0.26, 0.41), (0.59, 0.74)):
+        blue, _, red = np.median(f[int(0.78 * h):int(0.92 * h), int(left * w):int(right * w)].reshape(-1, 3), 0)
+        if blue < 22 or blue - red < 0.72 * blue:
+            return False
+    return True
+
+
 def brighter(f):
     """At night and below deck, people are hardly visible, also for Claude."""
     level = f[100:680].mean()
@@ -180,6 +205,14 @@ def said(box, reader) -> dict | None:
     return {"speaker": "Hero", "text": " ".join(texts)} if all(white) else None
 
 
+def spoken(line: dict) -> str:
+    """One line for the diary. A remark of the reader about an unreadable picture is not something that a person said."""
+    who, text = line["speaker"].strip(" .,:;'\"") or "Somebody", line["text"].strip()
+    if text.startswith("[") and re.search(r"\b(legible|visible|readable|unreadable)\b", text, re.I):
+        return "Somebody: ... (not understood)"
+    return f"{who}: {text}"
+
+
 def speech(f):
     """The letters in the box at the top, or None when nobody speaks."""
     box = f[18:122, 335:945]
@@ -207,6 +240,7 @@ class Watcher:
         self.answered = lambda line: None     # called when the human has chosen a line in the game
         self.saved = self.bring_back = lambda: None      # keeps a good save, and puts it in the place of the last one
         self.is_lost = lambda: False
+        self.gone = 0.0                       # how far the last walk was
 
     def doing(self, what: str) -> None:
         """For the page: so that standing still does not look like being stuck."""
@@ -312,7 +346,7 @@ class Watcher:
     def _heard(self, answer: dict) -> None:
         for x in answer["lines"]:
             if x["text"].strip() and not x["text"].startswith("("):
-                self.new.append(Event("dialogue", f"{x['speaker']}: {x['text']}", self.name, access=P))
+                self.new.append(Event("dialogue", spoken(x), self.name, access=P))
 
     def read(self):
         if self.stale and self.player == "ai":
@@ -349,6 +383,8 @@ class Watcher:
         if in_world(f):
             h, w = f.shape[:2]
             hp = [("hero.health_percent", round(100 * health(f)))]
+            if in_water(f):
+                hp.append(("hero.in_water", True))
             if (left := air(f)) is not None:
                 hp.append(("hero.air_percent", round(100 * left)))
             job = self.pool.submit(
@@ -567,14 +603,22 @@ def adapter(model="claude-haiku-5-5"):
                     reach=9 if close else near[0] if passing is False and distance > near[0] + 0.4 else
                     0.35 if distance > 0.8 else distance - 0.05,
                     sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
-        before, looks_at_bar = health(screen.frame()), 0
+        before, looks_at_bar, wet = health(screen.frame()), 0, 0
+        swims = in_water(screen.frame())
         while (r := step.poll()) is None:
             looks_at_bar += 1
+            wet = wet + 1 if not swims and looks_at_bar % 4 == 0 and in_water(screen.frame()) else 0 if looks_at_bar % 4 == 0 else wet
+            if wet >= 3:
+                keys.release_all()
+                eye.gone = math.hypot(*step.at)
+                eye.log(None, walk=(x, y), aim=step.aim, result="water")
+                return Result(Status.INTERRUPTED, "he came into water and stopped. Go on only when you want him to swim, else turn around")
             if looks_at_bar % 8 == 0 and before and (now := health(screen.frame())) is not None and now < before - 0.02:
                 keys.release_all()
                 return Result(Status.INTERRUPTED if now else Status.FAILED,
                               f"something hurt the hero: health {before:.0%} -> {now:.0%}" if now else "the hero is dead")
             yield
+        eye.gone = math.hypot(*step.at)
         eye.log(None, walk=(x, y), aim=step.aim, passing=passing, turn_only=close, result=r.reason)
         for k, place in places.items():
             places[k] = step.now(*place)
@@ -593,6 +637,41 @@ def adapter(model="claude-haiku-5-5"):
         start(target)
         near[0] = 0.35
         return (yield from approach(lambda: find(target), walk, search=lambda: search(target), tries=6))
+
+    def follow(target):
+        """Go on and on along a way. One decision of the mind, and only quick looks in between."""
+        start(target)
+        first, known, far = eye.things[target], ", ".join(k for k in eye.things if k != target) or "nothing", 0.0
+        near[0] = 0.35
+        yield from spin((CAMERA.aim(first["floor_x"], first["floor_y"]) or (0, 0))[0])
+        for leg in range(LEGS):
+            eye.doing("follows the way")
+            for _ in range(4):                             # who swims looks around until he sees land
+                f = yield from still()
+                swims = in_water(f)
+                job = helper.submit(eye.eyes.ask, brighter(f), ONWARD.format(target=target, known=known, point=SWIMS if swims else ON_LAND), NEXT)
+                while not job.done():
+                    yield
+                a = job.result()
+                if a["goes_on"] or not swims:
+                    break
+                yield from spin(CAMERA.circle / 4)
+            eye.log(f, follow=target, answer=a, far=round(far, 1), swims=swims)
+            steps = f"{round(far * 3)} steps along it"
+            if a["new"].strip("\"' ") and leg and not swims:
+                return Result(Status.DONE, f"{steps}, then something new came into view: {a['new']}")
+            if not a["goes_on"]:
+                return Result(Status.DONE if far > 1 else Status.FAILED, f"{steps}, it does not go on from here")
+            turned[:] = [True]                             # he always goes, also when the point is near
+            # A point at the horizon says only in which direction. One part of the way is never longer than LONGEST.
+            r = yield from walk(a["x"], max(a["y"], CAMERA.horizon + 40), False)
+            far += eye.gone
+            if r.status is not Status.DONE:
+                return Result(r.status if r.status is Status.INTERRUPTED or far < 1 else Status.DONE, f"{round(far * 3)} steps along it, then: {r.reason}")
+            if not in_world(screen.frame()):
+                r = yield from conversation()
+                return Result(Status.INTERRUPTED, f"somebody spoke to the hero, {r.reason}")
+        return Result(Status.DONE, f"{round(far * 3)} steps along it, and it still goes on")
 
     def interact(target):
         start(target)
@@ -739,12 +818,6 @@ def adapter(model="claude-haiku-5-5"):
                                  {"quest": title, "state": state, "text": notes[-1] if notes else ""}, P))
         return Result(Status.DONE, f"{len(pages)} open quests, {sum(n for _, n, _ in lists)} closed. They are in your goals")
 
-    def save_game():
-        keys.press("F5")
-        yield from pause(2.5)
-        eye.saved()
-        return Result(Status.DONE, "the game is saved. The hero is well")
-
     def swim_up():
         end = time.monotonic() + 12
         keys.set("Alt_L", True)
@@ -773,6 +846,13 @@ def adapter(model="claude-haiku-5-5"):
     def things(world):
         return [{"target": k.removeprefix("thing.")} for k in world.facts if k.startswith("thing.")]
 
+    def places_to_go(world):
+        """Not what is right beside the hero: going there is no step forward. A way is to be followed."""
+        return [a for a in things(world) if (t := world.get(f"thing.{a['target']}"))["kind"] != "way" and t["steps_away"] > 2]
+
+    def ways_on(world):
+        return [a for a in things(world) if world.get(f"thing.{a['target']}")["kind"] == "way"]
+
     def living(world):
         return [a for a in things(world) if eye.things.get(a["target"], {}).get("kind") != "way"]
 
@@ -788,9 +868,6 @@ def adapter(model="claude-haiku-5-5"):
     def ways(world):
         return [] if world.get("dialogue.choices") or world.get("hero.dead") or opened(world) else [{"direction": d} for d in ("left", "right", "around")]
 
-    def can_save(world):
-        return [{}] if (world.get("hero.health_percent") or 0) > 25 and world.get("hero.air_percent") is None and not world.get("dialogue.choices") else []
-
     def can_read(world):
         return [{}] if world.get("hero.health_percent") and not world.get("dialogue.choices") else []
 
@@ -803,9 +880,9 @@ def adapter(model="claude-haiku-5-5"):
     def under_water(world):
         return [{}] if world.get("hero.air_percent") is not None and not world.get("hero.dead") else []
     make = lambda *a, **k: Block(*a, eye, keys, **k)
-    return [eye], keys, [make("go_to", go_to, things), make("interact", interact, living),
+    return [eye], keys, [make("follow", follow, ways_on), make("go_to", go_to, places_to_go), make("interact", interact, living),
                          make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
-                         make("save_game", save_game, can_save), make("load_game", load_game, can_load),
+                         make("load_game", load_game, can_load),
                          make("go_back", go_back, can_go_back),
                          make("swim_up", swim_up, under_water),
                          make("read_quests", read_quests, can_read),

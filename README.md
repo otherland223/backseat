@@ -143,7 +143,7 @@ The core works and has tests. Archolos is the only real game that is connected s
 | See, walk, reach people, hold conversations | Works in the prologue on a ship. Claude played it to its end without help, in several runs one after the other, and reached chapter 1. The right person was reached in all of the last 14 tries. Only two different people in one room were tested. |
 | Read the quest log, search chests and bodies | Works, but tried on only a few |
 | Save before danger, load after a death, go back to where the story went on | Built, first tries |
-| Walk in the dark | Built. In one run of 40 decisions at night the hero stayed on the shore. Before, he ran into the sea. |
+| Walk in the dark, and stay out of the water | In progress. In the last run at night he was in the water once, at the start, and came out. In the run before, he swam for minutes. |
 | Play smoothly | In progress. In a run of 60 decisions, one took 25 seconds on average and 16 in the median, with the walk and the conversation. |
 | Fights, stairs, long ways | Planned |
 

@@ -1473,7 +1473,7 @@ STATEMENT: >>>
 Small and large building blocks shall stand side by side, for example 'draw a weapon', 'fight this animal', 'go to this person' and 'go to this town'. A large one shall report on its way, end when something important happens, and say why. The model shall see for each what it does, how well it has worked until now and how long it takes.
 <<<
 RATIONALE: >>>
-Partly built: blocks of different sizes work side by side, and skills made of blocks show how often they worked. Blocks themselves have no such record, and there is no block for a long way.
+Partly built: blocks of different sizes work side by side, and skills made of blocks show how often they worked. Blocks themselves have no such record, and there is no block for a journey to a known place. In Archolos the hero can follow a way with one decision, with quick looks in between, until something new comes into view or the way ends.
 <<<
 VERIFICATION: >>>
 In Archolos: reach a place that is out of sight with one decision. The way ends early when an animal appears.
@@ -1481,6 +1481,25 @@ In Archolos: reach a place that is out of sight with one decision. The way ends 
 RELATIONS:
 - TYPE: Parent
   VALUE: N-27
+- TYPE: Parent
+  VALUE: N-10
+
+[REQUIREMENT]
+UID: R-BODY-10
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: R3
+TITLE: The program saves the game
+STATEMENT: >>>
+The program shall save the game by itself: after something new in the story, and at the latest after six decisions. It shall not save in a conversation, under water, with little health, or while the human plays. The mind shall not have to think about it.
+<<<
+RATIONALE: >>>
+When the mind had the command, it used 9 of 40 decisions for saving, and thought for about ten seconds each time.
+<<<
+VERIFICATION: >>>
+Automated test of when it saves. Manual check in Archolos.
+<<<
+RELATIONS:
 - TYPE: Parent
   VALUE: N-10
 

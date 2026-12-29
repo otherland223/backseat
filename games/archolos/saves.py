@@ -1,4 +1,4 @@
-# Requirements: R-MIND-8, R-BODY-4
+# Requirements: R-MIND-8, R-BODY-10
 """Copies of the quick save, because the game has only one."""
 import pathlib
 import shutil
@@ -15,6 +15,24 @@ def keep_old_save(most=5):
         shutil.copytree(SAVES / "quicksave", old / time.strftime("%Y%m%d-%H%M%S"), dirs_exist_ok=True)
         for f in sorted(old.iterdir())[:-most]:
             shutil.rmtree(f)
+
+
+class AutoSave:
+    """Saves the game without asking the mind, which would save all the time: after something new, and every few decisions."""
+    EVERY = 6
+
+    def __init__(self, progress, save, is_safe):
+        self.progress, self.save, self.is_safe = progress, save, is_safe
+        self.last, self.waited = progress.last, 0
+
+    def after_decision(self) -> bool:
+        self.waited += 1
+        new = self.progress.last != self.last
+        if not (new or self.waited >= self.EVERY) or not self.is_safe():
+            return False
+        self.last, self.waited = self.progress.last, 0
+        self.save()
+        return True
 
 
 class GoodSave:

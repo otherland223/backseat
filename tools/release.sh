@@ -21,7 +21,9 @@ if git grep --cached -nIiE "$all" | sed -E 's#(github\.com|github/v/release)/[a-
 if { echo "$1"; git diff --cached --name-only; git log --format=%B%an%ae%cn%ce -p origin/main..HEAD 2>/dev/null; } | sed -E 's#(github\.com|github/v/release)/[a-z0-9]+/backseat##g; s#https://[a-z0-9]+\.github\.io/backseat/##g; s#[0-9]+\+[a-z0-9]+@users\.noreply\.github\.com##g' | grep -niE "$all"; then echo "PRIVATE WORDS in the text, a file name or a commit that was not sent yet"; exit 1; fi
 pages=$(mktemp -d); trap 'rm -rf "$pages"' EXIT
 docs/requirements/render.sh "$pages" > "$pages.log" 2>&1 & building=$!      # GitHub builds them too, and a mistake would stop the release
-tests/check.sh; uv run -q pytest -q
+uv run -q pytest -q & testing=$!      # at the same time, all three must pass
+tests/check.sh
+wait $testing
 wait $building || { cat "$pages.log"; rm -f "$pages.log"; echo "the requirements pages cannot be built"; exit 1; }
 rm -f "$pages.log"
 git add -A; git diff --cached --quiet || git commit -qm "$1"

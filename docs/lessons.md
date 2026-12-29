@@ -29,6 +29,8 @@ change that they need (note, skill, setting, code).
 - After a restart the player did not know the story any more, because each run began with an empty diary.
 - A loot window with one table instead of two was not noticed. Its title, the name of a dead animal, was taken for a living one for 17 decisions.
 - Glints on the water were taken for things to pick up, and following them led the hero out to the open sea.
+- "The hero stayed on the shore" was published after reading only the diary. The pictures of the same run show him swimming. The diary knows what the AI noticed, not what happened.
+- Asked for ways, the AI pointed at the ground in front of the feet of the hero. He was there after one step, and then thought for ten seconds about the next one.
 - "It is cheap and can be undone" is a good reason for one step and a bad one for forty. Nobody counted the steps, so the hero stayed in the open sea.
 - He was in the sea because of a mistake in the walking, and not because of a decision. The way is measured by watching the floor. In the dark there was nothing to watch, and the program took this for "all is well, go on". The gold was one step away.
 - After saving, the AI read "after a death the game goes on from here" and believed that the hero had just died.
