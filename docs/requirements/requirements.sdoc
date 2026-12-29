@@ -288,6 +288,14 @@ The system evolves itself and learns the things that a developer finds by hand n
 <<<
 SOURCE: The PI, 2026-12-29
 
+[NEED]
+UID: N-25
+TITLE: A lab with an article
+STATEMENT: >>>
+The project shall be a lab for experiments. The first article shall show how well different kinds of memory work with different models. Later experiments can exchange how the current situation is described, for example with a trained encoder or a JEPA model.
+<<<
+SOURCE: The PI, 2026-12-29
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -1957,6 +1965,44 @@ RELATIONS:
   VALUE: N-21
 - TYPE: Parent
   VALUE: N-15
+
+[REQUIREMENT]
+UID: R-STUDY-7
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R5
+TITLE: Memories with different models
+STATEMENT: >>>
+The study shall combine each memory with at least three models, and report for each pair how many questions about the story are answered right, the cost and the time, with the variation between repeated runs. Two arms shall show the limits: no memory at all, without the last events and goals, and the whole diary.
+<<<
+RATIONALE: >>>
+A strong model can perhaps make up for a weak memory, or the other way round. The questions come from mistakes that really happened, for example: what is the name of the hero, and who asked to fetch whom?
+<<<
+VERIFICATION: >>>
+The questions and right answers are fixed before the first run. The table can be made again from the stored answers.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-25
+
+[REQUIREMENT]
+UID: R-STUDY-8
+STATUS: Draft
+PRIORITY: Could
+RELEASE: R5
+TITLE: Exchange the encoder of the situation
+STATEMENT: >>>
+The study shall be able to exchange how the current situation is encoded, with the same mind and memory: a description by a language model, a general picture encoder, or a small model that was trained on recordings, such as a JEPA.
+<<<
+RATIONALE: >>>
+Such a model gives numbers and no words. It can help to notice "I was here before", "this is me" or "nothing changes any more", and to find similar moments in the memory. It does not replace the description that the mind reads.
+<<<
+VERIFICATION: >>>
+The same recorded pictures for each encoder: is it the same place, and did the action change something? Compared with a simple comparison of pictures.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-25
 
 [[/SECTION]]
 

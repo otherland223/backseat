@@ -13,7 +13,7 @@ It has two purposes. One is joy: a story game that you can follow and steer with
 <img src="docs/img/archolos.webp" width="900" alt="At the left a scene in the hold of a ship in Archolos, with a choice of two answers. At the right the thoughts of the AI: it walked to Ezekiel to ask him what he knows, and asks first why he is sailing to Archolos.">
 </p>
 
-<sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected. The rights to the picture of the game stay with its makers, and the MIT licence does not cover it.</sub>
+<sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected.</sub>
 
 It is early: it is slow, it cannot fight, and it has played only the beginning of one real game.
 
