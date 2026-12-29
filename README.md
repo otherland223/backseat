@@ -23,8 +23,6 @@ This is an early version. It is slow, cannot fight, and has played only the begi
 - Another game, model or memory can be added as a small Python class. The [guide](docs/extend.md) has an example for each.
 - One page shows the game together with the thoughts, decisions and memory of the AI, and the cost of the run.
 
-The **[hall of fame](docs/hall-of-fame.md)** collects its funniest mistakes. In one of them, the AI reads the name of its own hero on the screen, takes him for somebody else, and turns around to look for him.
-
 [Try it](#try-it) · [The idea](#the-idea) · [State](#state) · [How it works](#how-it-works) · [Change a part](#change-a-part) · [The study](#the-study) · [Limits](#limits)
 
 ## Try it
@@ -59,7 +57,7 @@ Do not hurt any animal. Talk to the farmer and then tell me what you think of hi
 
 ## The idea
 
-Some games tell a great story and take a hundred hours. Not everybody has the time, or wants to fight every wolf. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother".
+Some story games take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother".
 
 In Backseat the playthrough is live. It runs beside other work, and typing a sentence is enough to change what happens next.
 
@@ -67,7 +65,7 @@ In Backseat the playthrough is live. It runs beside other work, and typing a sen
 <img src="docs/img/slider.svg" width="900" alt="One scale from a long arm that only does what you say to an AI that plays by itself. The four steps on the right are built in the core, the two on the left are planned.">
 </p>
 
-Long games are hard on an AI's memory, which makes them useful for research. In the first chapter of Archolos, about 100 decisions after a request, the AI had mixed up who should be fetched and who had asked. See [The study](#the-study).
+Long games are hard on an AI's memory, which makes them useful for research. One case from Archolos: a man named Jorn asked the AI to fetch an old man. About 100 decisions later, it was looking for Jorn. See [The study](#the-study).
 
 ## One system, many games
 
@@ -126,7 +124,7 @@ What is built, and which test shows it, is in [this table](docs/requirements/TES
 </p>
 
 1. **Seeing.** For Archolos, fast code finds the text boxes and the health bar, and Claude says who and what is in view.
-2. **Filtering spoilers.** Each fact is marked when a player could know it. Facts without this mark are not passed on, so a forgotten mark does not become a spoiler.
+2. **Filtering spoilers.** Each fact is marked when a player could know it. Facts without this mark are not passed on.
 3. **Deciding.** The language model gets the situation, the last events and what the memory brought back. It answers with one command, such as "talk to the woman in green", and a reason.
 4. **Asking you, or not.** Your setting is compared with the kind of decision. The model names the kind, so it can be wrong about it. For answers in a dialogue there is a minimum that the model cannot lower.
 5. **Acting.** "Talk to her" is a building block. It calculates the way from the picture, turns, walks, checks that the game has selected the right person, and corrects itself. The model never presses a key.
@@ -161,7 +159,7 @@ None of this has been measured yet, and the number of runs for each comparison i
 
 Each run already records its version, its settings and whether a human helped. A check refuses a run with help or with an unknown start. The program that compares runs does not exist yet.
 
-Until the meta layer exists, people and Claude Code find the mistakes by watching. [This list](docs/lessons.md) collects them. Later the list will be used as a test, to see if the meta layer finds the same mistakes in the old recordings.
+Until the meta layer exists, people and Claude Code find the mistakes by watching. [This list](docs/lessons.md) collects them, and the [hall of fame](docs/hall-of-fame.md) tells the strangest ones. Later the list will be used as a test, to see if the meta layer finds the same mistakes in the old recordings.
 
 ## Limits
 
