@@ -2,7 +2,11 @@
 
 **An AI plays a story game, and you sit in the back seat. Watch it like a film, give directions when you want, or make a decision yourself. What the AI thinks stays hidden until you open it.**
 
-Built for people who want to enjoy a long story game without playing it themselves, and for research on agents: which kind of memory helps over many hours, how an agent learns from its own play, and what happens when it may change its own skills and code. Watching and steering already work in a small way. The experiments have not started.
+**The problem:** a great story game can take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother". In Backseat the playthrough is live. It runs beside other work, and typing a sentence is enough to change what happens next.
+
+**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game.
+
+Backseat is also built for research on agents: which kind of memory helps over many hours, how an agent learns from its own play, and what happens when it may change its own skills and code. These experiments have not started.
 
 [![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/otherland223/backseat)](../../releases)
@@ -18,8 +22,6 @@ Built for people who want to enjoy a long story game without playing it themselv
 <sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected. Here the thoughts are open. Without them, the page shows only the game.</sub>
 
 </div>
-
-This is an early version. It is slow, cannot fight, and has played only the beginning of one real game.
 
 - It sees only the picture of the screen and uses keyboard and mouse, so the game needs no plugin.
 - You choose how much you decide, from "ask me about nearly everything" to "I lean back".
@@ -65,9 +67,7 @@ Do not hurt any animal. Talk to the farmer and then tell me what you think of hi
 
 ## The idea
 
-Some story games take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother".
-
-In Backseat the playthrough is live. It runs beside other work, and typing a sentence is enough to change what happens next.
+How much the AI decides alone is a setting. At one end it only does what you say, at the other end it plays by itself.
 
 <p align="center">
 <img src="docs/img/slider.svg" width="900" alt="One scale from a long arm that only does what you say to an AI that plays by itself. The four steps on the right are built in the core, the two on the left are planned.">
@@ -121,7 +121,7 @@ The core works and has tests. Archolos is the only real game that is connected s
 | See, walk, reach people, hold conversations | Works in the prologue on a ship. Claude played it to its end without help, in several runs one after the other, and reached chapter 1. The right person was reached in all of the last 14 tries. Only two different people in one room were tested. |
 | Read the quest log, search chests and bodies | Works, but tried on only a few |
 | Save before danger, load after a death | Built, first tries |
-| Play smoothly | In progress. One decision takes about 19 seconds, with the walk and the conversation. |
+| Play smoothly | In progress. In a run of 60 decisions, one took 25 seconds on average and 16 in the median, with the walk and the conversation. |
 | Fights, stairs, long ways | Planned |
 
 What is built, and which test shows it, is in [this table](docs/requirements/TESTS.md). A program writes this table, and the tests fail when it is out of date.
@@ -173,7 +173,7 @@ Until the meta layer exists, people and Claude Code find the mistakes by watchin
 ## Limits
 
 - It is not ready for an evening of fun yet. The hero often stands still while the model looks and thinks.
-- Only the prologue of one game was played, on Linux, at 1280 x 720.
+- Only the prologue and the start of chapter 1 of one game were played, on Linux, at 1280 x 720.
 - It calculates distances for a flat floor. Stairs and hills will be wrong.
 - It cannot fight in a real game. In its first night in a forest, an animal killed the hero.
 - After a direction from you, it needs some seconds before it acts on it.
@@ -205,6 +205,6 @@ Each test names the requirement that it checks. The check fails when a requireme
 
 ## How it was made
 
-The PI has the vision, decides, and watches the play. AI agents (Claude Code) wrote the code, the requirements and this page.
+AI agents (Claude Code) wrote the code, the requirements and this page. The vision, the decisions and the judgement of how it plays come from a human.
 
 Licence: [MIT](LICENSE). The games belong to their makers. This repository shows one scene of Archolos, on two pictures of the page, which the licence does not cover. It has no other pictures, sounds or files from the games, and the project has no connection to them.
