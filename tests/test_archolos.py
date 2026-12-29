@@ -45,6 +45,8 @@ def test_an_open_chest_is_seen_and_its_things_are_counted():  # R-SEE-3
     f[185:230, 130:150] = 200                            # and something in the second line
     f[115:160, 200:225] = 58                             # a dark bag, hard to see
     assert window(f) == 3 and in_world(f)
+    f[103:523, 885:1260] = 90                            # the own things are not always open beside it
+    assert window(f) == 3
 
 
 def test_the_quest_log_shows_which_part_is_open_and_its_entries():  # R-MIND-6

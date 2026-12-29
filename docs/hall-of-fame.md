@@ -57,3 +57,17 @@ That does not work either. So he gives up on people:
 An animal kills the hero in a dark forest. The AI takes the silence for a conversation and waits politely for the other one to finish. For 17 minutes.
 
 **What was missing:** a look at the empty health bar. Now he notices, and loads the last save.
+
+## 5. Afraid of dinner
+
+*Archolos, 29 December 2026, decisions 65 to 81*
+
+The hero has opened the pockets of a dead animal, a young scavenger, and forgets to close the window. Its title is "Young scavenger", and it goes wherever he goes. So he sees the animal everywhere:
+
+> A young scavenger stands three steps away, and I can't fight yet. My last save was a while ago, so I'll save again before I move near it.
+
+His last save was one decision ago. In 17 decisions he saves the game six times, and he runs from the animal while its meat is in front of his nose:
+
+> The inventory is open with only raw scavenger meat, and the scavenger is somewhere near in the dark.
+
+**What was missing:** the program knew this window only with his own bag open beside it. Now it knows both, and he can close it.

@@ -100,12 +100,12 @@ def has_choices(f) -> bool:
 
 def window(f) -> int | None:
     """How many things lie in the open window of a chest or a body. None when there is no such window."""
-    g = f[250:510].astype(int).mean(2).mean(0)             # two tables, each with light lines every 70 pixels
-    for left in (35, 895):
-        lines = [g[x - 2:x + 3].max() for x in range(left, left + 351, 70)]
-        cells = [g[x - 22:x - 14].mean() for x in range(left + 35, left + 351, 70)]
-        if np.mean(lines) - np.mean(cells) < 12:
-            return None
+    # A table with light lines every 70 pixels. The own things at the right are not always open.
+    g = f[250:510].astype(int).mean(2)
+    lines = [g[:, x - 2:x + 3].max(1) for x in range(35, 386, 70)]
+    cells = [g[:, x - 22:x - 14].mean(1) for x in range(70, 386, 70)]
+    if np.mean(lines) - np.mean(cells) < 12 or min(np.median(x) for x in lines) - np.median(cells) < 12:
+        return None
     cells = [f[y + 12:y + 58, x + 12:x + 58].astype(int).mean(2) for y in range(103, 520, 70) for x in range(35, 380, 70)]
     return sum(float(c.std()) > 5 for c in cells)           # measured: empty 3.0, the darkest thing 7.9
 

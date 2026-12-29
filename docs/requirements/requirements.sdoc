@@ -403,7 +403,7 @@ STATEMENT: >>>
 The text boxes of a game shall be read by a small trained model on the computer of the player, in less than 0.2 seconds. When it is not sure of a line, or is not installed, the language model shall read the box.
 <<<
 RATIONALE: >>>
-Claude needs about 4 seconds for a box. Measured on 2026-12-29 with 39 different pictures of choices from Archolos: 0.02 seconds for each, and all 83 lines right when compared with the pictures. The rules for where a box is belong to the game, the reader does not.
+Claude needs 2 to 4 seconds for a box, in six tries. Measured on 2026-12-29 with 39 different pictures of choices from Archolos: 0.02 to 0.03 seconds for each, and all 83 lines right when compared with the pictures. The rules for where a box is belong to the game, the reader does not.
 <<<
 VERIFICATION: >>>
 Automated test with drawn text and with noise. Comparison with recorded boxes of the game.
@@ -729,7 +729,7 @@ STATEMENT: >>>
 When the game offers a choice and the settings say that the human is asked, the decision point shall open at once. What the AI would do shall be added when it has finished thinking. An answer of the human shall count at once, without waiting for the AI.
 <<<
 RATIONALE: >>>
-Before, the human waited for the reading and for the thinking, together about 8 seconds, and looked at a choice that the game had shown long ago.
+Before, the human waited for the reading and for the thinking, together about 6 to 8 seconds, and looked at a choice that the game had shown long ago.
 <<<
 VERIFICATION: >>>
 Automated test: an answer before and after the AI is ready, 'decide yourself', the end of the time, and an error of the AI.

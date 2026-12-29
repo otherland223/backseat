@@ -184,7 +184,7 @@ The aim is to replace one part at a time, keep everything else the same, and mea
 | Model that decides | Claude, or a few fixed rules | Several Claude models, models of other companies, local models |
 | Eyes | Claude describes the picture | Picture encoders, for example to notice "this place was seen before" |
 | World model | Nothing, and no place to plug it in yet | A trained model, such as a JEPA, that predicts what an action will change |
-| Reading text | A small trained model reads the text boxes in 0.02 seconds. Before, Claude needed about 4. | The same for menus, maps and signs |
+| Reading text | A small trained model reads a text box in about 0.03 seconds. Claude needs 2 to 4. | The same for menus, maps and signs |
 | Skills | Written building blocks, such as "go to this person" | Trained models for walking or fighting, and blocks of different sizes, from "draw a weapon" to "go to the next town" |
 
 The benchmarks will be fixed tasks from the same save games, and fixed questions about the same recorded story. Each result will come with its cost, its time and the spread between equal runs, and other people will be able to test their own part in the same way. One part of the benchmarks will use the test village, so that nobody needs a commercial game for it.

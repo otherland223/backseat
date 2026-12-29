@@ -1,5 +1,10 @@
 # Changes
 
+## 0.6.1, 29 December 2026
+
+- In Archolos, an open window with the things of a dead animal or person is noticed when the own things are not open beside it. Before, the hero walked around with it for 17 decisions.
+- Correction for 0.6.0: Claude needed 2 to 4 seconds to read a text box, not about 4, and the small model needs about 0.03 seconds.
+
 ## 0.6.0, 29 December 2026
 
 - A choice in a conversation is shown at once, while the AI still thinks. What it would do is added when it is ready. You can answer before that.
