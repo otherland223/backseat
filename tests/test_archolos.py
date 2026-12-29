@@ -22,17 +22,17 @@ def picture(full=None):
 
 
 @pytest.mark.parametrize("full", [1, 0.5, 0.04])
-def test_the_health_is_read_from_the_bar(full):  # R-SEE-4
+def test_the_health_is_read_from_the_bar(full):  # R-SEE-3
     assert health(picture(full)) == pytest.approx(full, abs=0.03) and in_world(picture(full)) and not dead(picture(full))
 
 
-def test_an_empty_bar_is_death_and_no_bar_is_a_conversation():  # R-SEE-4
+def test_an_empty_bar_is_death_and_no_bar_is_a_conversation():  # R-SEE-3
     assert dead(picture(0)) and not in_world(picture(0))
     assert health(picture()) is None and not dead(picture()) and not in_world(picture())
 
 
 @pytest.mark.parametrize("left", [1, 0.4, 0])
-def test_under_water_there_is_a_second_bar_with_the_air(left):  # R-SEE-4
+def test_under_water_there_is_a_second_bar_with_the_air(left):  # R-SEE-3
     f = picture(1)
     assert air(f) is None
     f[690:711, 556:728] = (75, 85, 90)
@@ -41,13 +41,13 @@ def test_under_water_there_is_a_second_bar_with_the_air(left):  # R-SEE-4
     assert air(f) == pytest.approx(left, abs=0.03) and in_world(f)
 
 
-def test_death_under_water_is_seen_although_blue_shines_through():  # R-SEE-4
+def test_death_under_water_is_seen_although_blue_shines_through():  # R-SEE-3
     f = picture(0)
     f[693:708, 60:75] = (60, 45, 20)
     assert dead(f)
 
 
-def test_an_open_chest_is_seen_and_its_things_are_counted():  # R-SEE-4
+def test_an_open_chest_is_seen_and_its_things_are_counted():  # R-SEE-3
     f = picture(1)
     assert window(f) is None
     for left in (35, 895):
