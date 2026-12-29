@@ -97,6 +97,7 @@ form input { flex: 1; min-width: 0; font: inherit; color: inherit; background: v
 <footer id="steer" hidden>
   <form id="say"><input id="say-text" maxlength="1000" autocomplete="off" placeholder="Tell it something, for example: go to the cave" aria-label="Tell the player something"><button>Send</button></form>
   <button id="stop">Stop</button>
+  <button id="control" title="Then play in the window of the game. A key press there does the same.">Take control</button>
   <label>Ask me <select id="preset">
     <option value="watch">never</option>
     <option value="highlights">in story and moral decisions</option>
@@ -242,6 +243,8 @@ function drawPlayer(p, now) {
   }
   if (q) $("time").textContent = q.until === null ? "It waits until you answer." : `Without an answer it decides in ${span(Math.max(0, q.until - now))}.`;
   if (!p) return;
+  $("stop").hidden = p.owner === "human";
+  $("control").textContent = p.owner === "human" ? "Give control back" : "Take control";
   $("stop").textContent = p.paused ? "Go on" : "Stop";
   for (const id of ["preset", "wait", "wait_big"]) {
     if (document.activeElement === $(id)) continue;             // not while somebody chooses
@@ -260,6 +263,8 @@ $("say").onsubmit = async e => {
   const t = $("say-text").value.trim();
   if (t && await tell({ text: t }, "Sent")) $("say-text").value = "";
 };
+$("control").onclick = () => tell({ text: player?.owner === "human" ? "your turn" : "my turn" },
+  player?.owner === "human" ? "The AI plays again" : "The AI has let go. Play in the window of the game");
 $("stop").onclick = () => tell({ text: player?.paused ? "go on" : "stop" }, "Sent");
 
 // Two soft tones. The browser allows them only after the first click or key on the page.
@@ -320,7 +325,7 @@ async function look() {
       await loadMind();
     }
     $("state").className = running ? "on" : "";
-    $("state").textContent = running ? player?.question ? "The AI waits for your decision" : player?.paused ? "The AI stopped and waits for you" : (doing ? `The AI ${doing}` : "The game is running, but nobody is playing") : newest ? `Nothing is running. Last trial: ${day(newest.to)}` : "No trials yet";
+    $("state").textContent = running ? player?.owner === "human" ? "You play, the AI watches" : player?.question ? "The AI waits for your decision" : player?.paused ? "The AI stopped and waits for you" : (doing ? `The AI ${doing}` : "The game is running, but nobody is playing") : newest ? `Nothing is running. Last trial: ${day(newest.to)}` : "No trials yet";
     if (!chosen) caption();
   } catch { broken = true; round = 0; $("state").className = ""; $("state").textContent = "No connection. Trying again"; }
   soon(look);

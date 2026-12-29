@@ -1,5 +1,13 @@
 # Changes
 
+## 0.7.0, 29 December 2026
+
+- Take control: press any key in the window of the game, and the AI lets go at once and watches. F10, "your turn" or the page gives the controls back.
+- In a conversation you can choose the line in the game itself. This only answers, and the AI plays on afterwards.
+- Archolos starts in a window now. `start.sh --hidden` uses the invisible screen as before.
+- The hero sees how much air he has under water and can swim up. His death under water is noticed.
+- The old quick save is copied before a run replaces it, to `runs/saves`.
+
 ## 0.6.1, 29 December 2026
 
 - In Archolos, an open window with the things of a dead animal or person is noticed when the own things are not open beside it. Before, the hero walked around with it for 17 decisions.

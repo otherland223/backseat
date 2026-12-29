@@ -4,7 +4,7 @@
 
 **The problem:** a great story game can take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother". Backseat lies between playing and watching. The AI does the walking, the searching and the talking, so nobody has to stay at the keyboard. When a key moment comes, you type a sentence or choose the answer, and otherwise the AI decides.
 
-**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game. It calls you with a sound when it wants a decision from you. Steering by voice and playing yourself in a real game are planned, and not built yet.
+**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game. It calls you with a sound when it wants a decision from you. Taking control works in first tests, steering by voice is planned.
 
 **The aim behind it:** a lab for agents that works like a mosaic. Memory, model, eyes and skills are separate parts, and scripts, trained models and later world models can be plugged in for single tasks. A language model knows which skills it has, such as "go there", "talk to him" or "draw a weapon", and decides which one to use. So different parts can be compared in the same long game. The first parts can be exchanged today. The experiments have not started.
 
@@ -105,13 +105,13 @@ When the AI wants a decision from you, it opens a **decision point**: what is to
 |---|---|---|
 | answer | Click on the page, or type your own words | Built |
 | | Say it | Planned |
-| | Pick the line in the game with your own keyboard | Planned |
+| | Pick the line in the game with your own keyboard | Built, tried in one conversation |
 | give a direction | Type it, on the page or in the terminal | Built |
 | | Say it | Planned |
-| play yourself | Take keyboard and mouse at any time. The AI lets go and watches until you give them back. | Works in the core with the test game, not in Archolos yet |
+| play yourself | Press any key in the game. The AI lets go at once, and watches until you press F10 or give control back on the page. | Built. In Archolos it was tested with keys from a second program, not by a person yet. |
 | do nothing | The AI goes on, or waits for you. That is a setting. | Built |
 
-There are two places to sit. At the **computer of the game**, you can use the game itself, with your own keyboard and mouse. At **another computer**, the page brings you picture, sound and questions, and later your voice and your keys to the game.
+There are two places to sit. At the **computer of the game**, you can use the game itself, with your own keyboard and mouse. At **another computer**, the page brings you picture, sound and questions. To play from there, a program for game streaming such as [Sunshine](https://github.com/LizardByte/Sunshine) is the plan, because it is made for this. That was not tried yet.
 
 ## State
 
@@ -124,7 +124,7 @@ The core works and has tests. Archolos is the only real game that is connected s
 | decide, ask, act, diary, exchangeable memory, character, skills | Built, with tests in a small test game |
 | Steer by typing: directions, answers, stop | Built. First tries with Claude in the test village and in Archolos. |
 | Page to watch, with sound. Thoughts and memory can be opened | Built. `--silent` keeps the thoughts out of the terminal too. |
-| Take over and play yourself, at the computer of the game or from another one | Built in the core, not connected in Archolos yet |
+| Take over and play yourself, at the computer of the game or from another one | Built, with first tests in Archolos. Not tried by a person or through game streaming yet |
 | Goals that last for hours and restarts | Built, first tries |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
 | Questions on the page, with a sound, answers and directions | Built. You set how often it asks, and how long it waits: until you answer, or for example one minute. |
@@ -213,7 +213,7 @@ Until the meta layer exists, people and Claude Code find the mistakes by watchin
 
 ## Play Archolos with it
 
-You need Linux, the free game "The Chronicles Of Myrtana: Archolos" from Steam, the game Gothic II that it is built on, [gamescope](https://github.com/ValveSoftware/gamescope) and Claude Code. The game runs on an invisible screen, so you can use your computer meanwhile. The start scripts are written for one computer and may need changes on yours.
+You need Linux, the free game "The Chronicles Of Myrtana: Archolos" from Steam, the game Gothic II that it is built on, [gamescope](https://github.com/ValveSoftware/gamescope) and Claude Code. The game runs in a window. With `--hidden` it runs on an invisible screen, and you watch on the page. The start scripts are written for one computer and may need changes on yours.
 
 ```sh
 games/archolos/start.sh                                         # Steam has to run

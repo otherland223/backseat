@@ -71,10 +71,23 @@ def brighter(f):
     return cv2.LUT(f, (255 * (np.arange(256) / 255) ** power).astype(np.uint8))
 
 
+def has_bar(f, left: int) -> bool:
+    """Is there a bar at the bottom? It has a light frame, above and below."""
+    line = f[[691, 709], left + 14:left + 154].reshape(-1, 3).astype(int)
+    return bool(np.median(line.min(1)) >= 45 and np.abs(line.max(1) - line.min(1)).mean() <= 40)
+
+
+def air(f) -> float | None:
+    """How much air is left, from 0 to 1. None when the hero is not under water."""
+    if not (has_bar(f, 556) and has_bar(f, 16)) or has_choices(f) or window(f) is not None:
+        return None
+    inside = f[695:705, 560:724].astype(int).mean(0)
+    return round(float(((inside[:, 2] > 60) & (inside[:, 2] > 2 * inside[:, 0])).mean()), 2)
+
+
 def health(f) -> float | None:
     """How full the bar at the bottom left is, from 0 to 1. None when the game does not show it."""
-    line = f[[691, 709], 30:170].reshape(-1, 3).astype(int)            # its light frame, above and below
-    if np.median(line.min(1)) < 45 or np.abs(line.max(1) - line.min(1)).mean() > 40:
+    if not has_bar(f, 16):
         return None
     inside = f[695:705, 20:184].astype(int).mean(0)
     red = (inside[:, 2] > 60) & (inside[:, 2] > 2.5 * inside[:, 1])
@@ -87,7 +100,8 @@ def in_world(f) -> bool:
 
 
 def dead(f) -> bool:
-    return health(f) == 0 and f[695:705, 20:184].max() < 40 and not has_choices(f)
+    # On average, because under water some blue shines through the empty bar.
+    return health(f) == 0 and bool(f[695:705, 20:184].mean() < 25) and not has_choices(f)
 
 
 def has_choices(f) -> bool:
@@ -189,6 +203,8 @@ class Watcher:
         self.trace: list | None = None
         self.folder: pathlib.Path | None = None      # where to keep what was seen
         self.looks = 0
+        self.player, self.line, self._closed, self._calm = "ai", "", False, None    # who has the controls
+        self.answered = lambda line: None     # called when the human has chosen a line in the game
 
     def doing(self, what: str) -> None:
         """For the page: so that standing still does not look like being stuck."""
@@ -245,20 +261,59 @@ class Watcher:
         # The memory must not look complete when it is not.
         return {"lines": [{"speaker": "Somebody", "text": "... (not understood)"}]}
 
+    def controls(self, who: str) -> None:
+        """`who`: "ai", "human", or "answer" when the human only chooses a line in a conversation."""
+        self.player, self.line, self._closed, self._calm = who, "", False, None
+        self.stale, self.looking = True, None
+        self.doing("watches how you play" if who != "ai" else "looks around")
+
+    def _watch(self) -> None:
+        """The human plays: hear what is said, and see how the hero is. Nothing of this asks Claude, if the quick reader is there."""
+        f = self.screen.frame()
+        self.listen(f)
+        if (h := health(f)) is not None:
+            self.facts = [Fact("hero.health_percent", round(h * 10) * 10, self.name, P, 0.8)]      # not each single point
+        if has_choices(f):
+            bright, places = rows(f), choice_lines(f)
+            line = self.reader and self.reader.lines(f[CHOICE_BOX], [places[int(np.argmax(bright))]]) if bright else None
+            if self._closed:                          # the next choice of the same conversation
+                self._done()
+            elif line:
+                self.line = line[0]
+            return
+        self._closed = True
+        self._calm = (self._calm or time.monotonic()) if in_world(f) else None
+        if self._calm and time.monotonic() - self._calm > 1.2:
+            self._done()
+
+    def _done(self) -> None:
+        if self.player == "answer":
+            self.answered(self.line or "a line")
+
     def events(self):
+        if self.player != "ai":
+            self._watch()
         self.read_boxes()
+        if self.player != "ai":
+            while self.reading and self.reading[0].done():
+                self._heard(self.reading.pop(0).result())
+            new, self.new = self.new, []
+            return new
         if self.stale and self.looking is None:
             self.looking = self._look()       # at the same time as the reading
             self.read_boxes()                 # what was said while waiting for a calm picture
         while self.reading:
-            for x in self.reading.pop(0).result()["lines"]:
-                if x["text"].strip() and not x["text"].startswith("("):
-                    self.new.append(Event("dialogue", f"{x['speaker']}: {x['text']}", self.name, access=P))
+            self._heard(self.reading.pop(0).result())
         new, self.new = self.new, []
         return new
 
+    def _heard(self, answer: dict) -> None:
+        for x in answer["lines"]:
+            if x["text"].strip() and not x["text"].startswith("("):
+                self.new.append(Event("dialogue", f"{x['speaker']}: {x['text']}", self.name, access=P))
+
     def read(self):
-        if self.stale:
+        if self.stale and self.player == "ai":
             finish, self.looking = self.looking or self._look(), None
             finish()
             self.stale = False
@@ -292,6 +347,8 @@ class Watcher:
         if in_world(f):
             h, w = f.shape[:2]
             hp = [("hero.health_percent", round(100 * health(f)))]
+            if (left := air(f)) is not None:
+                hp.append(("hero.air_percent", round(100 * left)))
             job = self.pool.submit(
                 self.eyes.ask, brighter(f), LOOK.format(w=w, h=h) + " When the game shows a name above somebody, begin "
                 "`name` with this name. scene: one or two sentences, also with any message or name on the screen.", THINGS)
@@ -682,6 +739,16 @@ def adapter(model="claude-haiku-5-5"):
         yield from pause(2.5)
         return Result(Status.DONE, "after a death the game goes on from here")
 
+    def swim_up():
+        end = time.monotonic() + 12
+        keys.set("Alt_L", True)
+        while air(screen.frame()) is not None:
+            if time.monotonic() > end:
+                return Result(Status.FAILED, "still under water, something is above the hero")
+            yield
+        yield from pause(0.5)
+        return Result(Status.DONE, "the hero is at the surface and can breathe")
+
     def load_game():
         keys.press("F9")
         yield from pause(3)
@@ -712,16 +779,20 @@ def adapter(model="claude-haiku-5-5"):
         return [] if world.get("dialogue.choices") or world.get("hero.dead") or opened(world) else [{"direction": d} for d in ("left", "right", "around")]
 
     def can_save(world):
-        return [{}] if (world.get("hero.health_percent") or 0) > 25 and not world.get("dialogue.choices") else []
+        return [{}] if (world.get("hero.health_percent") or 0) > 25 and world.get("hero.air_percent") is None and not world.get("dialogue.choices") else []
 
     def can_read(world):
         return [{}] if world.get("hero.health_percent") and not world.get("dialogue.choices") else []
 
     def can_load(world):
         return [{}] if world.get("hero.dead") else []
+
+    def under_water(world):
+        return [{}] if world.get("hero.air_percent") is not None and not world.get("hero.dead") else []
     make = lambda *a, **k: Block(*a, eye, keys, **k)
     return [eye], keys, [make("go_to", go_to, things), make("interact", interact, living),
                          make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
                          make("save_game", save_game, can_save), make("load_game", load_game, can_load),
+                         make("swim_up", swim_up, under_water),
                          make("read_quests", read_quests, can_read),
                          make("take_all", take_all, full), make("close_window", close_window, opened)]

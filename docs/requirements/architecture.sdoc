@@ -635,6 +635,22 @@ RELATIONS:
   VALUE: R-MIND-3
 
 [DECISION]
+UID: D-15
+STATUS: Decided
+TITLE: At the own computer first, and streaming by a program made for it
+STATEMENT: >>>
+The normal case is a visible game on the computer of the human. To play from another computer, a program for game streaming is used. The page stays for watching, questions, directions and later voice. An invisible screen stays possible for those who only watch.
+<<<
+RATIONALE: >>>
+Choice of the PI, 2026-12-29. Taking over then has to be built only once, because the keys of the human reach the window of the game in both cases. An own way to stream would be much work and worse: the page shows 12 pictures in a second. gamescope shows the keys of the AI and of the human as one keyboard, so the program compares each key with those that it has pressed itself.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-STEER-11
+- TYPE: Parent
+  VALUE: R-STEER-12
+
+[DECISION]
 UID: D-9
 STATUS: Open
 TITLE: Which model plays

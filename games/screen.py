@@ -13,6 +13,8 @@ import time
 from Xlib import X, XK, display
 from Xlib.ext import xtest
 
+from hands import Own
+
 
 def find_display() -> str:
     """The X display inside the gamescope that a start script began with BACKSEAT=1. Never the desktop, never another game."""
@@ -29,12 +31,14 @@ def find_display() -> str:
 
 class Screen:
     def __init__(self):
-        self.d = display.Display(find_display())
+        self.name = find_display()
+        self.d, self.own = display.Display(self.name), Own()
 
     def _key(self, name, down):
         code = self.d.keysym_to_keycode(XK.string_to_keysym(name))
         if not code:
             raise SystemExit(f"unknown key: {name}")
+        self.own.press(code, down)
         xtest.fake_input(self.d, X.KeyPress if down else X.KeyRelease, code)
         self.d.sync()
 
@@ -60,6 +64,7 @@ class Screen:
     def click(self, x, y, button=1):
         xtest.fake_input(self.d, X.MotionNotify, x=int(x), y=int(y))
         for kind in (X.ButtonPress, X.ButtonRelease):
+            self.own.press(("button", int(button)), kind == X.ButtonPress)
             xtest.fake_input(self.d, kind, int(button))
             self.d.sync()
             time.sleep(0.08)

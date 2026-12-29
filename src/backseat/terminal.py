@@ -21,6 +21,7 @@ def keyboard():
 
 
 HELP = """You can type at any time:  a direction in your own words, "stop", "go on",
+                          "my turn" to play yourself, "your turn" to give it back,
                           or "goal: ..." for something that it shall reach
 When it asks you:         the number of an answer, your own words, or only Enter to let it decide"""
 
@@ -58,8 +59,11 @@ class Terminal:
             self.session.stop()
             self.show('    It stopped. Say something, or "go on".')
             self._answers.put(None)
-        elif text.lower() in ("go on", "go"):
+        elif text.lower() in ("go on", "go", "your turn"):
             self.session.go_on()
+        elif text.lower() == "my turn":
+            self.session.take_over()
+            self.show('    You play now. It watches until you say "your turn".')
         elif text.lower().startswith("goal:"):
             self.show("    " + (self.session.set_goal(GoalChange(text=text[5:].strip(), source="human")) or "nothing changed"))
         elif self._asked:
@@ -72,6 +76,10 @@ class Terminal:
         q = self.question
         if q and q["number"] == number and self._asked:
             self._answers.put(text)
+
+    def wake(self) -> None:
+        """Closes an open question without an answer."""
+        self._answers.put(None)
 
     def hold(self, number: int) -> None:
         """The human is writing an answer, so the time does not run out."""

@@ -67,6 +67,7 @@ class Link:
         self._listen()
         now, left, q, g = time.time(), self.human.left(), self.human.question, self.session.gate
         new = {"preset": g.preset, "wait": g.wait, "wait_big": g.wait_big, "paused": self.session.paused,
+               "owner": self.session.body.owner,
                "question": q and {"number": q["number"], "why": q["why"], "options": q["options"], "replies": q["replies"],
                                   "own": q["own"], "until": None if left is None else round(now + left)}}
         if new != self._last or now - self._written > FRESH / 4:

@@ -1,8 +1,9 @@
-# Requirements: R-ASK-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-5
+# Requirements: R-ASK-10, R-ASK-11, R-STEER-2, R-STEER-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-5
 """One turn: look, remember, decide, maybe ask, act, record."""
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass, field, replace
 from typing import Callable, Protocol
 
@@ -97,6 +98,9 @@ class Session:
         self.character = character or Character()
         self.goals = Goals()
         self.paused = False
+        self.answering = False                 # the human has the controls only to choose a line in the game
+        self.on_controls: Callable[[str], None] = lambda who: None    # "human", "answer" or "ai"
+        self._took = 0.0
         self.decisions = 0                     # carried out until now, with those of a run that goes on
         self.helped = False                    # the human took part, so the run is no fair test of the player
         self._waiting: Turn | None = None      # a question without an answer
@@ -135,7 +139,39 @@ class Session:
     def waits_for_human(self) -> bool:
         return self.paused or self._waiting is not None or self.body.owner != "ai"
 
+    def take_over(self, answering: bool = False) -> None:
+        """The human plays from now on. The AI lets go of all keys and only watches."""
+        with self._lock:
+            if self.body.owner == "human" and not (self.answering and not answering):
+                return
+            first = self.body.owner == "ai"
+            self.answering, self.helped, self.paused = answering, True, False
+            if first:
+                self._took = time.monotonic()
+                self.body.take_over()
+            if not answering:
+                self._record(Event("human", "took the controls and plays", "human"))
+        self.on_controls("answer" if answering else "human")
+        if first and hasattr(self.human, "wake"):
+            self.human.wake()               # an open question is closed
+
+    def hand_back(self, answer: str = "") -> None:
+        """The AI plays again. `answer`: the line that the human chose in the game."""
+        with self._lock:
+            if self.body.owner == "ai":
+                return
+            seconds = round(time.monotonic() - self._took)
+            long = f"{seconds // 60} minutes" if seconds >= 120 else f"{seconds} seconds"
+            text = f"answered in the game: {answer}" if self.answering else f"gave the controls back after {long}"
+            self._record(Event("human", text, "human"))
+            self._news.append(f"The human {text}. " + ("" if self.answering else
+                              "You were only watching. The hero can be somewhere else now, so look first."))
+            self.answering = False
+            self.on_controls("ai")          # before the AI acts, so that it does not use an old look
+            self.body.hand_back()
+
     def go_on(self) -> None:
+        self.hand_back()
         with self._lock:
             if self.paused:             # it has to hear this, or it believes that "stop" still counts
                 self._said.append("go on")

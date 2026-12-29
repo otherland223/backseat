@@ -4,12 +4,15 @@ Type at any time to give a direction. "stop" stops it."""
 import argparse
 import fcntl
 import json
+import pathlib
 import signal
 import shutil
 import sys
+import threading
 import time
 
-from adapter import ROOT, adapter, in_world
+from adapter import ROOT, adapter, air, has_choices, in_world
+from hands import GIVE_BACK, Hands, listen
 
 from backseat import record
 from backseat.body import Body
@@ -26,12 +29,14 @@ from backseat.terminal import Terminal
 from backseat.watch.link import Link
 from backseat.world import World
 
+SAVES = pathlib.Path.home() / ".local/share/Steam/steamapps/common/TheChroniclesOfMyrtana/saves_thechroniclesofmyrtana_motd"
 NOTES = """The hero is called Marvin. When a text on the screen begins with Marvin, the hero himself is speaking or thinking.
 You see the world as a list of things in view, made from the picture.
 go_to(target): walk to a thing in view. interact(target): walk there, then talk to it, take it or use it.
 choose(index): answer in a dialogue, index from 0. turn(direction): look left, right or around.
 save_game(): takes two seconds. Do it before anything that can kill the hero, such as a new or dark place, an animal or
 a fight, and after you reached something. load_game(): only when the hero is dead, goes on from the last save.
+swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty. Do it at once.
 The hero cannot fight yet, because you have no command for it. Keep away from animals and armed enemies.
 read_quests(): open the quest log of the game, which pauses it. Do it when a message says that something was written there,
 or when you do not know what to do. The quests then are in your goals, with the source game.
@@ -58,6 +63,17 @@ try:
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)      # two players would press keys against each other
 except BlockingIOError:
     raise SystemExit("another player is already running")
+
+
+def keep_old_save(most=5):
+    """The game has only one quick save. Another run may have left its story there, so it is copied before it is replaced."""
+    old = ROOT / "runs" / "saves"
+    if (SAVES / "quicksave").exists():
+        shutil.copytree(SAVES / "quicksave", old / time.strftime("%Y%m%d-%H%M%S"), dirs_exist_ok=True)
+        for f in sorted(old.iterdir())[:-most]:
+            shutil.rmtree(f)
+
+
 def end(*_):
     signal.signal(signal.SIGTERM, signal.SIG_IGN)             # a second one must not cut off the cleaning up
     sys.exit(1)
@@ -66,7 +82,8 @@ def end(*_):
 signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
 sensors, keys, blocks = adapter()
-if in_world(sensors[0].screen.frame()):
+if in_world(f := sensors[0].screen.frame()) and air(f) is None:      # never save a hero who drowns
+    keep_old_save()
     keys.press("F5")                                      # so that a death never goes back to an older story
     time.sleep(2.5)
 if a.heard:
@@ -86,12 +103,16 @@ if (folder / "character.json").exists():
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character)
-s.silent, link = a.silent, None
+s.silent, link, no_hands = a.silent, None, threading.Event()
 try:
     think = mind.decide
     mind.decide = lambda situation: (sensors[0].doing("thinks about what to do"), think(situation))[1]
     human.join(s)
-    link = Link(folder, human, s)
+    link, eye = Link(folder, human, s), sensors[0]
+    s.on_controls, eye.answered = eye.controls, s.hand_back
+    threading.Thread(target=listen, args=(eye.screen.name, eye.screen.own, Hands(s, lambda: has_choices(eye.screen.frame())).pressed,
+                                          no_hands), daemon=True).start()
+    print(f"    To play yourself, press any key in the game. {GIVE_BACK} gives the controls back.")
 
     def after(n):
         calls = mind.calls + sensors[0].eyes.calls
@@ -104,6 +125,7 @@ try:
 except (ModelError, NotInstalled) as e:
     print(f"\n{e}")
 finally:
+    no_hands.set()
     keys.release_all()
     if link:
         link.close()
