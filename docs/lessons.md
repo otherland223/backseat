@@ -29,6 +29,9 @@ change that they need (note, skill, setting, code).
 - After a restart the player did not know the story any more, because each run began with an empty diary.
 - A loot window with one table instead of two was not noticed. Its title, the name of a dead animal, was taken for a living one for 17 decisions.
 - Glints on the water were taken for things to pick up, and following them led the hero out to the open sea.
+- "It is cheap and can be undone" is a good reason for one step and a bad one for forty. Nobody counted the steps, so the hero stayed in the open sea.
+- He was in the sea because of a mistake in the walking, and not because of a decision. The way is measured by watching the floor. In the dark there was nothing to watch, and the program took this for "all is well, go on". The gold was one step away.
+- After saving, the AI read "after a death the game goes on from here" and believed that the hero had just died.
 - Four tests seemed to show that nothing can be drawn over the game. The boxes were there, but the command for the test pictures left them out. A program known to work, tested in the same way, showed it.
 - A test of the keys left the hero under water, and he drowned. Another test replaced the only quick save of the story.
 - "Stop" was still obeyed after "go on", because nobody told the player that it may go on.

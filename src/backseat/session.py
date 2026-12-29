@@ -1,4 +1,4 @@
-# Requirements: R-ASK-10, R-ASK-11, R-STEER-2, R-STEER-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-5
+# Requirements: R-ASK-10, R-ASK-11, R-STEER-2, R-STEER-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-8, R-MIND-5
 """One turn: look, remember, decide, maybe ask, act, record."""
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from .goals import GoalChange, Goals
 from .memory import Diary
 from .ports import Command, Event, Memory, ModelError, Result, Status
 from .primer import primer
+from .progress import Progress
 from .skills import Recipe, SelfModification
 from .world import World
 
@@ -96,7 +97,7 @@ class Session:
         self.narrate, self.on_tick, self.silent = narrate, on_tick, False
         self.game_notes, self.recent = game_notes, recent
         self.character = character or Character()
-        self.goals = Goals()
+        self.goals, self.progress = Goals(), Progress()
         self.paused = False
         self.answering = False                 # the human has the controls only to choose a line in the game
         self.on_controls: Callable[[str], None] = lambda who: None    # "human", "answer" or "ai"
@@ -110,6 +111,7 @@ class Session:
         self._lock = threading.RLock()         # the human can speak while the mind thinks
         for e in diary.replay():               # what was known in the last session is still known
             self.decisions += e.kind == "decision"
+            self.progress.observe(e)
             if e.kind == "goal":
                 self.goals.restore(e.data)
             for key in e.data.get("seen", ()):
@@ -229,6 +231,7 @@ class Session:
     def _record(self, event: Event) -> None:
         with self._lock:
             self.diary.add(event)
+            self.progress.observe(event)
             if event.kind != "goal":         # a change of the memory must not change what the player wants
                 self.memory.observe(event)
             self._events += 1
@@ -287,7 +290,9 @@ class Session:
                 self._record(Event("change", text))
 
     def _hint(self) -> str:
-        """The same steps twice in a row, and no skill for them yet."""
+        """It is getting nowhere. Or: the same steps twice in a row, and no skill for them yet."""
+        if self.progress.lost:
+            return self.progress.hint()
         if self.body.book.mode is SelfModification.OFF:
             return ""
         for n in range(5, 1, -1):
@@ -439,6 +444,9 @@ class Session:
         d = t.decision
         choice, by = d.choice, "ai"
         level = Level.DO if t.only_one else self.gate.level(d, self.body.category(d.options[choice].verb))
+        if self.gate.preset != "watch" and not t.only_one and self.progress.should_ask():
+            level = max(level, Level.ASK)
+            d = t.decision = replace(d, why=f"It is getting nowhere: nothing new for {self.progress.since} decisions. {d.why}")
         if level is Level.ANNOUNCE:
             self._tell(f"Next: {d.options[choice].verb}. {d.why}")
         if level >= Level.ASK or asked:

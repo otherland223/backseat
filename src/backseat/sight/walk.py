@@ -23,6 +23,7 @@ RHYTHM = 0.025          # so portions that come faster than the pictures get los
 REACH = 0.35            # stop this far before the point, so that the hero does not run into it
 SIDESTEPS = ((1, 0.5), (-1, 1.0), (1, 1.6))   # when stuck: to which side, and for how many seconds
 PAST = 0.7              # after a sidestep, go so far straight on before aiming again
+SPEED = 3.0             # of a running hero in a second. Only used when the floor is not clear, in the dark or in water
 LONGEST = 6.0           # farther away, a small error of pointing is a large error on the floor
 
 
@@ -76,6 +77,7 @@ class Walk:
         self.tries, self.side, self.until, self.past = 0, 0.0, 0.0, None
         self.end, self.phase, self.walked = clock() + seconds, "turn", 0.0
         self.last, self.slow_since, self.quiet = None, None, 0.0
+        self.before, self.blind = None, 0.0          # the time of the last picture, and how much of the way was only guessed
         aim = camera.aim(x, y)
         self.aim = aim
         self.at, self.heading = [0.0, 0.0], 0.0      # where the hero is now, seen from the start
@@ -138,15 +140,20 @@ class Walk:
         moved = way(self.last, picture, self.camera)
         self.last = picture
         ahead = None if moved is None else moved[1]
-        if ahead is not None and -0.05 < ahead < 0.6:
-            self.walked += max(0.0, ahead)
-            self._moved(0.0, max(0.0, ahead))
+        time_passed, self.before = min(0.2, now - (self.before or now)), now
+        if ahead is None or not -0.05 < ahead < 0.6:      # without this he runs on and on, and does not know it
+            ahead = None
+            self.blind += SPEED * time_passed
+        step = SPEED * time_passed if ahead is None else max(0.0, ahead)
+        self.walked += step
+        self._moved(0.0, step)
         if ahead is None or ahead > 0.004:
             self.slow_since = now
         if self.past is not None and self.walked >= min(self.past, self.goal):
             return self._aim_again(now)
         if self.walked >= self.goal:
             return self._end(Status.DONE, "walked a part of the way, look again" if self.short
+                             else "the floor was not clear, look again" if self.blind > max(0.3, self.goal / 2)
                              else "the hero is at the point")
         if now - self.slow_since > 0.5 and self.sidestep and self.tries < len(SIDESTEPS):
             self.forward(False)

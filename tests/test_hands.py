@@ -40,7 +40,7 @@ def test_own_keys_are_not_the_human():  # R-STEER-11
 def test_a_key_takes_over_and_another_one_gives_back(player):  # R-STEER-1, R-STEER-2, R-STEER-11
     s, told = player
     hands = Hands(s, lambda: False)
-    for name in ("Alt_L", "Super_L", "XF86AudioMute"):
+    for name in ("Alt_L", "Control_L", "Shift_L", "Super_L", "XF86AudioMute"):
         hands.pressed(name)
     assert s.body.owner == "ai" and not s.helped
     hands.pressed("w")

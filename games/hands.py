@@ -13,8 +13,9 @@ import time
 GIVE_BACK = "F10"           # gives the controls back, or takes them
 ANSWER = {"Up", "Down", "Return", "KP_Enter", *"123456789"}      # in a conversation they only choose a line
 TELL, THOUGHTS = "F2", "F3"  # write to the AI, and see what it thinks
-# These belong to the desktop, for example to change the window or the volume
-IGNORE = ("Alt", "Super", "Meta", "Hyper", "ISO_", "XF86", "Print", "Num_Lock", "Caps_Lock", "Scroll_Lock")
+# These belong to the desktop, for example to change the window or the volume. Control and Shift alone are often
+# a part of such a combination, for example to leave a program for game streaming
+IGNORE = ("Alt", "Control", "Shift", "Super", "Meta", "Hyper", "ISO_", "XF86", "Print", "Num_Lock", "Caps_Lock", "Scroll_Lock")
 
 
 class Own:

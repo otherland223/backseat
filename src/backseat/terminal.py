@@ -42,7 +42,7 @@ class Terminal:
         return self.closed and not self.page
 
     PLAIN = {"go_to": "Go to: {}", "interact": "Talk to, take or use: {}", "turn": "Look {}", "save_game": "Save the game",
-             "load_game": "Go back to the last save", "read_quests": "Read the quest log", "swim_up": "Swim up",
+             "load_game": "Go back to the last save", "go_back": "Go back to where something last happened", "read_quests": "Read the quest log", "swim_up": "Swim up",
              "take_all": "Take everything", "close_window": "Close this window"}
     _LOOK = object()                                # no answer, but something has changed
 

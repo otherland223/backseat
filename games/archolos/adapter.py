@@ -205,6 +205,8 @@ class Watcher:
         self.looks = 0
         self.player, self.line, self._closed, self._calm = "ai", "", False, None    # who has the controls
         self.answered = lambda line: None     # called when the human has chosen a line in the game
+        self.saved = self.bring_back = lambda: None      # keeps a good save, and puts it in the place of the last one
+        self.is_lost = lambda: False
 
     def doing(self, what: str) -> None:
         """For the page: so that standing still does not look like being stuck."""
@@ -517,7 +519,10 @@ def adapter(model="claude-haiku-5-5"):
         fits = a["label_kind"] == kind or not {a["label_kind"], kind} & {"person", "animal"}
         # Claude listed this name as somebody else when it looked around
         other = label and any(k.startswith(label) for k in eye.things if k != target) and not target.startswith(label)
-        if label and fits and not other and (label == name if name else selected(
+        # The game shows the name of what the key would take. For a thing this is enough, when it has the right name.
+        named = (a["label_kind"] == kind == "thing" and label and target.lower().startswith(label.lower())
+                 and not any(k.lower().startswith(label.lower()) for k in eye.things if k != target))
+        if label and fits and not other and (label == name if name else named or selected(
                 expected, spots[best] if best is not None else None, rated[best][1] if best is not None else 0,
                 best is not None and a["candidates"].index(found[best]) == a["label_over"])):
             spot = replace(spot, visible=True, on_target=True)      # the place stays the calculated one
@@ -737,7 +742,8 @@ def adapter(model="claude-haiku-5-5"):
     def save_game():
         keys.press("F5")
         yield from pause(2.5)
-        return Result(Status.DONE, "after a death the game goes on from here")
+        eye.saved()
+        return Result(Status.DONE, "the game is saved. The hero is well")
 
     def swim_up():
         end = time.monotonic() + 12
@@ -748,6 +754,10 @@ def adapter(model="claude-haiku-5-5"):
             yield
         yield from pause(0.5)
         return Result(Status.DONE, "the hero is at the surface and can breathe")
+
+    def go_back():
+        eye.bring_back()
+        return (yield from load_game())
 
     def load_game():
         keys.press("F9")
@@ -787,12 +797,16 @@ def adapter(model="claude-haiku-5-5"):
     def can_load(world):
         return [{}] if world.get("hero.dead") else []
 
+    def can_go_back(world):
+        return [{}] if eye.is_lost() and not world.get("dialogue.choices") and not opened(world) else []
+
     def under_water(world):
         return [{}] if world.get("hero.air_percent") is not None and not world.get("hero.dead") else []
     make = lambda *a, **k: Block(*a, eye, keys, **k)
     return [eye], keys, [make("go_to", go_to, things), make("interact", interact, living),
                          make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
                          make("save_game", save_game, can_save), make("load_game", load_game, can_load),
+                         make("go_back", go_back, can_go_back),
                          make("swim_up", swim_up, under_water),
                          make("read_quests", read_quests, can_read),
                          make("take_all", take_all, full), make("close_window", close_window, opened)]

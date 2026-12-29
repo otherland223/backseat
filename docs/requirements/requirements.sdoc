@@ -530,6 +530,25 @@ RELATIONS:
   VALUE: N-22
 
 [REQUIREMENT]
+UID: R-MIND-8
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R3
+TITLE: Notice when it gets nowhere
+STATEMENT: >>>
+The player shall count its decisions since something new happened in the story: a new sentence, a change in a quest, or a thing that was used. After ten it shall be told so, with what it has tried since then. Where the game allows it, it shall be able to go back to the save from when something last happened. After twenty the human shall be asked, unless the human only watches.
+<<<
+RATIONALE: >>>
+Twice the hero swam out to the open sea. Each step was explained well, and was cheap. In eight recorded runs, the bad stretches had 12 to 40 decisions without anything new, and the good ones nearly always less than ten. The hero also saved in the sea, so loading the game did not help.
+<<<
+VERIFICATION: >>>
+Automated tests, and the recorded runs played again through the counter. Manual check in Archolos: the hero does not stay in the sea.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+
+[REQUIREMENT]
 UID: R-MIND-6
 STATUS: Draft
 PRIORITY: Must

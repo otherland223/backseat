@@ -1,5 +1,14 @@
 # Changes
 
+## 0.9.0, 29 December 2026
+
+- The player notices when it is getting nowhere. After ten decisions without anything new in the story it is told so, and after twenty it asks you, unless you only watch.
+- In Archolos it can then go back to the save from when something last happened. The save before that is copied to `runs/saves`.
+- In the dark and on water the hero no longer runs on and on. He could not see how far he had come, so half a step became a swim into the sea.
+- He takes a thing when the game has already selected it, also when it is not straight ahead.
+- Control and Shift alone do not take control any more, so that you can leave a streaming program with its keys.
+- After saving, the AI no longer believes that the hero has just died.
+
 ## 0.8.1, 29 December 2026
 
 - The first release with the changes of 0.8.0. That version had a mistake in the requirements pages, so it has no release.

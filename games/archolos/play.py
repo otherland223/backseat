@@ -4,7 +4,6 @@ Type at any time to give a direction. "stop" stops it."""
 import argparse
 import fcntl
 import json
-import pathlib
 import signal
 import shutil
 import sys
@@ -14,6 +13,7 @@ import time
 from adapter import ROOT, adapter, air, has_choices, in_world
 from hands import Hands, listen
 from overlay import Overlay
+from saves import GoodSave, keep_old_save
 from Xlib.error import ConnectionClosedError, XError
 
 from backseat import record
@@ -31,13 +31,13 @@ from backseat.terminal import Terminal
 from backseat.watch.link import Link
 from backseat.world import World
 
-SAVES = pathlib.Path.home() / ".local/share/Steam/steamapps/common/TheChroniclesOfMyrtana/saves_thechroniclesofmyrtana_motd"
 NOTES = """The hero is called Marvin. When a text on the screen begins with Marvin, the hero himself is speaking or thinking.
 You see the world as a list of things in view, made from the picture.
 go_to(target): walk to a thing in view. interact(target): walk there, then talk to it, take it or use it.
 choose(index): answer in a dialogue, index from 0. turn(direction): look left, right or around.
 save_game(): takes two seconds. Do it before anything that can kill the hero, such as a new or dark place, an animal or
 a fight, and after you reached something. load_game(): only when the hero is dead, goes on from the last save.
+go_back(): when you are getting nowhere, goes back to the save from when something last happened. You keep what you know.
 swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty. Do it at once.
 The hero cannot fight yet, because you have no command for it. Keep away from animals and armed enemies.
 read_quests(): open the quest log of the game, which pauses it. Do it when a message says that something was written there,
@@ -67,15 +67,6 @@ except BlockingIOError:
     raise SystemExit("another player is already running")
 
 
-def keep_old_save(most=5):
-    """The game has only one quick save. Another run may have left its story there, so it is copied before it is replaced."""
-    old = ROOT / "runs" / "saves"
-    if (SAVES / "quicksave").exists():
-        shutil.copytree(SAVES / "quicksave", old / time.strftime("%Y%m%d-%H%M%S"), dirs_exist_ok=True)
-        for f in sorted(old.iterdir())[:-most]:
-            shutil.rmtree(f)
-
-
 def end(*_):
     signal.signal(signal.SIGTERM, signal.SIG_IGN)             # a second one must not cut off the cleaning up
     sys.exit(1)
@@ -84,7 +75,8 @@ def end(*_):
 signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
 sensors, keys, blocks = adapter()
-if in_world(f := sensors[0].screen.frame()) and air(f) is None:      # never save a hero who drowns
+saved_at_start = in_world(f := sensors[0].screen.frame()) and air(f) is None      # never save a hero who drowns
+if saved_at_start:
     keep_old_save()
     keys.press("F5")                                      # so that a death never goes back to an older story
     time.sleep(2.5)
@@ -118,6 +110,10 @@ try:
     mind.decide = decide
     human.join(s)
     link, eye = Link(folder, human, s), sensors[0]
+    good = GoodSave(folder, s.progress)
+    eye.saved, eye.is_lost, eye.bring_back = good.saved, good.is_lost, good.bring_back
+    if saved_at_start:
+        good.saved()
     s.on_controls, eye.answered = eye.controls, s.hand_back
     hands = Hands(s, lambda: has_choices(eye.screen.frame()))
     threading.Thread(target=listen, args=(eye.screen.name, eye.screen.own, hands.pressed, no_hands), daemon=True).start()

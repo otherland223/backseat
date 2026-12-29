@@ -81,6 +81,15 @@ def test_walks_to_a_point(right, forward):  # R-BODY-7
     assert np.hypot(*(floor.at - (right, forward))) < 0.55       # it stops a little before
 
 
+def test_does_not_run_on_when_the_floor_cannot_be_seen():  # R-BODY-7
+    floor = Floor()
+    see = floor.see
+    floor.see = lambda: see() // 255                     # night, or open water: nothing to follow
+    r = walk(floor, 0.0, 1.0)
+    assert r.status is Status.DONE and "look again" in r.reason and not floor.running
+    assert np.hypot(*floor.at) < 1.0                     # before, he ran until the time was over
+
+
 def test_notices_a_wall():  # R-BODY-7
     floor = Floor(wall=1.0)
     r = walk(floor, 0.0, 3.0)
