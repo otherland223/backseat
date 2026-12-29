@@ -1,10 +1,10 @@
 # Backseat
 
-**An AI plays a story game, and you sit in the back seat. Watch it like a film, give directions when you want, or make a decision yourself. What the AI thinks stays hidden until you open it.**
+**An AI plays a story game while you do other things. You follow it like a film and step in at the moments that matter to you, so the story takes its course with your decisions.**
 
-**The problem:** a great story game can take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother". In Backseat the playthrough is live. It runs beside other work, and typing a sentence is enough to change what happens next.
+**The problem:** a great story game can take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother". Backseat lies between playing and watching. The AI does the walking, the searching and the talking, so nobody has to stay at the keyboard. When a key moment comes, you type a sentence or choose the answer, and otherwise the AI decides.
 
-**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game.
+**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game. It can stop and ask you before big decisions, but only in the terminal. A signal that calls you back for a key moment is planned.
 
 **The aim behind it:** a lab for agents. Memory, model, eyes and movement are separate parts, so that different memory architectures, language models and later world models can be plugged in and compared in the same long game with the same benchmarks. The first parts can be exchanged today. The experiments have not started.
 
@@ -111,6 +111,7 @@ The core works and has tests. Archolos is the only real game that is connected s
 | Take over keyboard and mouse, and give them back | Built in the core, not connected in Archolos yet |
 | Goals that last for hours and restarts | Built, first tries |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
+| A signal for key moments, and "what did I miss?" | Planned |
 | Voice | Planned |
 | Meta layer (it improves its own notes, skills and settings after playing) | Planned |
 
