@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.0, 29 December 2026
+
+- The page starts like a film and shows only the game. The thoughts of the AI open with one click.
+- `--silent` keeps the thoughts out of the terminal. Questions to you still appear.
+
 ## 0.3.0, 29 December 2026
 
 - The page and the terminal show what the run has cost so far. `--limit 0.50` stops the player at 50 US cents.

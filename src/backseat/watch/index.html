@@ -32,13 +32,23 @@ nav [aria-pressed=true] { border-color: var(--accent); }
 .decision span { display: block; color: var(--quiet); font-size: .88rem; margin-top: .3rem; }
 .dialogue b { color: var(--accent); }
 .quiet { color: var(--quiet); font-size: .92rem; }
-@media (max-width: 800px) { body { grid-template: auto auto 1fr / minmax(0, 1fr); } main { padding: 0; } aside { border: 0; min-height: 60dvh; } #caption { margin: .4rem; } }
+/* Like a film: only the game. The bar appears when somebody moves the mouse, taps or uses the keyboard. */
+.film { display: block; background: #000; }
+.film aside, .film #caption { display: none; }
+.film main { height: 100dvh; padding: 0; }
+.film main img { width: 100%; height: 100%; }
+.film header { position: fixed; inset: 0 0 auto; z-index: 1; background: var(--back); transition: opacity .4s; }
+.film.still { cursor: none; }
+.film.still header:not(:focus-within) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .film header { transition: none; } }
+@media (max-width: 800px) { body:not(.film) { grid-template: auto auto 1fr / minmax(0, 1fr); } main { padding: 0; } aside { border: 0; min-height: 60dvh; } #caption { margin: .4rem; } }
 </style>
 <header>
   <h1>Backseat</h1>
   <span id="state" role="status">Connecting</span>
   <span id="cost" title="What the model cost in this trial, at API prices. With a Claude plan you do not pay this, it counts towards your limits."></span>
   <label>Trial <select id="trial"></select></label>
+  <button id="thoughts" aria-pressed="false">Show thoughts</button>
   <button id="sound" aria-pressed="false">Turn sound on</button>
   <button id="back" hidden>Back to live</button>
 </header>
@@ -229,6 +239,27 @@ $("sound").onclick = () => {
   ctx.onstatechange = soundButton;
   ctx.resume(); listen(ctx);
 };
+
+// What the AI thinks is shown only to somebody who wants to see it.
+let still = 0;
+function awake() {
+  document.body.classList.remove("still");
+  clearTimeout(still);
+  still = setTimeout(() => document.body.classList.add("still"), 3000);
+}
+function thoughts(on) {
+  document.body.classList.toggle("film", !on);
+  $("thoughts").textContent = on ? "Only the game" : "Show thoughts";
+  $("thoughts").setAttribute("aria-pressed", on);
+  try { localStorage.thoughts = on ? "1" : ""; } catch { /* not remembered, no harm */ }
+  if (on) feed.scrollTop = feed.scrollHeight;
+  awake();
+}
+$("thoughts").onclick = e => { thoughts(document.body.classList.contains("film")); if (e.detail) $("thoughts").blur(); };
+for (const what of ["pointermove", "pointerdown", "keydown"]) addEventListener(what, awake);
+let wanted = false;
+try { wanted = localStorage.thoughts === "1"; } catch { /* the film */ }
+thoughts(wanted);
 live(); look();
 </script>
 </html>

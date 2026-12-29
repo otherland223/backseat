@@ -125,6 +125,7 @@ def main():
     p.add_argument("--turns", type=int, default=40)
     p.add_argument("--model", default="claude-haiku-5-5")
     p.add_argument("--preset", choices=list(PRESETS), default="watch", help="how often it asks you")
+    p.add_argument("--silent", action="store_true", help="do not write what it thinks, only its questions")
     p.add_argument("--limit", type=float, metavar="USD", help="stop when it cost so much, at API prices")
     p.add_argument("--adapter", choices=["engine", "screen"], default="screen")
     p.add_argument("--memory", choices=["search", "none"], default="search")
@@ -189,6 +190,7 @@ def main():
     s = Session(world, body, mind, human, Gate(a.preset), memory, Diary(str(folder / "diary.sqlite")),
                 lambda t: print("   ", t), game_notes=NOTES, on_tick=lambda: time.sleep(0.12 if a.page else 0))
     human.join(s)
+    s.silent = a.silent
 
     def after(n):
         save(folder / f"{n:02}.png", draw(game))

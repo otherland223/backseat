@@ -132,9 +132,9 @@ SOURCE: The PI, 2026-12-27 and 2026-12-29
 UID: N-5
 TITLE: Silent or in discussion
 STATEMENT: >>>
-In one mode the model is silent and I do not see its output. In another mode I can discuss with it.
+In one mode the model is silent and I do not see its output. In another mode I can discuss with it. The complete cinematic way shows only the game: the AI is transparent, and I give directions or take over myself. I see the thoughts only when I want to.
 <<<
-SOURCE: The PI, 2026-12-27
+SOURCE: The PI, 2026-12-27 and 2026-12-29
 
 [NEED]
 UID: N-6
@@ -900,6 +900,24 @@ Automated test in the test game.
 RELATIONS:
 - TYPE: Parent
   VALUE: N-5
+
+[REQUIREMENT]
+UID: R-TELL-11
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R1
+TITLE: Like a film
+STATEMENT: >>>
+At first the page shall show only the game: no thoughts, no text of the system, and no controls while nobody uses the mouse, the keyboard or a finger. The viewer can open and close the thoughts at any time, and the page shall remember this. Directions shall work in both cases.
+<<<
+VERIFICATION: >>>
+Manual check in a browser, with mouse and keyboard and on a small screen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+- TYPE: Parent
+  VALUE: N-22
 
 [REQUIREMENT]
 UID: R-TELL-7

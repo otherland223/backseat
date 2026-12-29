@@ -1,6 +1,6 @@
 # Backseat
 
-**An AI plays a story game, and you sit in the back seat. Watch it like a film, give directions when you want, and see what it thinks and remembers.**
+**An AI plays a story game, and you sit in the back seat. Watch it like a film, give directions when you want, or make a decision yourself. What the AI thinks stays hidden until you open it.**
 
 Built for people who want to enjoy a long story game without playing it themselves, and for research on agents: which kind of memory helps over many hours, how an agent learns from its own play, and what happens when it may change its own skills and code. Watching and steering already work in a small way. The experiments have not started.
 
@@ -13,7 +13,7 @@ Built for people who want to enjoy a long story game without playing it themselv
 <img src="docs/img/archolos.webp" width="900" alt="At the left a scene in the hold of a ship in Archolos, with a choice of two answers. At the right the thoughts of the AI: it walked to Ezekiel to ask him what he knows, and asks first why he is sailing to Archolos.">
 </p>
 
-<sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected.</sub>
+<sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected. Here the thoughts are open. Without them, the page shows only the game.</sub>
 
 This is an early version. It is slow, cannot fight, and has played only the beginning of one real game.
 
@@ -21,7 +21,7 @@ This is an early version. It is slow, cannot fight, and has played only the begi
 - You choose how much you decide, from "ask me about nearly everything" to "I lean back".
 - Hidden data of the game is never passed to the AI. It may still know a famous game from its training.
 - Another game, model or memory can be added as a small Python class. The [guide](docs/extend.md) has an example for each.
-- One page shows the game together with the thoughts, decisions and memory of the AI, and the cost of the run.
+- The page shows only the game, like a film. One click adds the thoughts, decisions and memory of the AI, and the cost of the run.
 
 [Try it](#try-it) · [The idea](#the-idea) · [State](#state) · [How it works](#how-it-works) · [Change a part](#change-a-part) · [The study](#the-study) · [Limits](#limits)
 
@@ -99,7 +99,8 @@ The core works and has tests. Archolos is the only real game that is connected s
 |---|---|
 | decide, ask, act, diary, exchangeable memory, character, skills | Built, with tests in a small test game |
 | Steer by typing: directions, answers, stop | Built. First tries with Claude in the test village and in Archolos. |
-| Page to watch, with sound, thoughts and memory | Built. Directions are typed in the terminal, not on the page. |
+| Page to watch, with sound. Thoughts and memory can be opened | Built. Directions are typed in the terminal, not on the page. `--silent` keeps the thoughts out of the terminal too. |
+| Take over keyboard and mouse, and give them back | Built in the core, not connected in Archolos yet |
 | Goals that last for hours and restarts | Built, first tries |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
 | Voice | Planned |

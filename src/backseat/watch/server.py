@@ -1,4 +1,4 @@
-# Requirements: R-TELL-7, R-MEM-8
+# Requirements: R-TELL-7, R-TELL-11, R-MEM-8
 """Shows the live picture and what the player thinks, and earlier trials.
 
 It reads the folder of the trials and never writes to the game. The picture comes from a

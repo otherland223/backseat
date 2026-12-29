@@ -44,6 +44,7 @@ p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
 p.add_argument("--neutral", action="store_true")
 p.add_argument("--go-on", metavar="RUN", help="play this run further, with all its memories, for example archolos-20261229-151042")
+p.add_argument("--silent", action="store_true", help="do not write what it thinks, only its questions")
 p.add_argument("--limit", type=float, metavar="USD", help="stop when this part of the run cost so much, at API prices")
 p.add_argument("--save-game", default="unknown", help="the save game from which this run starts")
 a = p.parse_args()
@@ -82,6 +83,7 @@ if (folder / "character.json").exists():
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character)
+s.silent = a.silent
 try:
     think = mind.decide
     mind.decide = lambda situation: (sensors[0].doing("thinks about what to do"), think(situation))[1]
