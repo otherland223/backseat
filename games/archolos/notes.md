@@ -14,6 +14,8 @@ Found on 2026-12-29 with version 2.0.4, only from the picture and by trying keys
 | Alt_L | jump | no |
 | m / Tab / b / n | map / equipment / values / quest log | no |
 | F5 / F9 | save and load quickly, only with useQuickSaveKeys=1 in Gothic.ini | yes |
+| Alt_L held, under water | swim up | yes |
+| F2 / F3 / F10 | not for the game: write to the AI, see its thoughts, give or take the controls | yes |
 | Escape held for 1.5 s | skip a film | yes |
 
 - The name of a person or thing appears when the hero faces it. A bar at the top shows its health.

@@ -47,6 +47,17 @@ def code():
                 yield str(f.relative_to(ROOT)), ids(m[1])
 
 
+def without_component():
+    """Code that the architecture does not know. A component names its files, or a whole folder with "/" at the end."""
+    places = " ".join(re.findall(r"PLACE: >>>\n(.*?)\n<<<", (DOCS / "architecture.sdoc").read_text(), re.S))
+    named = {p.rstrip(".,") for p in places.split() if "/" in p}
+    for d in ("src/backseat", "games"):
+        for f in sorted((ROOT / d).rglob("*.py")):
+            path = str(f.relative_to(ROOT))
+            if f.name != "__init__.py" and path not in named and not any(p.endswith("/") and path.startswith(p) for p in named):
+                yield path
+
+
 def linked(need):
     """The requirements with a relation to each place. Only for the pages: written by hand they would soon be wrong."""
     out = []
@@ -76,11 +87,13 @@ def main(write, copy):
                 need[r]["places"].append((file, None))
             else:
                 wrong.append(f"{r} in {file} does not exist")
-    for r, what, when, result in re.findall(r"^\| (R-[A-Z]+-\d+) \| (.+?) \| (.+?) \| (.+?) \|$", (DOCS / "manual-checks.md").read_text(), re.M):
-        if r in need:
-            need[r]["manual"].append(f"{what} {when}: {result}")
-        else:
-            wrong.append(f"{r} in manual-checks.md does not exist")
+    for names, what, when, result in re.findall(rf"^\| ({IDS}) \| (.+?) \| (.+?) \| (.+?) \|$", (DOCS / "manual-checks.md").read_text(), re.M):
+        for r in ids(names):
+            if r in need:
+                need[r]["manual"].append(f"{what} {when}: {result}")
+            else:
+                wrong.append(f"{r} in manual-checks.md does not exist")
+    wrong += [f"{f} is in no component of architecture.sdoc" for f in without_component()]
     built = {r: f for r, f in need.items() if f["STATUS"] != "Draft"}
     wrong += [f"{r} ({f['TITLE']}) has no test and no manual check" for r, f in built.items() if not f["tests"] and not f["manual"]]
     wrong += [f"{r} ({f['TITLE']}) is named in no source file" for r, f in built.items() if not f["code"]]

@@ -99,7 +99,7 @@ INTERFACE: >>>
 Sensor.read() gives facts, Sensor.events() gives what happened.
 <<<
 PLACE: >>>
-Adapter of the game
+Adapter of the game, for example games/archolos/adapter.py. Picture and keys of a game in gamescope: games/screen.py
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -141,7 +141,7 @@ INTERFACE: >>>
 Mind.decide(Situation) gives a Decision
 <<<
 PLACE: >>>
-src/backseat/claude_mind.py
+src/backseat/claude_mind.py, src/backseat/claude_cli.py, src/backseat/primer.py
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -227,7 +227,7 @@ INTERFACE: >>>
 Eyes.look(), Eyes.ask(), Camera.aim(), Walk.poll(), approach()
 <<<
 PLACE: >>>
-src/backseat/sight/
+src/backseat/sight/. Trials with the running game: games/archolos/dev/
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -244,14 +244,70 @@ STATEMENT: >>>
 Shows the picture and the diary in a browser. Runs as its own program, so it cannot disturb the player.
 <<<
 INTERFACE: >>>
-Web page on port 7490: /, /live, /trials, /events, /picture
+Web page on port 7490: /, /live, /trials, /events, /picture. What the human says goes to /tell
 <<<
 PLACE: >>>
-src/backseat/watch/
+src/backseat/watch/, games/watch.py
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: R-TELL-7
+
+[COMPONENT]
+UID: C-HUMAN
+TITLE: Ways to the human
+STATEMENT: >>>
+Holds the one open question, and takes the first answer, from wherever it comes. The page is another program and reaches the player through two files in the folder of the run.
+<<<
+INTERFACE: >>>
+Terminal.ask(), hear(), answer(), hold(), and Link with player.json and inbox.jsonl
+<<<
+PLACE: >>>
+src/backseat/terminal.py, src/backseat/watch/link.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-ASK-9
+- TYPE: Parent
+  VALUE: R-ASK-4
+- TYPE: Parent
+  VALUE: R-STEER-4
+
+[COMPONENT]
+UID: C-HANDS
+TITLE: Keys of the human in the game
+STATEMENT: >>>
+Listens to keyboard and mouse in the window of the game. The keys that the AI has pressed itself are known, so every other key comes from the human. It takes the controls, answers a question, or belongs to words for the AI.
+<<<
+INTERFACE: >>>
+listen(), Hands.pressed(), Hands.reserved()
+<<<
+PLACE: >>>
+games/hands.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-STEER-11
+- TYPE: Parent
+  VALUE: R-ASK-10
+
+[COMPONENT]
+UID: C-OVERLAY
+TITLE: Boxes on the picture
+STATEMENT: >>>
+Draws questions, own words and notes above the game, in a layer that gamescope has for this. The sensors read the window of the game below it, so the AI never sees the boxes. It keeps the keys that belong to them away from the game. It works for each game that runs in gamescope.
+<<<
+INTERFACE: >>>
+Overlay.say(), Layer.show(picture)
+<<<
+PLACE: >>>
+games/overlay.py, games/layer.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TELL-12
+- TYPE: Parent
+  VALUE: R-ASK-9
 
 [COMPONENT]
 UID: C-SKILL
@@ -309,7 +365,7 @@ INTERFACE: >>>
 Diary.add(), recent(), replay(), times()
 <<<
 PLACE: >>>
-src/backseat/memory.py
+src/backseat/memory.py. The settings and costs of a run: src/backseat/record.py
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -356,6 +412,22 @@ RELATIONS:
   VALUE: R-MIND-6
 
 [COMPONENT]
+UID: C-PROGRESS
+TITLE: Progress
+STATEMENT: >>>
+Counts the decisions since something new happened in the story, and tells the mind when it is getting nowhere. It reads only the events of the diary, so a run that goes on counts further.
+<<<
+INTERFACE: >>>
+Progress.observe(event), hint(), should_ask()
+<<<
+PLACE: >>>
+src/backseat/progress.py. The copy of the good save: games/archolos/saves.py
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MIND-8
+
+[COMPONENT]
 UID: C-META
 TITLE: Meta layer
 STATEMENT: >>>
@@ -384,10 +456,10 @@ STATEMENT: >>>
 Runs the turn, and connects the human, the narrative and the diary.
 <<<
 INTERFACE: >>>
-Session.turn(), say(), stop(), go_on(), close()
+Session.turn(), say(), stop(), go_on(), take_over(), hand_back(), write(), close()
 <<<
 PLACE: >>>
-src/backseat/session.py
+src/backseat/session.py, src/backseat/loop.py, src/backseat/ports.py. The start of a game: games/archolos/play.py
 <<<
 RELATIONS:
 - TYPE: Parent

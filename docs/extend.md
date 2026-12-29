@@ -68,6 +68,10 @@ A block that decides something for the story, such as an answer in a dialogue, a
 
 A large example is [Archolos](../games/archolos/adapter.py). For games with a camera behind the hero, the parts in [`sight`](../src/backseat/sight) can be used again: distances from the picture, walking around obstacles, and reaching the right person.
 
+### Questions and keys in the window of the game
+
+A game that runs in [gamescope](https://github.com/ValveSoftware/gamescope) gets this with a few lines. [`hands.py`](../games/hands.py) notices the keys of the human, and [`overlay.py`](../games/overlay.py) draws the questions on top of the picture. Neither knows a particular game. They only have to be told when a conversation offers a choice, because then the game itself takes the answer. [`play.py`](../games/archolos/play.py) of Archolos shows how they are connected.
+
 ## Another model
 
 One method. It gets a `Situation` and returns a `Decision`.

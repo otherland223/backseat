@@ -105,13 +105,15 @@ When the AI wants a decision from you, it opens a **decision point**: what is to
 |---|---|---|
 | answer | Click on the page, or type your own words | Built |
 | | Say it | Planned |
-| | Pick the line in the game with your own keyboard | Built, tried in one conversation |
-| give a direction | Type it, on the page or in the terminal | Built |
+| | Press its number in the game. The question appears on top of the picture. | Built, not tried by a person yet |
+| | In a conversation, pick the line in the game itself | Built, tried in one conversation |
+| give a direction | Type it on the page, in the terminal, or in the game after F2 | Built |
 | | Say it | Planned |
 | play yourself | Press any key in the game. The AI lets go at once, and watches until you press F10 or give control back on the page. | Built. Tried once by a person in Archolos, through game streaming. |
+| see what it thinks | F3 in the game, or "Show thoughts" on the page | Built |
 | do nothing | The AI goes on, or waits for you. That is a setting. | Built |
 
-There are two places to sit. At the **computer of the game**, you can use the game itself, with your own keyboard and mouse. At **another computer**, the page brings you picture, sound and questions. To play from there, a program for game streaming such as [Sunshine](https://github.com/LizardByte/Sunshine) is the plan, because it is made for this. A first try with it worked, and the questions are on the picture there too.
+There are two places to sit. At the **computer of the game**, you can use the game itself, with your own keyboard and mouse. At **another computer**, the page brings you picture, sound and questions. To play from there, use a program for game streaming such as [Sunshine](https://github.com/LizardByte/Sunshine). One short try with it worked. It sends the whole picture, so the questions should appear there too, but this was not tried yet.
 
 ## State
 
@@ -128,6 +130,8 @@ The core works and has tests. Archolos is the only real game that is connected s
 | Goals that last for hours and restarts | Built, first tries |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
 | Questions on the page, with a sound, answers and directions | Built. You set how often it asks, and how long it waits: until you answer, or for example one minute. |
+| Questions on top of the picture of the game, with keys to answer | Built. Tested in Archolos with keys from a second program. |
+| Notice when it gets nowhere, and do something else | Built. Checked with recorded runs, it was not needed in a new run yet. |
 | A signal for key moments without a question, and "what did I miss?" | Planned |
 | Steer and answer by voice | Planned |
 | Meta layer (it improves its own notes, skills and settings after playing) | Planned |
@@ -138,7 +142,8 @@ The core works and has tests. Archolos is the only real game that is connected s
 |---|---|
 | See, walk, reach people, hold conversations | Works in the prologue on a ship. Claude played it to its end without help, in several runs one after the other, and reached chapter 1. The right person was reached in all of the last 14 tries. Only two different people in one room were tested. |
 | Read the quest log, search chests and bodies | Works, but tried on only a few |
-| Save before danger, load after a death | Built, first tries |
+| Save before danger, load after a death, go back to where the story went on | Built, first tries |
+| Walk in the dark | Built. In one run of 40 decisions at night the hero stayed on the shore. Before, he ran into the sea. |
 | Play smoothly | In progress. In a run of 60 decisions, one took 25 seconds on average and 16 in the median, with the walk and the conversation. |
 | Fights, stairs, long ways | Planned |
 
@@ -207,6 +212,7 @@ Until the meta layer exists, people and Claude Code find the mistakes by watchin
 - Only the prologue and the start of chapter 1 of one game were played, on Linux, at 1280 x 720.
 - It calculates distances for a flat floor. Stairs and hills will be wrong.
 - It cannot fight in a real game. In its first night in a forest, an animal killed the hero.
+- It takes many small steps and saves too often. In its last run it was still on the same piece of shore after 40 decisions.
 - After a direction from you, it needs some seconds before it acts on it.
 - The model may know a famous game from its training. This is not measured yet.
 - It is for single-player games only, and makes no attempt to hide from anti-cheat software.

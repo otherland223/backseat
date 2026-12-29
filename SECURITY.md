@@ -9,6 +9,7 @@ Please do not open a public issue. Use [Report a vulnerability](../../security/a
 One person, on their own computer, with games that are played alone.
 
 - **The page to watch has no login.** Everybody who reaches it can answer for you, give directions to the player and stop it, but not press keys or change files. They also see and hear the game, and read the thoughts, the memory, your own words to the player, and all earlier runs. It listens on `127.0.0.1` unless you say otherwise. Use a private network, never the open internet.
+- **Keys:** while a player runs, it listens to all keys and clicks inside the window of the game, and only there. It keeps none of them except the words that you send to the AI with F2. These go into the diary and to the provider of the model.
 - **Sound:** the page plays only the separate output of the game, never a microphone. When this output is missing, there is no sound.
 - **The model presses no keys.** It chooses from building blocks. It has no tools, no files and no shell.
 - **Text in a game is not an order.** It can still influence what the model decides, but only within these blocks.

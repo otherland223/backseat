@@ -706,7 +706,7 @@ STATEMENT: >>>
 Every question to the human shall have the same form: what is to be decided, the possible answers, what the AI would do, and the time that is left. This counts for a conversation in the game, for every other decision and for the permission of a new skill. Every way to answer (click, typing, voice, the game itself) shall answer the same question, the first answer shall count, and the display shall then close everywhere.
 <<<
 RATIONALE: >>>
-Partly built: the page and the terminal show the same question, and a click or typed words answer it. Voice and an answer in the game itself are missing. A new way to answer then needs no change in the mind or in the session.
+Partly built: the page, the terminal and the picture of the game show the same question. A click, typed words, a number or the line in the game answers it. Voice is missing. A new way to answer then needs no change in the mind or in the session.
 <<<
 VERIFICATION: >>>
 Automated test: each way answers a conversation, another decision and a permission. Two answers at the same time: only the first counts.
@@ -1429,7 +1429,7 @@ STATEMENT: >>>
 The mind shall point at a place in the picture. A fast local program shall turn the camera, walk there, follow the target, and report when it arrives, loses the target or is stuck.
 <<<
 RATIONALE: >>>
-Partly built. On 2026-12-29 all ten targets in one room of Archolos were reached. The hero hides what is straight ahead, so the program does not follow the target: it calculates angle and distance from the point on the floor. Known gap: stairs, long ways, open land and moving targets are not tested.
+Partly built. On 2026-12-29 all ten targets in one room of Archolos were reached. The hero hides what is straight ahead, so the program does not follow the target: it calculates angle and distance from the point on the floor. In the dark or in water the floor cannot be seen. Then the way is estimated from the speed, and the hero looks again. Known gap: stairs, long ways and moving targets are not tested.
 <<<
 VERIFICATION: >>>
 Ten visible targets in Archolos, at least eight reached.
