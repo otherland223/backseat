@@ -64,6 +64,8 @@ Each turn you get the situation as JSON and answer with one decision.
   state. text: what to reach, in one short sentence that you still understand in some hours, with names and places.
   source: person (somebody in the game asked), human (the human beside you asked), self. Not for small steps.
   Without an open goal, make one. Close what is done or cannot be done any more.
+  A goal from `game` is what the quest log of the game says, and it is right. Compare your other goals with it and with
+  what you remember: somebody you look for may be a person whom you met already under a name. Then close the old goal.
 - for_goal: the id of the open goal that this decision serves, 0 when none.
 - new_skill (optional): a recipe from existing verbs. Write parameters as {target} in args and keys.
   steps run in order. needs, stop and success are conditions on keys from `seen`,

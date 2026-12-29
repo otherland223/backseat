@@ -43,6 +43,11 @@ button:disabled { opacity: .4; cursor: default; background: transparent; color: 
 
 .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 4rem; padding: 4rem 0 3.5rem; }
 .parts > section { min-width: 0; }
+.wide { grid-column: 1 / -1; }
+.wide p { max-width: 46rem; }
+.wide figure { margin: 1.5rem 0; }
+.wide img { display: block; width: 100%; height: auto; }
+.wide figcaption { margin-top: .5rem; font-size: .9rem; }
 .try { grid-column: 1 / -1; max-width: 46rem; }
 .parts p { margin: 0 0 .9rem; }
 pre { margin: 0 0 1rem; padding: 1rem 1.1rem; background: #0b0f0a; color: #f2ecdc; font: .92rem/1.55 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; overflow-x: auto; }
@@ -87,7 +92,6 @@ footer p { margin: 0 0 .5rem; }
     <section>
       <h2>It plays like you would</h2>
       <p>In a real game it gets the picture of the screen and presses keys. It has no access to the inside of the game, and it is given nothing that a player could not see. It may still know a famous game from its training.</p>
-      <p>The first real game is Archolos, a large free role-playing game for Gothic II. There it played through the prologue without help, in several runs, and reached chapter 1. Then an animal killed it in a dark forest, because it cannot fight yet. It is slow, and it is not finished.</p>
       <p><a href="https://github.com/otherland223/backseat#state">What works today, and what does not</a></p>
     </section>
     <section>
@@ -95,6 +99,16 @@ footer p { margin: 0 0 .5rem; }
       <p>One is joy: a long story that you can follow with half an eye, and still have a say in.</p>
       <p>The other is research. A long game is a good place to study how an agent remembers, how it learns from its own mistakes, and what happens when it may change itself. The parts for this are built so that they can be exchanged and compared. The comparison itself has not started.</p>
       <p><a href="https://github.com/otherland223/backseat#the-study">What the study will ask</a></p>
+    </section>
+    <section class="wide">
+      <h2>One system, many games</h2>
+      <p>Backseat is not made for one game. The system decides, asks, remembers and shows its thoughts, and it knows no game at all. A game is a part that you plug in.</p>
+      <figure>
+        <img src="run/archolos.webp" width="1920" height="1050" loading="lazy" alt="A scene in the hold of a ship in Archolos, with a choice of two answers. Beside it the thoughts of the AI, which wants to ask Ezekiel what he knows.">
+        <figcaption>The first real game: The Chronicles of Myrtana: Archolos. The rights to the picture of the game stay with its makers.</figcaption>
+      </figure>
+      <p>Archolos is a large free role-playing game for Gothic II. There the AI played through the prologue without help, in several runs, and reached chapter 1. Then an animal killed it in a dark forest, because it cannot fight yet. It is slow, and it is not finished.</p>
+      <p><a href="https://github.com/otherland223/backseat/blob/main/docs/extend.md">Plug in another game</a></p>
     </section>
     <section class="try">
       <h2>Try the village</h2>

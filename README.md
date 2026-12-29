@@ -13,7 +13,7 @@ It has two purposes. One is joy: a story game that you can follow and steer with
 <img src="docs/img/watch.webp" width="900" alt="The page to watch. At the left a small drawn village: the hero stands beside a wolf, without a weapon. At the right the direction: do not hurt any animal. Below it the thoughts of the AI, which looks for a way to help the farmer without hurting the wolf.">
 </p>
 
-<sub>A recorded run of the demo with Claude Haiku 5.5. A test script typed the direction. The village is drawn by this project. Pictures of commercial games are never shown here.</sub>
+<sub>A recorded run of the demo with Claude Haiku 5.5. A test script typed the direction. The village is drawn by this project.</sub>
 
 It is early: it is slow, it cannot fight, and it has played only the beginning of one real game.
 
@@ -69,6 +69,23 @@ Backseat is something in between: **an interactive film that runs beside you.** 
 
 It is also a study. A long game is a good test for an agent: it must remember people for hours, notice lies, keep a goal, and learn how a strange world works. See [The study](#the-study).
 
+## One system, many games
+
+Backseat is not a bot for one game. The system decides, asks, remembers and shows its thoughts, and it knows no game at all. A test checks that the names of the connected games do not appear in its code. A game is a part that you plug in: how to see it, which keys it has, and a few building blocks such as "talk to".
+
+| Game | What it is for |
+|---|---|
+| [The village](examples/village.py) | A tiny drawn game in this repository, for the demo and the tests |
+| [Archolos](games/archolos) | *The Chronicles of Myrtana: Archolos*, a large free role-playing game for Gothic II. The first real test, seen only through its picture. |
+| Enderal | Planned, to find out what really carries over to a second large game |
+| [Yours](docs/extend.md) | One adapter |
+
+<p align="center">
+<img src="docs/img/archolos.webp" width="900" alt="At the left a scene in the hold of a ship in Archolos, with a choice of two answers. At the right the thoughts of the AI: it walked to Ezekiel to ask him what he knows, and asks first why he is sailing to Archolos.">
+</p>
+
+The same page as in the village, now with Archolos. The picture shows the game *The Chronicles of Myrtana: Archolos*, and the rights to it stay with the makers of the game. The MIT licence of this repository does not cover it.
+
 ## What exists already
 
 The parts are not new. The combination, with a human in the middle, is what this project tries.
@@ -82,22 +99,29 @@ The parts are not new. The combination, with a human in the middle, is what this
 
 ## State
 
-It is early. The core is built and tested. The first real game is *The Chronicles of Myrtana: Archolos*, a large free role-playing game for Gothic II.
+It is early. The system is built and tested. One real game is connected so far.
+
+**The system, the same for every game**
 
 | Part | State |
 |---|---|
-| Core: decide, ask, act, diary, exchangeable memory, character, skills | Built, with tests in a small test game |
-| Archolos: see, walk, reach people, hold conversations | Works in the prologue on a ship. Claude played it to its end without help, in several runs one after the other, and reached chapter 1. In the last 14 tries the right person was reached 14 times, but with two people in one place only. |
+| decide, ask, act, diary, exchangeable memory, character, skills | Built, with tests in a small test game |
 | Steer by typing: directions, answers, stop | Built. First tries with Claude in the test village and in Archolos. |
 | Page to watch, with sound, thoughts and memory | Built. It only shows, you type in the terminal. |
-| Play smoothly | In work. One decision takes about 19 seconds, with the walk and the conversation. |
 | Goals that last for hours and restarts | Built, first tries |
-| Archolos: read the quest log, search chests and bodies | Works, tried on few |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
-| Save before danger, load after a death | Built, first tries |
-| Fights, stairs, long ways | Planned |
 | Voice | Planned |
 | Meta layer (it improves its own notes, skills and settings after playing) | Planned |
+
+**Archolos, the first game**
+
+| Part | State |
+|---|---|
+| See, walk, reach people, hold conversations | Works in the prologue on a ship. Claude played it to its end without help, in several runs one after the other, and reached chapter 1. In the last 14 tries the right person was reached 14 times, but with two people in one place only. |
+| Read the quest log, search chests and bodies | Works, tried on few |
+| Save before danger, load after a death | Built, first tries |
+| Play smoothly | In work. One decision takes about 19 seconds, with the walk and the conversation. |
+| Fights, stairs, long ways | Planned |
 
 What is built, and which test shows it, is in [this table](docs/requirements/TESTS.md). It is written by a program, and the tests fail when it is not true.
 
@@ -182,4 +206,4 @@ Each test names the requirement that it checks. The run stops when something tha
 
 The PI has the vision, decides, and watches the play. AI agents (Claude Code) wrote the code, the requirements and this page.
 
-Licence: [MIT](LICENSE). The games belong to their makers. This repository has no pictures, sounds or files from them, and the project has no connection to them.
+Licence: [MIT](LICENSE). The games belong to their makers. This repository shows one screenshot of Archolos, which the licence does not cover. It has no other pictures, sounds or files from the games, and the project has no connection to them.

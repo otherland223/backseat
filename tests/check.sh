@@ -20,8 +20,8 @@ table() {        # the table of tests is written by a program and not by hand
   cp docs/requirements/TESTS.md "$log.old"; python3 tests/trace.py write || return 1
   cmp docs/requirements/TESTS.md "$log.old"; r=$?; rm -f "$log.old"; [ $r = 0 ] || echo "TESTS.md was old and is new now: commit it"; return $r
 }
-pictures() {     # no picture of a commercial game: only those of the drawn village
-  [ "$(git ls-files | grep -vE '^docs/site/(share\.png|run/[ab][0-9]+\.webp)$' | grep -iE '\.(png|jpe?g|webp|gif|svg|mp4|webm|wav|ogg|mp3)$' | tr '\n' ' ')" = "docs/img/how-it-works.svg docs/img/memory.webp docs/img/slider.svg docs/img/watch.webp " ]
+pictures() {     # only the drawn village, and the one screenshot of Archolos that was allowed by hand
+  [ "$(git ls-files | grep -vE '^docs/site/(share\.png|run/([ab][0-9]+|archolos)\.webp)$' | grep -iE '\.(png|jpe?g|webp|gif|svg|mp4|webm|wav|ogg|mp3)$' | tr '\n' ' ')" = "docs/img/archolos.webp docs/img/how-it-works.svg docs/img/memory.webp docs/img/slider.svg docs/img/watch.webp " ]
 }
 say "Python: names and syntax" uvx -q ruff@0.15.0 check .
 say "shell scripts" scripts
@@ -29,5 +29,5 @@ say "version and list of changes" version
 say "links in the documentation" links
 say "start page is complete" tracked
 say "requirements have code and tests" table
-say "only own pictures" pictures
+say "only pictures that were chosen" pictures
 exit $bad
