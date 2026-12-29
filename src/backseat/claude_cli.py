@@ -5,9 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 
-
-class ModelError(RuntimeError):
-    """The model gave no usable answer. Trying again can help."""
+from .ports import ModelError
 
 
 class NotInstalled(Exception):

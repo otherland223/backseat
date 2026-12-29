@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 230" width="980" height="230" role="img" aria-labelledby="title desc">
-<!-- figure-style:start v1 (managed: edit ~/.claude/skills/figure-style/style-block.svg, then run apply_style.py) -->
+<!-- figure-style:start v1 -->
 <style>
   /* Roles: blue = AI agents, amber = humans, green = automatic or passed, neutral = code and infrastructure, grey dashed = planned or optional */
   .bg { fill: #ffffff; }

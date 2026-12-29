@@ -4,6 +4,9 @@
 cd "$(dirname "$0")/.."; bad=0; log=$(mktemp); trap 'rm -f "$log"' EXIT
 say() { if "${@:2}" > "$log" 2>&1; then echo "ok    $1"; else echo "WRONG $1"; cat "$log"; bad=1; fi; }
 scripts() { for f in $(git ls-files '*.sh'); do bash -n "$f" || return 1; done; }
+tracked() {      # what the workflows and the start page need is in the repository, and not ignored
+  for f in docs/site/{build.sh,index.html,share.png} $(grep -oE '\["[ab][0-9]+"' docs/site/index.html | tr -d '["' | sed 's#.*#docs/site/run/&.webp#'); do git ls-files --error-unmatch "$f" > /dev/null || return 1; done
+}
 version() {      # the same number in the program, in its lock file and at the top of the list of changes
   v=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
   grep -m1 '^## ' CHANGES.md | grep -q "^## $v, " || { echo "CHANGES.md does not start with $v"; return 1; }
@@ -17,13 +20,14 @@ table() {        # the table of tests is written by a program and not by hand
   cp docs/requirements/TESTS.md "$log.old"; python3 tests/trace.py write || return 1
   cmp docs/requirements/TESTS.md "$log.old"; r=$?; rm -f "$log.old"; [ $r = 0 ] || echo "TESTS.md was old and is new now: commit it"; return $r
 }
-pictures() {     # no picture of a commercial game: only the four that were made here
-  [ "$(git ls-files | grep -iE '\.(png|jpe?g|webp|gif|svg|mp4|webm|wav|ogg|mp3)$' | tr '\n' ' ')" = "docs/img/how-it-works.svg docs/img/memory.webp docs/img/slider.svg docs/img/watch.webp " ]
+pictures() {     # no picture of a commercial game: only those of the drawn village
+  [ "$(git ls-files | grep -vE '^docs/site/(share\.png|run/[ab][0-9]+\.webp)$' | grep -iE '\.(png|jpe?g|webp|gif|svg|mp4|webm|wav|ogg|mp3)$' | tr '\n' ' ')" = "docs/img/how-it-works.svg docs/img/memory.webp docs/img/slider.svg docs/img/watch.webp " ]
 }
 say "Python: names and syntax" uvx -q ruff@0.15.0 check .
 say "shell scripts" scripts
 say "version and list of changes" version
 say "links in the documentation" links
+say "start page is complete" tracked
 say "requirements have code and tests" table
 say "only own pictures" pictures
 exit $bad

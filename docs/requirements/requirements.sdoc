@@ -83,7 +83,7 @@ An AI plays a story game. A human sits beside it, steers when they want, plays t
 
 [TEXT]
 STATEMENT: >>>
-NEED is what the user asked for. REQUIREMENT is what the software shall do. Implemented means: built and tested in the small test game. A draft with the words 'Partly built' has code, and an audit of 2026-12-29 found a gap. Archolos is connected through the screen as a first trial. Draft means: a proposal, until the user approves it.
+NEED is what the PI asked for. REQUIREMENT is what the software shall do. Implemented means: built and tested in the small test game. A draft with the words 'Partly built' has code, and an audit of 2026-12-29 found a gap. Archolos is connected through the screen as a first trial. Draft means: a proposal, until the user approves it.
 <<<
 
 [TEXT]
@@ -102,7 +102,7 @@ TITLE: Sit in the back seat
 STATEMENT: >>>
 An AI plays through a game, and I am the backseat player.
 <<<
-SOURCE: User, 2026-12-27
+SOURCE: The PI, 2026-12-27
 
 [NEED]
 UID: N-2
@@ -110,7 +110,7 @@ TITLE: All games
 STATEMENT: >>>
 The project can play all games, not only Gothic games. It is general and modular.
 <<<
-SOURCE: User, 2026-12-27 and 2026-12-29
+SOURCE: The PI, 2026-12-27 and 2026-12-29
 
 [NEED]
 UID: N-3
@@ -118,7 +118,7 @@ TITLE: Archolos first
 STATEMENT: >>>
 I would like to play Archolos with this system.
 <<<
-SOURCE: User, 2026-12-27 and 2026-12-29
+SOURCE: The PI, 2026-12-27 and 2026-12-29
 
 [NEED]
 UID: N-4
@@ -126,7 +126,7 @@ TITLE: Talk to it
 STATEMENT: >>>
 I interact by voice, and maybe with text too.
 <<<
-SOURCE: User, 2026-12-27 and 2026-12-29
+SOURCE: The PI, 2026-12-27 and 2026-12-29
 
 [NEED]
 UID: N-5
@@ -134,7 +134,7 @@ TITLE: Silent or in discussion
 STATEMENT: >>>
 In one mode the model is silent and I do not see its output. In another mode I can discuss with it.
 <<<
-SOURCE: User, 2026-12-27
+SOURCE: The PI, 2026-12-27
 
 [NEED]
 UID: N-6
@@ -142,7 +142,7 @@ TITLE: Steer and play myself
 STATEMENT: >>>
 I steer the player whenever I want, and I can play myself.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-7
@@ -150,7 +150,7 @@ TITLE: Control what I am asked
 STATEMENT: >>>
 I have fine control over the level of decisions that I am asked for, from maximum autonomy to very hesitant. The model classifies each decision: wait for me or not.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-8
@@ -158,7 +158,7 @@ TITLE: Not all-knowing
 STATEMENT: >>>
 The AI experiences the story only as we do it together.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-9
@@ -166,7 +166,7 @@ TITLE: Narrative stream
 STATEMENT: >>>
 I see what the model thinks and decides.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-10
@@ -174,7 +174,7 @@ TITLE: The right level of decisions
 STATEMENT: >>>
 The intelligent model makes high-level decisions. Subsystems do the walking and the combat, so that the model does not say 'press forward' again and again.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-11
@@ -182,7 +182,7 @@ TITLE: Many ways in and out
 STATEMENT: >>>
 Getting the game state and controlling the game are interfaces with several implementations: screen, HUD, in the worst case RAM.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-12
@@ -190,7 +190,7 @@ TITLE: Skills that develop
 STATEMENT: >>>
 The player writes its own skills, such as hunting a wolf, from building blocks. A switch sets whether it may change itself.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-13
@@ -198,7 +198,7 @@ TITLE: Knowledge of the world and of itself
 STATEMENT: >>>
 The player learns facts, lore, quests and controls from what it sees, and also learns about itself and its character.
 <<<
-SOURCE: User, 2026-12-27 and 2026-12-29
+SOURCE: The PI, 2026-12-27 and 2026-12-29
 
 [NEED]
 UID: N-14
@@ -206,7 +206,7 @@ TITLE: A basic start
 STATEMENT: >>>
 The player starts with basic skills and a little context about playing a game, then develops.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-15
@@ -214,7 +214,7 @@ TITLE: Swappable memory and a study
 STATEMENT: >>>
 The memory architecture can be exchanged, so that we can test different ones and make a study of it.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-16
@@ -222,7 +222,7 @@ TITLE: Experience with Langfuse
 STATEMENT: >>>
 Use Langfuse where it really makes sense.
 <<<
-SOURCE: User, 2026-12-28
+SOURCE: The PI, 2026-12-28
 
 [NEED]
 UID: N-17
@@ -230,7 +230,7 @@ TITLE: Written down
 STATEMENT: >>>
 There are requirements and architecture documents.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-18
@@ -238,7 +238,7 @@ TITLE: A character with its own values
 STATEMENT: >>>
 The player can have its own opinions and values. We develop them and adjust them in conversation. A switch makes it completely neutral.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-19
@@ -246,7 +246,7 @@ TITLE: A slider from my long arm to its own player
 STATEMENT: >>>
 I decide with a slider how much the AI player is in the way. At one end it is only a long arm that I talk to, and it turns my words into actions. At the other end it plays by itself.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-20
@@ -254,7 +254,7 @@ TITLE: Role-play by talking
 STATEMENT: >>>
 In a role-playing mode I really talk, and the language model works out from that which dialogue line to pick.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-21
@@ -262,7 +262,7 @@ TITLE: A joy and a study
 STATEMENT: >>>
 The project combines two things. It is a joy to dive into this world and to make a nice product. It is also a study of self-modification, of memory architectures for agents, and of how well agents perform in games like these.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-22
@@ -270,7 +270,7 @@ TITLE: Like an interactive movie, also for others
 STATEMENT: >>>
 The project shall bring joy to me and to others. People can experience a game without having to play it themselves. They do it on the side, like an interactive movie.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-23
@@ -278,7 +278,7 @@ TITLE: Look into the memory
 STATEMENT: >>>
 Whatever memory is plugged in, it has a layer that represents it, so that the user can go through it.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [NEED]
 UID: N-24
@@ -286,7 +286,7 @@ TITLE: A meta layer that learns the game itself
 STATEMENT: >>>
 The system evolves itself and learns the things that a developer finds by hand now, for example that a message pops up when there is a new quest. I want two ways to use this: build all the knowledge before, and then make one nice cinematic playthrough. Or let the agent evolve and learn during the run.
 <<<
-SOURCE: User, 2026-12-29
+SOURCE: The PI, 2026-12-29
 
 [[/SECTION]]
 
@@ -384,7 +384,7 @@ STATEMENT: >>>
 The mind shall give commands with a verb, arguments and a limit. It shall only be offered verbs that the game supports.
 <<<
 RATIONALE: >>>
-In the earlier project ash, the smallest model failed 5 of 5 times with buttons and succeeded 5 of 5 times with 'go to this place'.
+In an earlier project of the PI, the smallest model failed 5 of 5 times with buttons and succeeded 5 of 5 times with 'go to this place'.
 <<<
 VERIFICATION: >>>
 Automated test in the test game.
@@ -1218,7 +1218,7 @@ STATEMENT: >>>
 For 'talk to this person' or 'use this thing', the system shall look, walk, look again, check that the game has selected the right target, and correct itself before it acts. It shall find a way through a door, and remember where a target was that is out of view. The mind shall hear of it only when several tries failed, with the reason.
 <<<
 RATIONALE: >>>
-Partly built. Before, 5 of 13 tries on 2026-12-29 worked, because the player walked once, pressed the key once and did not check who was selected. The user saw this while watching.
+Partly built. Before, 5 of 13 tries on 2026-12-29 worked, because the player walked once, pressed the key once and did not check who was selected. The PI saw this while watching.
 <<<
 VERIFICATION: >>>
 Automated test of the steps. In Archolos: 20 tries with at least 5 persons and things, at least 18 with the right one.
@@ -1988,7 +1988,7 @@ STATEMENT: >>>
 There is no JEPA and no trained adapter before R3.
 <<<
 RATIONALE: >>>
-The engine has routes already. In ash, 99 % of the steps were replayed routes. A model can be added later as a sensor or a building block.
+The engine has routes already. In an earlier project of the PI, 99 % of the steps were replayed routes. A model can be added later as a sensor or a building block.
 <<<
 
 [NON_REQUIREMENT]

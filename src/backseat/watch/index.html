@@ -172,7 +172,7 @@ async function look() {
       await loadMind();
     }
     $("state").className = running ? "on" : "";
-    $("state").textContent = running ? (doing ? `He ${doing}` : "The game is running, but nobody is playing") : newest ? `Nothing is running. Last trial: ${day(newest.to)}` : "No trials yet";
+    $("state").textContent = running ? (doing ? `The AI ${doing}` : "The game is running, but nobody is playing") : newest ? `Nothing is running. Last trial: ${day(newest.to)}` : "No trials yet";
     if (!chosen) caption();
   } catch { broken = true; round = 0; $("state").className = ""; $("state").textContent = "No connection. Trying again"; }
   setTimeout(look, 1000);

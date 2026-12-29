@@ -436,7 +436,7 @@ STATEMENT: >>>
 The mind sets goals and gives commands of about 10 to 120 seconds. Code does the movement.
 <<<
 RATIONALE: >>>
-No study compared all levels in a 3D role-playing game. This is a judgement from ash and from research on agents with skills.
+No study compared all levels in a 3D role-playing game. This is a judgement from an earlier project of the PI and from research on agents with skills.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -524,7 +524,7 @@ STATEMENT: >>>
 The main way is the picture of the screen, the keyboard and the mouse. A plugin such as ZenGin DevBridge is optional: as a referee in tests, or when walking by sight fails.
 <<<
 RATIONALE: >>>
-Choice of the user, 2026-12-29. It works for more games, and the AI sees only what the human sees. It is harder: walking, combat and the check of success depend on the picture.
+Choice of the PI, 2026-12-29. It works for more games, and the AI sees only what the human sees. It is harder: walking, combat and the check of success depend on the picture.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -628,7 +628,7 @@ STATEMENT: >>>
 Only the manual and the controls, or also reviews and tips without story?
 <<<
 RATIONALE: >>>
-The user asked for a bit of research. Tips can spoil the story.
+The PI asked for a bit of research. Tips can spoil the story.
 <<<
 RELATIONS:
 - TYPE: Parent

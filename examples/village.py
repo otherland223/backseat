@@ -203,7 +203,7 @@ def main():
         if mind.cwd:
             shutil.rmtree(mind.cwd, ignore_errors=True)
     n = max(len(mind.calls), 1)
-    end = {"model": a.model, "adapter": a.adapter, "turns": len(log), "quest": game.quest,
+    end = {"model": a.model if a.mind == "claude" else "rules", "adapter": a.adapter, "turns": len(log), "quest": game.quest,
            "paid": game.paid, "kills": game.kills, "knocked_out": game.knocked_out,
            "api_price_usd": round(sum(c["cost"] for c in mind.calls), 4),
            "seconds_per_decision": round(sum(c["ms"] for c in mind.calls) / n / 1000, 1),

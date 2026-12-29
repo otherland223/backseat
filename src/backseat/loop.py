@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Callable
 
-from .claude_cli import ModelError
+from .ports import ModelError
 from .session import Session
 
 TRIES = 3
@@ -28,7 +28,7 @@ def play(session: Session, decisions: int, after: Callable[[int], bool | None] =
         if session.decisions > before:
             if after(session.decisions):
                 return
-        elif getattr(session.human, "gone", False):
-            return                      # it waits for an answer, and nobody is there to give one
+        elif session.waits_for_human and getattr(session.human, "gone", False):
+            return                      # nobody is there to answer
         else:
-            time.sleep(rest)            # stopped, or it waits for the human
+            time.sleep(rest if session.waits_for_human else 0)

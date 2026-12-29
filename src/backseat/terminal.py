@@ -92,6 +92,9 @@ class Terminal:
             self._answers.get()
         self._asked = True
         try:
-            return not self.gone and str(self._answers.get()).lower() in ("y", "yes")
+            answer = "" if self.gone else (self._answers.get() or "")
+            if answer.lower() not in ("", "y", "yes", "n", "no"):
+                self.session.say(answer)             # own words are a direction, and no permission
+            return answer.lower() in ("y", "yes")
         finally:
             self._asked = False

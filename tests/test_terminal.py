@@ -91,6 +91,68 @@ def test_the_loop_tries_again_after_a_bad_answer_but_not_for_ever():  # R-MIND-2
     assert len(bad) == 6
 
 
+def test_a_last_direction_is_still_heard_when_the_keyboard_is_closed():  # R-STEER-4
+    _, s, _ = make(engine_adapter, preset="watch")
+    s.human = Terminal(show=lambda x: None)
+    s.human.gone = True
+    good, first = s.mind.decide, [1]
+
+    def decide(situation):
+        if first:
+            first.pop()
+            s.say("be careful")                          # while it thinks, and then the input ends
+        return good(situation)
+    s.mind.decide = decide
+    play(s, 3, show=lambda t: None, rest=0)
+    assert s.decisions == 3 and any("be careful" in x.human_said for x in s.mind.saw)
+
+
+def test_the_player_hears_that_its_action_broke_off():  # R-MIND-2
+    _, s, _ = make(engine_adapter, preset="watch")
+    run, broken = s.body.run, [1]
+
+    def fails(*a):
+        if broken:
+            broken.pop()
+            raise ModelError("the eyes gave no answer")
+        return run(*a)
+    s.body.run = fails
+    play(s, 2, show=lambda t: None, rest=0)
+    assert "broke off" in str(s.mind.saw[1].news) and "broke off" in str(s.diary.recent(9))
+
+
+def test_own_words_are_no_permission_but_they_are_heard():  # R-STEER-4, R-SKILL-4
+    t, s = terminal()
+    got = []
+    asking = threading.Thread(target=lambda: got.append(t.approve(type("R", (), {"name": "n", "about": "a"}))))
+    asking.start()
+    while not t._asked:
+        time.sleep(0.001)
+    t.hear("wait, do not attack him")
+    asking.join(5)
+    s.turn()
+    assert got == [False] and s.mind.saw[-1].human_said == ["wait, do not attack him"]
+
+
+def test_the_human_can_speak_while_the_player_looks_up_a_name():  # R-STEER-4
+    _, s, _ = make(engine_adapter)
+    stop, wrong = [], []
+
+    def look_up():
+        try:
+            while not stop:
+                s.world.knows("nobody"), s.goals.for_mind(), s.show()
+        except RuntimeError as e:
+            wrong.append(e)
+    t = threading.Thread(target=look_up)
+    t.start()
+    for i in range(400):
+        s.say(f"word {i}")
+    stop.append(1)
+    t.join(5)
+    assert not wrong
+
+
 def test_the_loop_ends_when_nobody_can_answer():  # R-ASK-1
     _, s, _ = make(engine_adapter, preset="director")
     good = s.mind.decide

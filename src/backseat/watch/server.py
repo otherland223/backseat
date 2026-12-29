@@ -13,12 +13,14 @@ import re
 import sqlite3
 import threading
 import time
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 import cv2
 
 PAGE = pathlib.Path(__file__).with_name("index.html")
+MOST_STREAMS = 8        # pictures and sound of all viewers together
 RUN = re.compile(r"[a-z]+-\d{8}-\d{6}")
 PER_SECOND = 12
 
@@ -104,15 +106,20 @@ def trials(root: pathlib.Path) -> list[dict]:
     out = []
     for folder in sorted(root.glob("*-*-*/"), reverse=True):
         if RUN.fullmatch(folder.name) and (folder / "diary.sqlite").exists():
-            all_ = events(folder)
-            if all_:
-                out.append({"name": folder.name, "from": all_[0]["at"], "to": all_[-1]["at"],
-                            "decisions": sum(e["kind"] == "decision" for e in all_)})
+            try:
+                with closing(sqlite3.connect(f"file:{folder / 'diary.sqlite'}?mode=ro", uri=True, timeout=1)) as db:
+                    first, last, n = db.execute("select min(at), max(at), sum(kind='decision') from event").fetchone()
+            except sqlite3.OperationalError:      # busy or half written: the page asks again
+                continue
+            if first is not None:
+                out.append({"name": folder.name, "from": first, "to": last, "decisions": n})
     return sorted(out, key=lambda t: t["to"], reverse=True)      # an old run can go on
 
 
 def make_server(address, root: pathlib.Path, live: Live, hosts: set[str],
                 open_sound=lambda: None) -> ThreadingHTTPServer:
+    streams = threading.BoundedSemaphore(MOST_STREAMS)
+
     class Handler(BaseHTTPRequestHandler):
         timeout = 20
 
@@ -139,6 +146,9 @@ def make_server(address, root: pathlib.Path, live: Live, hosts: set[str],
             # A foreign web page must not read this one through a name of its own.
             if self.headers.get("Host", "").rsplit(":", 1)[0] not in hosts:
                 return self._send(b"unknown host", "text/plain", 403)
+            # It could not read an answer, but it could start a stream here again and again.
+            if self.headers.get("Sec-Fetch-Site") == "cross-site" and self.headers.get("Sec-Fetch-Mode") != "navigate":
+                return self._send(b"not for other pages", "text/plain", 403)
             url = urlsplit(self.path)
             query = {k: v[0] for k, v in parse_qs(url.query).items()}
             name = query.get("trial", "")
@@ -165,13 +175,21 @@ def make_server(address, root: pathlib.Path, live: Live, hosts: set[str],
                 if frame is not None:
                     return self._send(jpeg(frame, 85), "image/jpeg")
             if url.path == "/live":
-                return self._live()
+                return self._limited(self._live)
             if url.path == "/sound":
-                return self._sound()
+                return self._limited(self._sound)
             self._send(b"not found", "text/plain", 404)
 
         def _json(self, data):
             self._send(json.dumps(data).encode(), "application/json")
+
+        def _limited(self, stream):
+            if not streams.acquire(blocking=False):
+                return self._send(b"too many viewers", "text/plain", 503)
+            try:
+                stream()
+            finally:
+                streams.release()
 
         def _live(self):
             self.send_response(200)

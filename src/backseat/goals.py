@@ -43,7 +43,7 @@ class Goals:
         if c.state not in STATES or c.source not in SOURCES:
             return "", {}
         text = " ".join(c.text.split())[:200]
-        number = c.id or next((n for n, g in self.all.items() if g.state == "open" and _same(g.text) == _same(text)), 0)
+        number = c.id or next((n for n, g in list(self.all.items()) if g.state == "open" and _same(g.text) == _same(text)), 0)
         old = self.all.get(number)
         if old is None:
             if number or not text or c.state != "open" or len(self.open()) >= MOST_OPEN:
@@ -65,18 +65,18 @@ class Goals:
         self.all[data["id"]] = Goal(data["text"], data["source"], data["state"], data["why"])
 
     def open(self) -> dict[int, Goal]:
-        return {n: g for n, g in self.all.items() if g.state == "open"}
+        return {n: g for n, g in list(self.all.items()) if g.state == "open"}
 
     def for_mind(self) -> list[dict]:
         """All open goals, and the last closed ones, so that it does not begin them again."""
-        closed = [n for n, g in self.all.items() if g.state != "open"][-5:]
-        return [{"id": n, "text": g.text, "state": g.state, "from": g.source} for n, g in self.all.items()
+        closed = [n for n, g in list(self.all.items()) if g.state != "open"][-5:]
+        return [{"id": n, "text": g.text, "state": g.state, "from": g.source} for n, g in list(self.all.items())
                 if g.state == "open" or n in closed]
 
     def show(self) -> dict:
         """A page for a human to read, in the same form as those of a memory."""
         who = {"person": "somebody in the game", "game": "the quest log", "human": "you", "self": "itself"}
-        order = sorted(self.all.items(), key=lambda x: (x[1].state == "open", x[0]))      # the page shows the last first
+        order = sorted(list(self.all.items()), key=lambda x: (x[1].state == "open", x[0]))      # the page shows the last first
         return {"title": "Its goals", "about": "", "items": [
             {"text": g.text if g.state == "open" else f"{g.text} ({g.state})",
              "note": f"from {who[g.source]}" + (f", because: {g.why}" if g.why else "")} for _, g in order]}

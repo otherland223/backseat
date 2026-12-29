@@ -15,13 +15,13 @@ from Xlib.ext import xtest
 
 
 def find_display() -> str:
-    """The X display of the game inside gamescope. Never the desktop of the user."""
+    """The X display inside the gamescope that a start script began with BACKSEAT=1. Never the desktop, never another game."""
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             env = open(f"/proc/{pid}/environ", "rb").read()
         except OSError:
             continue
-        if b"GAMESCOPE_LIMITER_FILE=" in env and (m := re.search(rb"(?:^|\0)DISPLAY=(:\d+)", env)):
+        if b"GAMESCOPE_LIMITER_FILE=" in env and b"BACKSEAT=1" in env and (m := re.search(rb"(?:^|\0)DISPLAY=(:\d+)", env)):
             if m[1] not in (b":0", os.environ.get("DISPLAY", "").encode()):
                 return m[1].decode()
     raise SystemExit("no game is running on an invisible screen")

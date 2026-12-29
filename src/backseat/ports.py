@@ -42,6 +42,10 @@ class Command:
     max_ticks: int = 200
 
 
+class ModelError(RuntimeError):
+    """A model gave no usable answer. The play loop tries again."""
+
+
 class Status(Enum):
     DONE = "done"
     FAILED = "failed"

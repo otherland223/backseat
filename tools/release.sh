@@ -18,6 +18,7 @@ git add -A
 all=$(paste -sd'|' "$words")
 # the address of the repository and of its pages may have the name of the account
 if git grep --cached -nIiE "$all" | sed -E 's#(github\.com|github/v/release)/[a-z0-9]+/backseat##g; s#https://[a-z0-9]+\.github\.io/backseat/##g' | grep -iE "$all"; then echo "PRIVATE WORDS, nothing was sent"; exit 1; fi
+if { echo "$1"; git diff --cached --name-only; git log --format=%B%an%ae%cn%ce -p origin/main..HEAD 2>/dev/null; } | sed -E 's#(github\.com|github/v/release)/[a-z0-9]+/backseat##g; s#https://[a-z0-9]+\.github\.io/backseat/##g; s#[0-9]+\+[a-z0-9]+@users\.noreply\.github\.com##g' | grep -niE "$all"; then echo "PRIVATE WORDS in the text, a file name or a commit that was not sent yet"; exit 1; fi
 tests/check.sh; uv run -q pytest -q
 git add -A; git diff --cached --quiet || git commit -qm "$1"
 git push -q -u origin main

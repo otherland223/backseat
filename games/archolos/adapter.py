@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "games")]
 from screen import Screen  # noqa: E402
 
-from backseat.ports import Access, Command, Event, Fact, Result, Status  # noqa: E402
+from backseat.ports import Access, Command, Event, Fact, ModelError, Result, Status  # noqa: E402
 from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
 from backseat.sight.camera import Camera  # noqa: E402
 from backseat.sight.eyes import LOOK, THINGS, Eyes  # noqa: E402
@@ -166,9 +166,18 @@ class Watcher:
         while self.boxes:
             some, self.boxes = self.boxes[:8], self.boxes[8:]
             self.reading.append(self.pool.submit(
-                self.eyes.ask, np.vstack(some), f"{len(some)} text boxes of a game, one below the other. Write "
+                self._read, np.vstack(some), f"{len(some)} text boxes of a game, one below the other. Write "
                 "each as one line, in this order. The name above the text is the speaker. Without "
                 "a name, the speaker is Hero.", LINES))
+
+    def _read(self, *question) -> dict:
+        for _ in range(3):
+            try:
+                return self.eyes.ask(*question)
+            except ModelError:
+                continue
+        # The memory must not look complete when it is not.
+        return {"lines": [{"speaker": "Somebody", "text": "... (not understood)"}]}
 
     def events(self):
         self.read_boxes()

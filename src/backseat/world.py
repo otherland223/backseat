@@ -37,7 +37,7 @@ class World:
 
     def knows(self, name: str) -> bool:
         name = plain(name)
-        return bool(name.strip()) and any(name in text for text in self._known)
+        return bool(name.strip()) and any(name in text for text in list(self._known))      # the human can speak at the same time
 
     def _merge(self, player_only: bool) -> View:
         best: dict[str, Fact] = {}

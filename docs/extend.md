@@ -83,6 +83,8 @@ class FirstIdea:
         return Decision("routine", (situation.possible_now[0],), why="it was the first", reversible=True)
 ```
 
+When your model gives no usable answer, raise `ModelError` from [`ports.py`](../src/backseat/ports.py). Then the play loop tries again. In a game that is played by its picture, the eyes are a separate model: see [`eyes.py`](../src/backseat/sight/eyes.py).
+
 [`claude_mind.py`](../src/backseat/claude_mind.py) shows how a language model is asked, and how a bad answer is repaired.
 
 ## Another memory

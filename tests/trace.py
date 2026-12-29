@@ -26,7 +26,7 @@ def requirements():
     for block in re.split(r"\n(?=\[\[?/?[A-Z_]+\]\]?\n)", (DOCS / "requirements.sdoc").read_text()):
         if block.startswith("[REQUIREMENT]"):
             f = dict(re.findall(r"^(UID|STATUS|RELEASE|TITLE): (.*)$", block, re.M))
-            out[f["UID"]] = f | {"tests": [], "manual": [], "code": [], "places": []}
+            out[f["UID"]] = f | {"PARTLY": "\nPartly built" in block, "tests": [], "manual": [], "code": [], "places": []}
     return out
 
 
@@ -85,10 +85,11 @@ def main(write, copy):
     wrong += [f"{r} ({f['TITLE']}) has no test and no manual check" for r, f in built.items() if not f["tests"] and not f["manual"]]
     wrong += [f"{r} ({f['TITLE']}) is named in no source file" for r, f in built.items() if not f["code"]]
     auto = sum(bool(f["tests"]) for f in built.values())
-    line = f"{len(built)} requirements are built. {auto} have an automated test, {len(built) - auto} only a manual check. {len(need) - len(built)} are drafts, not built yet."
+    partly = [r for r, f in need.items() if f["STATUS"] == "Draft" and f["PARTLY"]]
+    line = f"{len(built)} requirements are built. {auto} have an automated test, {len(built) - auto} only a manual check. {len(partly)} are partly built. {len(need) - len(built) - len(partly)} are not built yet."
     rows = [f"| {r} | {f['TITLE']} | {'<br>'.join(f['code'])} | {'<br>'.join(f['tests']) or 'none'} | {'<br>'.join(f['manual'])} |" for r, f in built.items()]
     page = ("# From each requirement to its code and tests\n\nWritten by `tests/trace.py write`. Do not edit. The requirements are in [requirements.sdoc](requirements.sdoc), the manual checks in [manual-checks.md](manual-checks.md).\n\n"
-            + line + "\n\n| Requirement | Title | Code | Automated tests | Manual checks |\n|---|---|---|---|---|\n" + "\n".join(rows) + "\n\nNot built yet: " + ", ".join(r for r in need if r not in built) + ".\n")
+            + line + "\n\n| Requirement | Title | Code | Automated tests | Manual checks |\n|---|---|---|---|---|\n" + "\n".join(rows) + "\n\nPartly built, the text of each requirement says what is missing: " + ", ".join(partly) + ".\n\nNot built yet: " + ", ".join(r for r in need if r not in built and r not in partly) + ".\n")
     if write:
         (DOCS / "TESTS.md").write_text(page)
     elif (DOCS / "TESTS.md").read_text() != page:

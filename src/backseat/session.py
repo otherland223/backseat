@@ -11,7 +11,7 @@ from .character import Character
 from .gate import Decision, Gate, Level
 from .goals import GoalChange, Goals
 from .memory import Diary
-from .ports import Command, Event, Memory, Result, Status
+from .ports import Command, Event, Memory, ModelError, Result, Status
 from .primer import primer
 from .skills import Recipe, SelfModification
 from .world import World
@@ -105,6 +105,10 @@ class Session:
         self.paused = self.helped = True
         self.body.stop("stopped by the human")
         self._record(Event("human", "stop", "human"))
+
+    @property
+    def waits_for_human(self) -> bool:
+        return self.paused or self._waiting is not None or self.body.owner != "ai"
 
     def go_on(self) -> None:
         with self._lock:
@@ -318,9 +322,17 @@ class Session:
         command = d.options[choice]
         self._log("decision", t, choice, level, by)
         self.decisions += 1
-        result = self.body.run(command, self.on_tick, since)
-        self._done = [*self._done, command.verb][-10:] if result.status is Status.DONE else []
+        try:
+            result = self.body.run(command, self.on_tick, since)
+        except ModelError as e:          # the player has to know that its action broke off
+            self._finish(command, Result(Status.FAILED, "broke off, because a look at the game gave no answer"))
+            raise e
         self._listen()
+        self._finish(command, result)
+        return result
+
+    def _finish(self, command: Command, result: Result) -> None:
+        self._done = [*self._done, command.verb][-10:] if result.status is Status.DONE else []
         text = f"{command.verb} {result.status.value} {result.reason}".strip()
         self._news.append(text)
         self._record(Event("result", text))
@@ -330,4 +342,3 @@ class Session:
             self._record(Event("skill", text, "ai"))
             self._tell(text)
         self.body.news.clear()
-        return result
