@@ -41,7 +41,7 @@ def tests():
 
 def code():
     """Source files and the requirements that they name."""
-    for d in ("src/backseat", "docs", "tests"):
+    for d in ("src/backseat", "games", "docs", "tests"):
         for f in sorted((ROOT / d).rglob("*")):
             if f.suffix in (".py", ".js", ".css", ".sh", ".yaml", ".toml") and "__pycache__" not in f.parts and (m := re.search(rf"^(?:#|/\*) Requirements: ({IDS})", f.read_text(), re.M)):
                 yield str(f.relative_to(ROOT)), ids(m[1])

@@ -29,5 +29,6 @@ change that they need (note, skill, setting, code).
 - After a restart the player did not know the story any more, because each run began with an empty diary.
 - A loot window with one table instead of two was not noticed. Its title, the name of a dead animal, was taken for a living one for 17 decisions.
 - Glints on the water were taken for things to pick up, and following them led the hero out to the open sea.
+- Four tests seemed to show that nothing can be drawn over the game. The boxes were there, but the command for the test pictures left them out. A program known to work, tested in the same way, showed it.
 - A test of the keys left the hero under water, and he drowned. Another test replaced the only quick save of the story.
 - "Stop" was still obeyed after "go on", because nobody told the player that it may go on.

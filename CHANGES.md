@@ -1,5 +1,13 @@
 # Changes
 
+## 0.8.0, 29 December 2026
+
+- Questions, your own words and short notes are shown on top of the picture of the game. So the page is not needed when you sit at the game or stream it.
+- New keys in the game: a number answers a question, F2 writes to the AI, F3 shows its thoughts. The game does not get these keys.
+- Archolos starts on the whole screen. `start.sh --window` uses a window.
+- The possible answers are written in plain words, for example "Go to: the cave".
+- When the game is closed, the player ends with a clear message.
+
 ## 0.7.0, 29 December 2026
 
 - Take control: press any key in the window of the game, and the AI lets go at once and watches. F10, "your turn" or the page gives the controls back.

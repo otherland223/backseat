@@ -116,6 +116,7 @@ class Session:
                 world.learn(key)
             if e.kind not in self.OWN:
                 world.learn(e.text)
+        self.writing = False            # the human is writing to it, so it waits
         self._said: list[str] = []
         self._news: list[str] = []
 
@@ -135,9 +136,18 @@ class Session:
         self.body.stop("stopped by the human")
         self._record(Event("human", "stop", "human"))
 
+    def write(self, on: bool) -> None:
+        """The human begins or ends to write in the game. Meanwhile the AI presses no key, and an open question stays open."""
+        q = getattr(self.human, "question", None)
+        self.writing = on
+        if on and q:
+            self.human.hold(q["number"])
+        elif on and self.body.owner == "ai":
+            self.body.stop("the human is writing")
+
     @property
     def waits_for_human(self) -> bool:
-        return self.paused or self._waiting is not None or self.body.owner != "ai"
+        return self.paused or self.writing or self._waiting is not None or self.body.owner != "ai"
 
     def take_over(self, answering: bool = False) -> None:
         """The human plays from now on. The AI lets go of all keys and only watches."""
@@ -403,8 +413,8 @@ class Session:
         self.last_seen = now
         if self.body.owner != "ai":
             return Result(Status.INTERRUPTED, "human has the controls")
-        if self.paused:
-            return Result(Status.INTERRUPTED, "stopped by the human")
+        if self.paused or self.writing:
+            return Result(Status.INTERRUPTED, "stopped by the human" if self.paused else "the human is writing")
 
         t, answer, asked = self._waiting, None, False
         if t is not None:

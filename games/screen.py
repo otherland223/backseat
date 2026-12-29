@@ -16,8 +16,8 @@ from Xlib.ext import xtest
 from hands import Own
 
 
-def find_display() -> str:
-    """The X display inside the gamescope that a start script began with BACKSEAT=1. Never the desktop, never another game."""
+def find_game() -> tuple[str, str]:
+    """The X and the Wayland display inside the gamescope that a start script began with BACKSEAT=1. Never the desktop, never another game."""
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             env = open(f"/proc/{pid}/environ", "rb").read()
@@ -25,13 +25,14 @@ def find_display() -> str:
             continue
         if b"GAMESCOPE_LIMITER_FILE=" in env and b"BACKSEAT=1" in env and (m := re.search(rb"(?:^|\0)DISPLAY=(:\d+)", env)):
             if m[1] not in (b":0", os.environ.get("DISPLAY", "").encode()):
-                return m[1].decode()
-    raise SystemExit("no game is running on an invisible screen")
+                w = re.search(rb"(?:^|\0)GAMESCOPE_WAYLAND_DISPLAY=([^\0]+)", env)
+                return m[1].decode(), w[1].decode() if w else "gamescope-0"
+    raise SystemExit("no game is running")
 
 
 class Screen:
     def __init__(self):
-        self.name = find_display()
+        self.name, self.wayland = find_game()
         self.d, self.own = display.Display(self.name), Own()
 
     def _key(self, name, down):
@@ -115,7 +116,7 @@ class Screen:
         if os.path.exists(path):
             os.remove(path)
         subprocess.run(["gamescopectl", "screenshot", path], capture_output=True, timeout=10,
-                       env={**os.environ, "GAMESCOPE_WAYLAND_DISPLAY": "gamescope-0"})
+                       env={**os.environ, "GAMESCOPE_WAYLAND_DISPLAY": self.wayland})
         for _ in range(50):
             if os.path.exists(path) and os.path.getsize(path):
                 time.sleep(0.15)

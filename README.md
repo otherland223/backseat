@@ -108,10 +108,10 @@ When the AI wants a decision from you, it opens a **decision point**: what is to
 | | Pick the line in the game with your own keyboard | Built, tried in one conversation |
 | give a direction | Type it, on the page or in the terminal | Built |
 | | Say it | Planned |
-| play yourself | Press any key in the game. The AI lets go at once, and watches until you press F10 or give control back on the page. | Built. In Archolos it was tested with keys from a second program, not by a person yet. |
+| play yourself | Press any key in the game. The AI lets go at once, and watches until you press F10 or give control back on the page. | Built. Tried once by a person in Archolos, through game streaming. |
 | do nothing | The AI goes on, or waits for you. That is a setting. | Built |
 
-There are two places to sit. At the **computer of the game**, you can use the game itself, with your own keyboard and mouse. At **another computer**, the page brings you picture, sound and questions. To play from there, a program for game streaming such as [Sunshine](https://github.com/LizardByte/Sunshine) is the plan, because it is made for this. That was not tried yet.
+There are two places to sit. At the **computer of the game**, you can use the game itself, with your own keyboard and mouse. At **another computer**, the page brings you picture, sound and questions. To play from there, a program for game streaming such as [Sunshine](https://github.com/LizardByte/Sunshine) is the plan, because it is made for this. A first try with it worked, and the questions are on the picture there too.
 
 ## State
 
@@ -124,7 +124,7 @@ The core works and has tests. Archolos is the only real game that is connected s
 | decide, ask, act, diary, exchangeable memory, character, skills | Built, with tests in a small test game |
 | Steer by typing: directions, answers, stop | Built. First tries with Claude in the test village and in Archolos. |
 | Page to watch, with sound. Thoughts and memory can be opened | Built. `--silent` keeps the thoughts out of the terminal too. |
-| Take over and play yourself, at the computer of the game or from another one | Built, with first tests in Archolos. Not tried by a person or through game streaming yet |
+| Take over and play yourself, at the computer of the game or from another one | Built, tried once in Archolos through game streaming |
 | Goals that last for hours and restarts | Built, first tries |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
 | Questions on the page, with a sound, answers and directions | Built. You set how often it asks, and how long it waits: until you answer, or for example one minute. |
@@ -213,7 +213,7 @@ Until the meta layer exists, people and Claude Code find the mistakes by watchin
 
 ## Play Archolos with it
 
-You need Linux, the free game "The Chronicles Of Myrtana: Archolos" from Steam, the game Gothic II that it is built on, [gamescope](https://github.com/ValveSoftware/gamescope) and Claude Code. The game runs in a window. With `--hidden` it runs on an invisible screen, and you watch on the page. The start scripts are written for one computer and may need changes on yours.
+You need Linux, the free game "The Chronicles Of Myrtana: Archolos" from Steam, the game Gothic II that it is built on, [gamescope](https://github.com/ValveSoftware/gamescope) and Claude Code. The game runs on the whole screen, or in a window with `--window`. Questions appear on top of the picture: a number answers, F2 lets you write to the AI, F3 shows its thoughts. With `--hidden` the game runs on an invisible screen, and you watch on the page. The start scripts are written for one computer and may need changes on yours.
 
 ```sh
 games/archolos/start.sh                                         # Steam has to run

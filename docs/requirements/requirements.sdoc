@@ -956,7 +956,7 @@ STATEMENT: >>>
 The human shall be able to take over at any time by pressing a key, a mouse button or a button of the gamepad in the window of the game. Moving the mouse alone shall not count, because it also happens by accident. The AI shall let go of all keys at once and only watch. It shall go on only when the human gives the controls back, and then know what has happened.
 <<<
 RATIONALE: >>>
-Partly built: the core can hand over the controls, watch and take them back, tested in the test game. In Archolos, keys and clicks are noticed, and the AI lets go in less than a millisecond after that. This was tested with a second program that pressed the keys. A human at a visible window has not tried it yet, and a gamepad is missing.
+Partly built: the core can hand over the controls, watch and take them back, tested in the test game. In Archolos, keys and clicks are noticed, and the AI lets go in less than a millisecond after that. A person tried it once, through Sunshine and Moonlight. A gamepad is missing.
 <<<
 VERIFICATION: >>>
 In Archolos: take over during a walk, in a conversation and while it thinks. Within 0.2 seconds no key of the AI is held. After ten minutes of own play it names what happened.
@@ -977,7 +977,7 @@ STATEMENT: >>>
 From another computer the human shall be able to play through a program for game streaming, such as Sunshine with Moonlight. Taking over shall work there in the same way as at the computer of the game. The page shall show who has the controls, and shall have a button to take them and to give them back.
 <<<
 RATIONALE: >>>
-Partly built: the page shows who plays and has the button. Playing through Sunshine was not tried yet. The page itself sends no keys to the game (D-15).
+Partly built: the page shows who plays and has the button. Taking over through Sunshine and Moonlight was tried once and worked. The delay is not measured. The page itself sends no keys to the game (D-15).
 <<<
 VERIFICATION: >>>
 In Archolos from a second computer: walk to a person, talk and open the inventory. The delay from key to picture is measured. Pull the network: no key stays held.
@@ -1063,6 +1063,25 @@ RELATIONS:
   VALUE: N-5
 - TYPE: Parent
   VALUE: N-22
+
+[REQUIREMENT]
+UID: R-TELL-12
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R3
+TITLE: Questions on top of the picture of the game
+STATEMENT: >>>
+In the window of the game the system shall show open questions, the words that the human writes, and short notes about who plays, on top of the picture. The thoughts of the AI shall appear there only when the human asks for them. The keys for this shall not reach the game, and the AI shall not see these boxes.
+<<<
+RATIONALE: >>>
+Who plays at the computer of the game, or through a program for game streaming, sees only the window of the game. A second window beside it takes away the feeling of a film. The page stays for watching at the side, and both show the same question.
+<<<
+VERIFICATION: >>>
+Automated tests for the keys and the places of the boxes. Manual check in gamescope at two sizes of the window.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-26
 
 [REQUIREMENT]
 UID: R-TELL-7

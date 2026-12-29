@@ -41,6 +41,9 @@ class Terminal:
         """Nobody can answer any more."""
         return self.closed and not self.page
 
+    PLAIN = {"go_to": "Go to: {}", "interact": "Talk to, take or use: {}", "turn": "Look {}", "save_game": "Save the game",
+             "load_game": "Go back to the last save", "read_quests": "Read the quest log", "swim_up": "Swim up",
+             "take_all": "Take everything", "close_window": "Close this window"}
     _LOOK = object()                                # no answer, but something has changed
 
     def join(self, session) -> None:
@@ -153,7 +156,10 @@ class Terminal:
         lines, index = (self.session.last_seen if self.session else {}).get("dialogue.choices", ()), command.args.get("index")
         if isinstance(index, int) and 0 <= index < len(lines):
             return f'"{lines[index]}"'
-        return " ".join([command.verb, *map(str, command.args.values())]).replace("_", " ")
+        about = " ".join(map(str, command.args.values()))
+        if command.verb in self.PLAIN:
+            return self.PLAIN[command.verb].format(about)
+        return f"{command.verb} {about}".strip().replace("_", " ")
 
     def approve(self, recipe) -> bool:
         self.show(f"\n    New skill {recipe.name}: {recipe.about}. Allow it? (yes or no)")

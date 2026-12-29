@@ -1,12 +1,12 @@
 #!/bin/bash
 # Starts Archolos. Steam must be running.
-#   start.sh             in a window, so that you can take over and play at any time
-#   start.sh --full      on the whole screen
+#   start.sh             on the whole screen, so that you can take over and play at any time
+#   start.sh --window    in a window
 #   start.sh --hidden    on an invisible screen: the desktop is not used, and you watch on the page
 set -euo pipefail
 case "${1:-}" in
-  "") SHOW=(-W 1600 -H 900) ;;
-  --full) SHOW=(-f) ;;
+  "") SHOW=(-f) ;;
+  --window) SHOW=(-W 1600 -H 900) ;;
   --hidden) SHOW=(--backend headless -W 1280 -H 720) ;;
   *) echo "unknown: $1"; exit 1 ;;
 esac

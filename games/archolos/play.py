@@ -12,7 +12,9 @@ import threading
 import time
 
 from adapter import ROOT, adapter, air, has_choices, in_world
-from hands import GIVE_BACK, Hands, listen
+from hands import Hands, listen
+from overlay import Overlay
+from Xlib.error import ConnectionClosedError, XError
 
 from backseat import record
 from backseat.body import Body
@@ -103,16 +105,24 @@ if (folder / "character.json").exists():
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character)
-s.silent, link, no_hands = a.silent, None, threading.Event()
+s.silent, link, boxes, no_hands = a.silent, None, None, threading.Event()
 try:
     think = mind.decide
-    mind.decide = lambda situation: (sensors[0].doing("thinks about what to do"), think(situation))[1]
+
+    def decide(situation):
+        sensors[0].doing("thinks about what to do")
+        d = think(situation)
+        if boxes:
+            boxes.thought = d.why
+        return d
+    mind.decide = decide
     human.join(s)
     link, eye = Link(folder, human, s), sensors[0]
     s.on_controls, eye.answered = eye.controls, s.hand_back
-    threading.Thread(target=listen, args=(eye.screen.name, eye.screen.own, Hands(s, lambda: has_choices(eye.screen.frame())).pressed,
-                                          no_hands), daemon=True).start()
-    print(f"    To play yourself, press any key in the game. {GIVE_BACK} gives the controls back.")
+    hands = Hands(s, lambda: has_choices(eye.screen.frame()))
+    threading.Thread(target=listen, args=(eye.screen.name, eye.screen.own, hands.pressed, no_hands), daemon=True).start()
+    boxes = Overlay(eye.screen.name, eye.screen.wayland, hands)
+    print("    In the game: any key to play yourself, F10 to give the controls back, F2 to tell it something, F3 for its thoughts.")
 
     def after(n):
         calls = mind.calls + sensors[0].eyes.calls
@@ -124,9 +134,16 @@ try:
     play(s, s.decisions + a.turns, after, spent=lambda: record.spent(mind.calls + sensors[0].eyes.calls), limit=a.limit)
 except (ModelError, NotInstalled) as e:
     print(f"\n{e}")
+except (XError, ConnectionClosedError):
+    print("\nThe game was closed. It goes on from the last save.")
 finally:
     no_hands.set()
-    keys.release_all()
+    try:
+        keys.release_all()
+    except (XError, ConnectionClosedError):
+        pass                                              # the game is closed, so no key is held
+    if boxes:
+        boxes.close()
     if link:
         link.close()
     (folder / "doing.txt").unlink(missing_ok=True)
