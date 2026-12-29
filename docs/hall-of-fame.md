@@ -1,6 +1,6 @@
 # Hall of fame
 
-The best mistakes of the AI while it learns to play. All of them are real, and the quotes are its own words, some of them shortened. Most were good for something: a mistake that makes you laugh often shows exactly what is missing.
+The best mistakes of the AI while it learns to play. All of them are real, and the quotes are its own words, some of them shortened. Each entry also says what was missing, because most of them led to a repair.
 
 ## 1. He looks for himself
 
@@ -14,7 +14,7 @@ Talking to himself does not work. So he turns around to see where he went:
 
 > Marvin dropped out of view, so the talk failed again. Looking around costs nothing, so I'll turn around to find him or Jorn.
 
-We told the AI the name of its hero. A little later he swims alone in the sea at night, and it happens again (decision 198):
+Then the AI got the name of its hero. A little later he swims alone in the sea at night, and it happens again (decision 198):
 
 > A person with short dark hair stands in the water six steps away. They're not the old man Jorn, but they may know the way.
 
@@ -36,7 +36,7 @@ Now he looks for Jorn. He had already met the real old man, who had said no.
 
 **What was missing:** a goal now also keeps its first words. If that is enough is not clear yet.
 
-## 3. The window is open, so why can I not walk?
+## 3. Walking with a window in the way
 
 *Archolos, 29 December 2026, decisions 121 and 122*
 

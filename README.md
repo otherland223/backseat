@@ -2,7 +2,7 @@
 
 **An AI plays a story game, and you sit in the back seat. Watch it like a film, give directions when you want, and see what it thinks and remembers.**
 
-It has two purposes. One is joy: a story game that you can follow and steer without playing it yourself. The other is research on agents: which kind of memory helps over many hours, how an agent learns from its own play, and what happens when it may change its own skills and code. The first works in a small way today. For the second, the parts are built and the experiments are still to come.
+Built for people who want to enjoy a long story game without playing it themselves, and for research on agents: which kind of memory helps over many hours, how an agent learns from its own play, and what happens when it may change its own skills and code. Watching and steering already work in a small way. The experiments have not started.
 
 [![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/otherland223/backseat)](../../releases)
@@ -15,15 +15,15 @@ It has two purposes. One is joy: a story game that you can follow and steer with
 
 <sub>Claude Haiku 5.5 plays *The Chronicles of Myrtana: Archolos*, the first real game that is connected.</sub>
 
-It is early: it is slow, it cannot fight, and it has played only the beginning of one real game.
+This is an early version. It is slow, cannot fight, and has played only the beginning of one real game.
 
-- It plays like a human: the picture of the screen goes in, keys and mouse go out. No plugin in the game is needed.
+- It sees only the picture of the screen and uses keyboard and mouse, so the game needs no plugin.
 - You choose how much you decide, from "ask me about nearly everything" to "I lean back".
-- It gets only what a player could see or hear, so it cannot spoil the story from inside the game.
-- The game, the model, the memory and the building blocks can each be changed without touching the rest.
-- You can read every thought, every decision, everything that it remembers and what the run has cost so far on one page.
+- Hidden data of the game is never passed to the AI. It may still know a famous game from its training.
+- Another game, model or memory can be added as a small Python class. The [guide](docs/extend.md) has an example for each.
+- One page shows the game together with the thoughts, decisions and memory of the AI, and the cost of the run.
 
-It also makes wonderful mistakes. Once it turned around to look for a man who was the hero himself. The best ones are in the **[hall of fame](docs/hall-of-fame.md)**.
+The **[hall of fame](docs/hall-of-fame.md)** collects its funniest mistakes. In one of them, the AI reads the name of its own hero on the screen, takes him for somebody else, and turns around to look for him.
 
 [Try it](#try-it) · [The idea](#the-idea) · [State](#state) · [How it works](#how-it-works) · [Change a part](#change-a-part) · [The study](#the-study) · [Limits](#limits)
 
@@ -61,17 +61,17 @@ Do not hurt any animal. Talk to the farmer and then tell me what you think of hi
 
 Some games tell a great story and take a hundred hours. Not everybody has the time, or wants to fight every wolf. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother".
 
-Backseat is something in between: **an interactive film that runs beside you.** The AI walks, talks and decides. You watch, discuss, give a direction, or take a decision that matters to you.
+In Backseat the playthrough is live. It runs beside other work, and typing a sentence is enough to change what happens next.
 
 <p align="center">
 <img src="docs/img/slider.svg" width="900" alt="One scale from a long arm that only does what you say to an AI that plays by itself. The four steps on the right are built in the core, the two on the left are planned.">
 </p>
 
-It is also a study. A long game is a good test for an agent: it must remember people for hours, notice lies, keep a goal, and learn how a strange world works. See [The study](#the-study).
+Long games are hard on an AI's memory, which makes them useful for research. In the first chapter of Archolos, about 100 decisions after a request, the AI had mixed up who should be fetched and who had asked. See [The study](#the-study).
 
 ## One system, many games
 
-Backseat is not a bot for one game. The system decides, asks, remembers and shows its thoughts, and it knows no game at all. A test checks that the names of the connected games do not appear in its code. A game is a part that you plug in: how to see it, which keys it has, and a few building blocks such as "talk to".
+The system itself contains no code for any particular game, and a test looks for the names of the connected games in it. Everything about a game is in an adapter that you plug in: how to see the game, which keys it has, and a few building blocks such as "talk to".
 
 | Game | What it is for |
 |---|---|
@@ -82,18 +82,18 @@ Backseat is not a bot for one game. The system decides, asks, remembers and show
 
 ## What exists already
 
-The parts are not new. The combination, with a human in the middle, is what this project tries.
+Most of this has been done before in other projects:
 
-- [Cradle](https://github.com/BAAI-Agents/Cradle) (2024) also uses only the screen, keyboard and mouse, and follows the main story of Red Dead Redemption 2. It is much further in playing. It is built to finish tasks alone, not to share a story with a human.
+- [Cradle](https://github.com/BAAI-Agents/Cradle) (2024) also uses only the screen, keyboard and mouse, and follows the main story of Red Dead Redemption 2. It plays much better than Backseat, and it finishes its tasks alone, without a human who steers.
 - [Voyager](https://arxiv.org/abs/2305.16291) (2023) writes its own skills in Minecraft and gets better with them. It uses a programming interface to the game, not the picture. The skills here follow this idea.
 - [Claude Plays Pokémon](https://techcrunch.com/2025/02/25/anthropics-claude-ai-is-playing-pokemon-on-twitch-slowly) (2025) showed that thousands of people like to watch a model think while it plays. The viewers cannot steer.
 - [SIMA 2](https://deepmind.google/blog/sima-2-an-agent-that-plays-reasons-and-learns-with-you-in-virtual-3d-worlds/) (2025) is the nearest relative. It plays many 3D games together with a human, follows instructions, explains its plans and learns by itself. When it came out, only selected researchers and developers could use it. Backseat is open, stays with one long story, and has a setting for who decides what.
 - [Continual Harness](https://arxiv.org/abs/2605.09998) (2026) grew out of Gemini Plays Pokémon. The agent improves its own instructions, skills and memory during one run, and its authors measured that this helps. The planned meta layer goes in the same direction.
-- [Orak](https://arxiv.org/abs/2506.03610) and similar benchmarks compare models in many games with fixed tasks. For comparing models, use those.
+- [Orak](https://arxiv.org/abs/2506.03610) and similar benchmarks compare models in many games with fixed tasks. They are the better choice for comparing models.
 
 ## State
 
-It is early. The system is built and tested. One real game is connected so far.
+The core works and has tests. Archolos is the only real game that is connected so far.
 
 **The system, the same for every game**
 
@@ -101,7 +101,7 @@ It is early. The system is built and tested. One real game is connected so far.
 |---|---|
 | decide, ask, act, diary, exchangeable memory, character, skills | Built, with tests in a small test game |
 | Steer by typing: directions, answers, stop | Built. First tries with Claude in the test village and in Archolos. |
-| Page to watch, with sound, thoughts and memory | Built. It only shows, you type in the terminal. |
+| Page to watch, with sound, thoughts and memory | Built. Directions are typed in the terminal, not on the page. |
 | Goals that last for hours and restarts | Built, first tries |
 | Long arm (it does only what you say), role-play (you speak as the hero) | Planned |
 | Voice | Planned |
@@ -111,26 +111,26 @@ It is early. The system is built and tested. One real game is connected so far.
 
 | Part | State |
 |---|---|
-| See, walk, reach people, hold conversations | Works in the prologue on a ship. Claude played it to its end without help, in several runs one after the other, and reached chapter 1. In the last 14 tries the right person was reached 14 times, but with two people in one place only. |
-| Read the quest log, search chests and bodies | Works, tried on few |
+| See, walk, reach people, hold conversations | Works in the prologue on a ship. Claude played it to its end without help, in several runs one after the other, and reached chapter 1. The right person was reached in all of the last 14 tries. Only two different people in one room were tested. |
+| Read the quest log, search chests and bodies | Works, but tried on only a few |
 | Save before danger, load after a death | Built, first tries |
-| Play smoothly | In work. One decision takes about 19 seconds, with the walk and the conversation. |
+| Play smoothly | In progress. One decision takes about 19 seconds, with the walk and the conversation. |
 | Fights, stairs, long ways | Planned |
 
-What is built, and which test shows it, is in [this table](docs/requirements/TESTS.md). It is written by a program, and the tests fail when it is not true.
+What is built, and which test shows it, is in [this table](docs/requirements/TESTS.md). A program writes this table, and the tests fail when it is out of date.
 
 ## How it works
 
 <p align="center">
-<img src="docs/img/how-it-works.svg" width="900" alt="The picture of the game goes in at the left, keys go out at the right. In between, a language model decides, a gate asks the human when wanted, and a diary keeps everything. Only the parts with the words one game are made for a certain game.">
+<img src="docs/img/how-it-works.svg" width="900" alt="The picture of the game goes in at the left, keys go out at the right. In between, a language model decides, a gate asks the human when wanted, and a diary keeps everything. Only the parts with the words one game are made for one particular game.">
 </p>
 
-1. **A sensor reads the picture.** For Archolos, fast code finds the text boxes and the health bar, and Claude says who and what is in view.
-2. **The world hides secrets.** Each fact says if a player could know it. A fact without this label stays hidden, so forgetting it does not become a spoiler.
-3. **The mind decides.** It sees the situation, the last events and what the memory brought back. It answers with one command, such as "talk to the woman in green", and a reason.
-4. **The gate chooses who decides.** It compares your setting with the kind of decision. The model says what kind it is, so it can be wrong about that. For answers in a dialogue there is a minimum that the model cannot lower.
-5. **The body acts.** "Talk to her" is a building block. It calculates the way from the picture, turns, walks, checks that the game has selected the right person, and corrects itself. The model never presses a key.
-6. **The diary keeps everything.** Each memory is built from it and can be built again.
+1. **Seeing.** For Archolos, fast code finds the text boxes and the health bar, and Claude says who and what is in view.
+2. **Filtering spoilers.** Each fact is marked when a player could know it. Facts without this mark are not passed on, so a forgotten mark does not become a spoiler.
+3. **Deciding.** The language model gets the situation, the last events and what the memory brought back. It answers with one command, such as "talk to the woman in green", and a reason.
+4. **Asking you, or not.** Your setting is compared with the kind of decision. The model names the kind, so it can be wrong about it. For answers in a dialogue there is a minimum that the model cannot lower.
+5. **Acting.** "Talk to her" is a building block. It calculates the way from the picture, turns, walks, checks that the game has selected the right person, and corrects itself. The model never presses a key.
+6. **Recording.** Everything goes into a diary. Each memory is made from it and can be made again.
 
 The reasons behind this are in the [architecture](docs/requirements/architecture.sdoc), with the decisions that are made and those that are still open.
 
@@ -138,12 +138,12 @@ The reasons behind this are in the [architecture](docs/requirements/architecture
 
 | What you want | What you write |
 |---|---|
-| Another game | One adapter: a sensor, the keys and a few building blocks. The core does not know any game, and a test checks this. |
+| Another game | One adapter: a sensor, the keys and a few building blocks. |
 | Another memory | One class with six methods. The page shows it without any change. |
-| Another model that decides | One class with one method, `decide`. In Archolos, Claude still looks at the pictures. That is a second part to change. |
+| Another model that decides | One class with one method, `decide`. In Archolos, Claude still looks at the pictures. To replace Claude completely, that part has to be changed too. |
 | Another way to walk or fight | One building block. It can be a script, a trained model or a plugin. |
 
-[This guide](docs/extend.md) has a complete example for each. The examples run as tests, so they stay right.
+[This guide](docs/extend.md) has a complete example for each. The examples run as tests, which keeps them correct.
 
 <p align="center">
 <img src="docs/img/memory.webp" width="900" alt="The same page with the memory open: a search field, and what the memory brought back for decision 10.">
@@ -154,14 +154,14 @@ The reasons behind this are in the [architecture](docs/requirements/architecture
 Three questions, with the same recordings and save games for each comparison:
 
 - **Memory:** which kind helps in a long story? None, everything, summaries, search or notes. Only none and search exist today.
-- **Self-modification:** does the player get better when it may change its own notes, skills, settings or code? Or does it collect superstition?
+- **Self-modification:** does the player get better when it may change its own notes, skills, settings or code? Or does it write down rules that only worked once by chance?
 - **Performance:** what can it do alone, in fixed tasks, and what does this cost?
 
-Nothing of this is measured yet, and the number of runs for each comparison is not decided. There is also a trap: every player gets its last 12 events and its open goals, whatever its memory is. So "no memory" is not really none, and the study needs a version without them too.
+None of this has been measured yet, and the number of runs for each comparison is not decided. One problem is known already: every player gets its last 12 events and its open goals, whatever its memory is. For a real comparison with "no memory", a version without these events and goals is needed.
 
 Each run already records its version, its settings and whether a human helped. A check refuses a run with help or with an unknown start. The program that compares runs does not exist yet.
 
-Until the meta layer exists, people and Claude Code find the mistakes by watching. [This list](docs/lessons.md) collects them. Later it is the exam: does the system find the same things by itself, from the old recordings?
+Until the meta layer exists, people and Claude Code find the mistakes by watching. [This list](docs/lessons.md) collects them. Later the list will be used as a test, to see if the meta layer finds the same mistakes in the old recordings.
 
 ## Limits
 
@@ -171,7 +171,7 @@ Until the meta layer exists, people and Claude Code find the mistakes by watchin
 - It cannot fight in a real game. In its first night in a forest, an animal killed the hero.
 - After a direction from you, it needs some seconds before it acts on it.
 - The model may know a famous game from its training. This is not measured yet.
-- For games that you play alone. It is not made for online games, and does not hide from protection against cheating.
+- It is for single-player games only, and makes no attempt to hide from anti-cheat software.
 
 ## Play Archolos with it
 
@@ -194,7 +194,7 @@ tests/check.sh        # style, links, requirements: a few seconds
 uv run pytest         # everything that needs no real game
 ```
 
-Each test names the requirement that it checks. The run stops when something that is built has no code or no test. What only a human can check is in [manual checks](docs/requirements/manual-checks.md), with date and result.
+Each test names the requirement that it checks. The check fails when a requirement is marked as built but has no linked code or test. What only a human can check is in [manual checks](docs/requirements/manual-checks.md), with date and result.
 
 ## How it was made
 
