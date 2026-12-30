@@ -358,6 +358,22 @@ RELATIONS:
   VALUE: R-CHAR-4
 
 [COMPONENT]
+UID: C-SETUP
+TITLE: Setup
+STATEMENT: >>>
+One configuration for all parts. A setup is a file that names every value. A run begins from a named setup and records each value.
+<<<
+INTERFACE: >>>
+Setup.load(), change(), told(), line()
+<<<
+PLACE: >>>
+src/backseat/setup.py. The setups are the files in setups/
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-STUDY-14
+
+[COMPONENT]
 UID: C-DIARY
 TITLE: Diary
 STATEMENT: >>>

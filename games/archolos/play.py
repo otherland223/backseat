@@ -28,6 +28,7 @@ from backseat.memory import Diary, DiarySearch, NoMemory
 from backseat.notebook import Notebook
 from backseat.ports import Access, Event
 from backseat.session import Session
+from backseat.setup import Setup
 from backseat.skills import SelfModification, SkillBook
 from backseat.terminal import Terminal
 from backseat.watch.link import Link
@@ -54,29 +55,39 @@ take_all(), close_window(): when a chest or a dead body is open. Taking what bel
 What is out of view may still be there. Names of people appear when the hero stands before them."""
 
 MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook)}
+# Each part of the concept and its values. A setup in setups/ names all of them.
+SETUP = Setup({
+    "player": {"model": str, "effort": ["low", "medium", "high"], "neutral": bool},
+    "encoder": {"names": list(ENCODERS), "model": str},
+    "memory": {"store": list(MEMORIES), "recent": int, "notes_apart": bool},
+    "actions": {"chosen_words": bool, "quest_news": bool},
+    "gate": {"preset": list(PRESETS), "wait": (int, float, str), "wait_big": (int, float, str)},
+    "helps": {"hints": bool},
+    "learning": {"self_modification": [m.value for m in SelfModification]},
+}, ROOT / "setups")
 
 p = argparse.ArgumentParser()
 p.add_argument("--turns", type=int, default=8)
-p.add_argument("--preset", choices=list(PRESETS), default="watch", help="how often it asks you")
-p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
-p.add_argument("--memory", choices=list(MEMORIES), default="notebook", help="which memory the player has")
-p.add_argument("--setup", choices=["cinema", "lab"], default="cinema", help="lab: the program gives no hints, so the player is on its own")
-p.add_argument("--encoder", nargs="+", default=["description"], choices=list(ENCODERS), metavar="NAME",
-               help=f"how the place is shown to the player, one or several of: {', '.join(ENCODERS)}")
-p.add_argument("--without", nargs="+", default=[], choices=["notes_apart", "chosen_words", "quest_news"],
-               help="leave out a way of telling, for comparisons: its own changes of notes apart from the last events, the words of "
-                    "the answer it chose, what is new in the quest log")
-p.add_argument("--recent", type=int, default=12, metavar="N", help="how many of the last events the player gets beside its memory")
+p.add_argument("--setup", default="cinema", metavar="NAME", help=f"a named set of all values, or the path of such a file. There are: {', '.join(SETUP.names())}")
+p.add_argument("--set", nargs="+", default=[], metavar="PART.NAME=VALUE", help="change values of the setup for this run, for example memory.store=none")
+p.add_argument("--show-setup", action="store_true", help="print each value of the setup and stop")
 p.add_argument("--grown", metavar="RUN", help="the player brings along from this run what it noted about how to play, and its character")
-p.add_argument("--neutral", action="store_true")
 p.add_argument("--go-on", metavar="RUN", help="play this run further, with all its memories, for example archolos-20261229-151042")
-p.add_argument("--wait", type=seconds, metavar="SECONDS", help="how long it waits for an answer, or 'always' (default)")
-p.add_argument("--wait-big", type=seconds, metavar="SECONDS", help="the same for big decisions and for what cannot be undone")
 p.add_argument("--silent", action="store_true", help="do not write what it thinks, only its questions")
 p.add_argument("--limit", type=float, metavar="USD", help="stop when this part of the run cost so much, at API prices")
 p.add_argument("--save-game", default="unknown", help="the save game from which this run starts")
 a = p.parse_args()
+try:
+    c = SETUP.load(a.setup)
+    for wish in a.set:
+        SETUP.change(c, wish)
+    told = SETUP.told(a.setup, c)
+except ValueError as e:
+    sys.exit(str(e))
+if a.show_setup:
+    print(SETUP.line(told), *(f"  {k} = {v}" for k, v in SETUP.flat(c).items()), sep="\n")
+    sys.exit()
 
 (ROOT / "runs").mkdir(exist_ok=True)
 lock = open(ROOT / "runs" / "player.lock", "w")
@@ -94,7 +105,7 @@ def end(*_):
 signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
 try:
-    sensors, keys, blocks = adapter(without=a.without, encoders=a.encoder)
+    sensors, keys, blocks = adapter(c["encoder"]["model"], [k for k, on in c["actions"].items() if not on], c["encoder"]["names"])
 except ValueError as e:
     sys.exit(str(e))
 if paused(sensors[0].screen.frame()):                     # else he plays against a menu, and learns nonsense from it
@@ -107,13 +118,13 @@ if saved_at_start:
     time.sleep(2.5)
 if a.heard:
     sensors[0].new.append(Event("dialogue", a.heard, "screen", access=Access.PLAYER))
-world, mind, start = World(sensors), ClaudeMind(a.model), time.monotonic()
+world, mind, start = World(sensors), ClaudeMind(c["player"]["model"], effort=c["player"]["effort"]), time.monotonic()
 folder = ROOT / "runs" / (a.go_on or f"archolos-{time.strftime('%Y%m%d-%H%M%S')}")
 folder.mkdir(parents=True, exist_ok=bool(a.go_on))
 sensors[0].folder, sensors[0].looks = folder, len(list(folder.glob("look-*.jpg")))
-(record.go_on if a.go_on else record.write)(folder, program=record.program_version(ROOT / "src", ROOT / "games"), model=a.model, settings=vars(a),
-             memory=a.memory, skills=[], save_game=a.save_game, helped=None)
-human, memory, diary, character = Terminal(), MEMORIES[a.memory](), Diary(str(folder / "diary.sqlite")), Character(on=not a.neutral)
+(record.go_on if a.go_on else record.write)(folder, program=record.program_version(ROOT / "src", ROOT / "games", ROOT / "setups"), model=c["player"]["model"], settings=vars(a), setup=told,
+             memory=c["memory"]["store"], skills=[], save_game=a.save_game, helped=None)
+human, memory, diary, character = Terminal(), MEMORIES[c["memory"]["store"]](), Diary(str(folder / "diary.sqlite")), Character(on=not c["player"]["neutral"])
 for e in diary.replay():
     memory.observe(e)
 if a.grown and not a.go_on:
@@ -127,11 +138,12 @@ if a.grown and not a.go_on:
         (folder / "character.json").write_text((before / "character.json").read_text())
 if (folder / "character.json").exists():
     character.load((folder / "character.json").read_text())
-    character.on = not a.neutral
-s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
+    character.on = not c["player"]["neutral"]
+s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification(c["learning"]["self_modification"]))), mind, human,
+            Gate(c["gate"]["preset"], wait=seconds(c["gate"]["wait"]), wait_big=seconds(c["gate"]["wait_big"])),
             memory, diary, lambda t: print("   ", t, flush=True),
-            on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=a.recent, hints=a.setup == "cinema",
-            notes_apart="notes_apart" not in a.without, keep=lambda situation: record.seen(folder, situation))
+            on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=c["memory"]["recent"], hints=c["helps"]["hints"],
+            notes_apart=c["memory"]["notes_apart"], keep=lambda situation: record.seen(folder, situation))
 s.silent, link, boxes, no_hands, guard = a.silent, None, None, threading.Event(), None
 try:
     think = mind.decide
@@ -155,6 +167,7 @@ try:
     hands = Hands(s, lambda: has_choices(eye.screen.frame()))
     threading.Thread(target=listen, args=(eye.screen.name, eye.screen.own, hands.pressed, no_hands), daemon=True).start()
     boxes = Overlay(eye.screen.name, eye.screen.wayland, hands)
+    print("    " + SETUP.line(told))
     print("    In the game: any key to play yourself, F10 to give the controls back, F2 to tell it something, F3 for its thoughts.")
 
     def is_safe():

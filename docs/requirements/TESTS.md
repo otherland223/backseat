@@ -2,7 +2,7 @@
 
 Written by `tests/trace.py write`. Do not edit. The requirements are in [requirements.sdoc](requirements.sdoc), the manual checks in [manual-checks.md](manual-checks.md).
 
-52 requirements are built. 50 have an automated test, 2 only a manual check. 16 are partly built. 44 are not built yet.
+52 requirements are built. 50 have an automated test, 2 only a manual check. 17 are partly built. 44 are not built yet.
 
 | Requirement | Title | Code | Automated tests | Manual checks |
 |---|---|---|---|---|
@@ -59,6 +59,6 @@ Written by `tests/trace.py write`. Do not edit. The requirements are in [require
 | R-QUA-3 | From requirement to test | [docs/requirements/render.sh](../../docs/requirements/render.sh)<br>[docs/requirements/strictdoc_config.py](../../docs/requirements/strictdoc_config.py)<br>[tests/check.sh](../../tests/check.sh)<br>[tests/trace.py](../../tests/trace.py)<br>[tools/release.sh](../../tools/release.sh) | none | `tests/trace.py` stops when an implemented requirement has no code or no check. 2026-12-29: It runs by hand, and on GitHub with each push. |
 | R-STUDY-6 | Every run can be explained later | [record.py](../../src/backseat/record.py) | [test_record.py](../../tests/test_record.py) only complete runs without help are used<br>[test_record.py](../../tests/test_record.py) a start that nobody knows is refused<br>[test_record.py](../../tests/test_record.py) a story in parts keeps every record and is no study<br>[test_record.py](../../tests/test_record.py) the version changes with the code |  |
 
-Partly built, the text of each requirement says what is missing: R-SEE-3, R-SEE-4, R-MIND-6, R-ASK-9, R-STEER-11, R-STEER-12, R-TELL-6, R-TELL-10, R-BODY-4, R-BODY-6, R-BODY-7, R-BODY-8, R-BODY-9, R-STUDY-1, R-STUDY-8, R-STUDY-12.
+Partly built, the text of each requirement says what is missing: R-SEE-3, R-SEE-4, R-MIND-6, R-ASK-9, R-STEER-11, R-STEER-12, R-TELL-6, R-TELL-10, R-BODY-4, R-BODY-6, R-BODY-7, R-BODY-8, R-BODY-9, R-STUDY-1, R-STUDY-8, R-STUDY-12, R-STUDY-14.
 
 Not built yet: R-MIND-4, R-ASK-5, R-ASK-8, R-ASK-6, R-STEER-5, R-STEER-6, R-STEER-7, R-STEER-8, R-STEER-9, R-STEER-10, R-TELL-3, R-TELL-4, R-TELL-5, R-VOICE-1, R-VOICE-2, R-VOICE-3, R-VOICE-4, R-TELL-8, R-TELL-9, R-BODY-5, R-SKILL-7, R-SKILL-6, R-META-1, R-META-2, R-META-3, R-META-4, R-META-5, R-MEM-5, R-MEM-6, R-MEM-7, R-GAME-2, R-GAME-3, R-GAME-4, R-GAME-5, R-STUDY-2, R-STUDY-3, R-QUA-1, R-STUDY-4, R-STUDY-5, R-STUDY-7, R-STUDY-9, R-STUDY-10, R-STUDY-11, R-STUDY-13.

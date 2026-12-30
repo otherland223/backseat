@@ -1,0 +1,30 @@
+about = "For comparisons: the program gives no hints, so the player is on its own."
+
+[player]            # who decides
+model = "claude-haiku-5-5"
+effort = "low"
+neutral = false     # true: without a character of its own
+
+[encoder]           # how the game is shown to the player
+names = ["description"]
+model = "claude-haiku-5-5"    # the model of encoders that use one
+
+[memory]            # what the player keeps
+store = "notebook"
+recent = 12         # so many of the last events stand beside the memory
+notes_apart = true  # its own changes of notes are not among them
+
+[actions]           # what the player can do, and how the results are told
+chosen_words = true # the result of an answer in a dialogue names the words
+quest_news = true   # a look into the quest log says what is new
+
+[gate]              # when the human is asked
+preset = "watch"
+wait = "always"
+wait_big = "always"
+
+[helps]             # what the program advises
+hints = false
+
+[learning]
+self_modification = "off"

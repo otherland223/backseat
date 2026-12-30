@@ -377,6 +377,14 @@ Each change shall conform to the concept: encoder, player, experience, action bl
 <<<
 SOURCE: The PI, 2026-12-30
 
+[NEED]
+UID: N-36
+TITLE: One configuration for all variables
+STATEMENT: >>>
+There shall be one configuration for all variables: the settings, plug-ins and encoders of each part. It shall always be known which set of values is running, and from which baseline.
+<<<
+SOURCE: The PI, 2026-12-30
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -2523,6 +2531,27 @@ RELATIONS:
   VALUE: N-32
 - TYPE: Parent
   VALUE: N-31
+- TYPE: Parent
+  VALUE: N-30
+
+[REQUIREMENT]
+UID: R-STUDY-14
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: One configuration for all parts
+STATEMENT: >>>
+A setup shall be a file that names every value of every part: player, encoder, memory, action blocks, gate, helps and learning. A setup without one of the values, or with an unknown one, shall be refused. A run shall begin from a named setup, may change single values, and shall record the name, each value, and what was changed.
+<<<
+RATIONALE: >>>
+Partly built: the game script of Archolos uses it, with the setups `cinema` and `lab`. The values were spread over many options with defaults in the code before, so a run did not say from which baseline it came. Not built: the test village uses its own options still, the page does not show the setup, and the method of a memory, the list of action blocks and the loop are no values yet.
+<<<
+VERIFICATION: >>>
+Automated tests: a setup with a missing or an unknown value is refused, and a run tells its setup and the changes.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-36
 - TYPE: Parent
   VALUE: N-30
 

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.16.0, 30 December 2026
+
+- One configuration for all parts. A setup is a file in `setups/` that names every value: player, encoder, memory, action blocks, gate, helps and learning. There are `cinema` and `lab`.
+- `play.py --setup NAME` begins from a setup, `--set part.name=value` changes single values, and `--show-setup` prints all of them. Each run records its setup and what was changed.
+- The options `--preset`, `--model`, `--memory`, `--encoder`, `--without`, `--recent`, `--neutral`, `--wait` and `--wait-big` of the Archolos script are gone. Their values are in the setup.
+
 ## 0.15.0, 30 December 2026
 
 - Encoders are parts of their own now. `--encoder` takes any number of names, and they work side by side: `description` (a model says in words what is there, as before) and `picture` (the player sees the picture itself). A new encoder is one class and one line in a list.

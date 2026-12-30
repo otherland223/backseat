@@ -225,7 +225,8 @@ You need Linux, the free game "The Chronicles Of Myrtana: Archolos" from Steam, 
 
 ```sh
 games/archolos/start.sh                                         # Steam has to run
-uv run games/archolos/play.py --turns 20 --preset coop          # load a game first, then type at any time
+uv run games/archolos/play.py --turns 20 --set gate.preset=coop   # load a game first, then type at any time
+uv run games/archolos/play.py --show-setup                      # each value of each part, as a run would use it
 uv run games/watch.py                                           # then open http://localhost:7490
 ```
 
