@@ -98,4 +98,6 @@ def test_a_remark_of_the_reader_is_not_speech():
     from adapter import spoken
     assert spoken({"speaker": "..Rupert", "text": "I saw some silhouettes."}) == "Rupert: I saw some silhouettes."
     assert spoken({"speaker": "Hero", "text": "[No legible text: the box is cut off.]"}) == "Somebody: ... (not understood)"
+    assert "not understood" in spoken({"speaker": "System", "text": "No readable text box is visible in this image. Only a red bar."})
+    assert spoken({"speaker": "Hero", "text": "The village is visible from here."}) == "Hero: The village is visible from here."
     assert spoken({"speaker": "Hero", "text": "[laughs] Fine."}) == "Hero: [laughs] Fine."

@@ -78,3 +78,12 @@ def test_he_reads_the_bag_and_uses_what_is_in_it():
     assert "Range" not in run(bag.look()).reason and "in use now" in bag.things["Skeleton arm"] and "in use" not in bag.things["Torch"]
     assert "put it away" in run(bag.use("Skeleton arm")).reason and "nothing changed" in run(bag.use("Torch")).reason
     assert run(bag.use("Sword")).status is Status.FAILED and not g.open
+
+
+def test_nonsense_is_not_what_he_carries():
+    """@relation(R-GAME-3, scope=function)"""
+    g = Game(ARM, BERRY, ("Torch", "Unburned torch."))
+    g.pages, bag = [("\u4e09\u4eba",), (), ()] + list(g.things), g.bag()
+    assert "Forest berry" in run(bag.look()).reason                  # the second look is right
+    g.pages = [("\u4e09\u4eba",), (), ()] * 2
+    assert run(bag.look()).status is Status.FAILED and "Forest berry" in bag.things

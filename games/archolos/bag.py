@@ -69,6 +69,13 @@ class Bag:
             yield from self.pause(0.5)
 
     def look(self):
+        for _ in range(2):
+            r = yield from self._look()
+            if r.status is Status.DONE:
+                break
+        return r
+
+    def _look(self):
         n = yield from self._open()
         if n is None:
             return Result(Status.FAILED, "the bag did not open")
@@ -79,12 +86,15 @@ class Bag:
             pages.append((f[ABOUT], in_use(f, i)))
             self.keys.press("Right")
         yield from self._close()
-        self.things = {}
+        found = {}
         for p, used in pages:                              # after it is closed, because the game goes on meanwhile
             name, about = described(self.text(p))
-            if name:
-                self.things[name] = about + ", in use now" * used
+            if name.isascii() and name:
+                found[name] = about + ", in use now" * used
             yield
+        if len(found) * 2 < n:                       # seen once: one word of nonsense instead of six things
+            return Result(Status.FAILED, "the bag could not be read")
+        self.things = found
         return Result(Status.DONE, "in the bag: " + ("; ".join(f"{n} ({a})" if a else n for n, a in self.things.items()) or "nothing"))
 
     def use(self, item):

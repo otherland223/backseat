@@ -208,7 +208,8 @@ def said(box, reader) -> dict | None:
 def spoken(line: dict) -> str:
     """One line for the diary. A remark of the reader about an unreadable picture is not something that a person said."""
     who, text = line["speaker"].strip(" .,:;'\"") or "Somebody", line["text"].strip()
-    if text.startswith("[") and re.search(r"\b(legible|visible|readable|unreadable)\b", text, re.I):
+    if (text.startswith("[") or who == "System" or re.search(r"\b(this|the) (image|picture)\b", text)) \
+            and re.search(r"\b(legible|visible|readable|unreadable)\b", text, re.I):
         return "Somebody: ... (not understood)"
     return f"{who}: {text}"
 
