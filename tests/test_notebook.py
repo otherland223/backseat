@@ -77,3 +77,15 @@ def test_with_a_notebook_there_is_no_second_list_of_goals():
     assert "goals (optional)" not in text and "my_notes" in text and "goals" not in schema["properties"]
     assert schema["properties"]["notes"]["items"]["properties"]["drawer"]["enum"] == ["how to play", "this story"] and "goals" in SCHEMA["properties"]
     assert parse({**BASE, "notes": [{"id": 0, "drawer": "this story", "text": "a"}]}).notes == (NoteChange(0, "this story", "a"),)
+
+
+def test_its_own_note_changes_do_not_fill_the_last_events():
+    """@relation(R-SEE-6, scope=function)"""
+    from backseat.memory import Diary
+    from backseat.ports import Event
+    d = Diary(":memory:")
+    for i in range(4):
+        d.add(Event("dialogue", f"line {i}", "screen"))
+        d.add(Event("note", f"changed note 1: version {i}", "ai"))
+    assert len([x for x in d.recent(4) if "/note]" in x]) == 2
+    assert d.recent(4, ("note",)) == [f"[screen/dialogue] line {i}" for i in range(4)]

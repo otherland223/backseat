@@ -1,5 +1,12 @@
 # Changes
 
+## 0.14.0, 30 December 2026
+
+- The player's own changes of notes no longer fill the list of the last events. Before, it saw about four decisions back.
+- After an answer in a dialogue the result names the words that were said, not only the number of the line.
+- A look into the quest log says first what is new since the last look, or that nothing is new.
+- `--without` leaves out each of these three for a comparison.
+
 ## 0.13.0, 30 December 2026
 
 - The hero looks ahead while he walks along a way, and bends the way without stopping. On the same path at night he went 48 steps instead of 12, and was on the move for 64% of the time instead of 20%.

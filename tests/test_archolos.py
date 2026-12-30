@@ -125,3 +125,15 @@ def test_the_open_menu_is_noticed():
     assert paused(f)
     f[:, :] = (90, 200, 230)                              # a sunny wall
     assert not paused(f)
+
+
+def test_the_quest_log_says_what_is_new():
+    """@relation(R-SEE-6, scope=function)"""
+    from adapter import quest_news
+    told, first = {}, ["We got to the shore.", "Ezekiel is the only one left on the beach."]
+    assert quest_news(told, "Frosty Welcome", "open", first) == "quest log, Frosty Welcome (open): " + " ".join(first)
+    assert quest_news(told, "Frosty Welcome", "open", ["We got to the shore", "Ezekiel is the only one left on the beach."]) == ""
+    text = quest_news(told, "Frosty Welcome", "open", first + ["I decided to go to the cave."])
+    assert text.startswith("quest log, Frosty Welcome (open), new since your last look: I decided to go to the cave.")
+    assert "Older entries: We got to the shore." in text
+    assert "it is done now" in quest_news(told, "Frosty Welcome", "done", [])

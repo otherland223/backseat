@@ -11,6 +11,7 @@ import re
 import sys
 import time
 from dataclasses import replace
+from difflib import SequenceMatcher
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
@@ -502,7 +503,25 @@ class Block:
         return Run(steps(), self.eye, self.keys)
 
 
-def adapter(model="claude-haiku-5-5"):
+def quest_news(told: dict, title: str, state: str, notes: list) -> str:
+    """What a look into the quest log says: only what is new since the last look comes first. `told` remembers the looks.
+    Nothing new: an empty text. The same note is seldom read letter for letter the same, so nearly equal counts as equal.
+
+    @relation(R-SEE-6, scope=function)
+    """
+    old_state, old = told.get(title, ("", []))
+    new = [n for n in notes if not any(SequenceMatcher(None, n, o).ratio() > 0.9 for o in old)]
+    told[title] = (state, old + new)
+    if not old_state:
+        return f"quest log, {title} ({state}): {' '.join(notes)}"
+    if not new and state == old_state:
+        return ""
+    before = f" Older entries: {' '.join(old)}" if old else ""
+    return f"quest log, {title} ({state}), new since your last look: {' '.join(new) or 'it is ' + state + ' now'}.{before}"
+
+
+def adapter(model="claude-haiku-5-5", without=()):
+    """`without`: ways of telling that are left out, for comparisons. chosen_words, quest_news."""
     screen = Screen()
     eye, keys = Watcher(screen, Eyes(model)), Keys(screen)
 
@@ -892,9 +911,11 @@ def adapter(model="claude-haiku-5-5"):
             yield from pause(0.2)
         else:
             return Result(Status.FAILED, "could not select this line")
+        words = world_choices()[index]
         keys.press("Return")
         yield from pause(0.6)
-        return (yield from conversation())
+        r = yield from conversation()
+        return r if "chosen_words" in without else Result(r.status, f"you chose to say: \"{words}\". Then: {r.reason}")
 
     def spin(steps, rest=0.6):
         left = round(steps)
@@ -946,6 +967,8 @@ def adapter(model="claude-haiku-5-5"):
         done = yield from first_that_works(leave, lambda: window(screen.frame()) is None)
         return Result(Status.DONE if done else Status.FAILED, "" if done else "the window is still open")
 
+    told = {}                                              # what the quest log said at the last look
+
     def read_quests():
         """Open the quest log like a human, look at each page, and read them after it is closed."""
         def go(key, seconds=0.35):
@@ -994,10 +1017,14 @@ def adapter(model="claude-haiku-5-5"):
             new.append((a["title"].strip(), "open", notes))
         for state, n, job in listed:
             new += [(t.strip(), state, []) for t in job.result()["choices"][:n]]
+        changed = []
         for title, state, notes in new:
-            eye.new.append(Event("quest", f"quest log, {title} ({state}): {' '.join(notes)}", eye.name,
-                                 {"quest": title, "state": state, "text": notes[-1] if notes else ""}, P))
-        return Result(Status.DONE, f"{len(pages)} open quests, {sum(n for _, n, _ in lists)} closed")
+            text = quest_news(told if "quest_news" not in without else {}, title, state, notes)
+            if text:
+                changed.append(title)
+                eye.new.append(Event("quest", text, eye.name, {"quest": title, "state": state, "text": notes[-1] if notes else ""}, P))
+        news = "" if "quest_news" in without else f". New since your last look: {', '.join(changed)}" if changed else ". Nothing new since your last look"
+        return Result(Status.DONE, f"{len(pages)} open quests, {sum(n for _, n, _ in lists)} closed{news}")
 
     def swim_up():
         end = time.monotonic() + 12

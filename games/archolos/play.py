@@ -62,6 +62,9 @@ p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
 p.add_argument("--memory", choices=list(MEMORIES), default="notebook", help="which memory the player has")
 p.add_argument("--setup", choices=["cinema", "lab"], default="cinema", help="lab: the program gives no hints, so the player is on its own")
+p.add_argument("--without", nargs="+", default=[], choices=["notes_apart", "chosen_words", "quest_news"],
+               help="leave out a way of telling, for comparisons: its own changes of notes apart from the last events, the words of "
+                    "the answer it chose, what is new in the quest log")
 p.add_argument("--recent", type=int, default=12, metavar="N", help="how many of the last events the player gets beside its memory")
 p.add_argument("--grown", metavar="RUN", help="the player brings along from this run what it noted about how to play, and its character")
 p.add_argument("--neutral", action="store_true")
@@ -88,7 +91,7 @@ def end(*_):
 
 signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
-sensors, keys, blocks = adapter()
+sensors, keys, blocks = adapter(without=a.without)
 if paused(sensors[0].screen.frame()):                     # else he plays against a menu, and learns nonsense from it
     sensors[0].screen.hold("Escape")
     time.sleep(1)
@@ -122,7 +125,8 @@ if (folder / "character.json").exists():
     character.on = not a.neutral
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
             memory, diary, lambda t: print("   ", t, flush=True),
-            on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=a.recent, hints=a.setup == "cinema")
+            on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=a.recent, hints=a.setup == "cinema",
+            notes_apart="notes_apart" not in a.without)
 s.silent, link, boxes, no_hands, guard = a.silent, None, None, threading.Event(), None
 try:
     think = mind.decide

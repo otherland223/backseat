@@ -94,11 +94,13 @@ class Session:
     def __init__(self, world: World, body: Body, mind: Mind, human: Human, gate: Gate,
                  memory: Memory, diary: Diary, narrate: Callable[[str], None] = print,
                  on_tick: Callable[[], None] = lambda: None, game_notes: str = "",
-                 character: Character | None = None, recent: int = 12, hints: bool = True):
+                 character: Character | None = None, recent: int = 12, hints: bool = True,
+                 notes_apart: bool = True):
         self.world, self.body, self.mind, self.human = world, body, mind, human
         self.gate, self.memory, self.diary = gate, memory, diary
         self.narrate, self.on_tick, self.silent = narrate, on_tick, False
         self.game_notes, self.recent, self.hints = game_notes, recent, hints
+        self.notes_apart = notes_apart              # its own changes of notes do not fill the list of the last events
         self.writes = hasattr(memory, "check")      # the player writes this memory itself, and its goals are notes too
         self.character = character or Character()
         self.goals, self.progress = Goals(), Progress()
@@ -317,7 +319,8 @@ class Session:
             self._news, self._said = [], []
         seen, possible = self.world.for_mind().as_dict(), self.body.possible_now()
         query = " ".join([*news, *said, *(k.replace(".", " ") for k in seen)])
-        recent, memories = self.diary.recent(self.recent), self.memory.recall(query)
+        apart = ("note",) if self.writes and self.notes_apart else ()
+        recent, memories = self.diary.recent(self.recent, apart), self.memory.recall(query)
         if not self.character.on:     # neutral also means: not reminded of old values
             recent, memories = ([x for x in lines if "/character] " not in x]
                                 for lines in (recent, memories))

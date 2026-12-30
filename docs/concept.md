@@ -122,6 +122,8 @@ Measured are success, cost, time, and what the player believes. For beliefs: wha
 | N-28 | The player writes its experience |
 | N-31 | Character, and a comparison in the lab without the sentences that ask for care |
 | N-32 | The lab: fixed scenes with a choice, from a save game, the same for each model |
+| N-33 | Encoder and action blocks: what is shown and what can be done are changed and compared, with the small model as the whole player |
+| N-34 | Experience: the form of the notes and their instructions are one strategy. The lab compares strategies, and with the switch on the player changes its own |
 | N-29 | This list, and a check that no wish is missing |
 | N-23 | The human reads the experience |
 | N-15, N-21, N-25, N-30 | One system, two uses, and what the lab can ask |

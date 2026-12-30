@@ -31,8 +31,13 @@ class Diary:
     def times(self) -> list[float]:
         return [t for t, in self.db.execute("select at from event order by id")]
 
-    def recent(self, limit: int = 12) -> list[str]:
-        rows = self.db.execute("select source, kind, text from event order by id desc limit ?", (limit,))
+    def recent(self, limit: int = 12, without: tuple = ()) -> list[str]:
+        """The last events. `without`: kinds that the player has before its eyes in another place already.
+
+        @relation(R-SEE-6, scope=function)
+        """
+        rows = self.db.execute(f"select source, kind, text from event where kind not in ({','.join('?' * len(without))}) "
+                               "order by id desc limit ?", (*without, limit))
         return [f"[{s}/{k}] {t}" for s, k, t in reversed(rows.fetchall())]
 
     def replay(self) -> list[Event]:

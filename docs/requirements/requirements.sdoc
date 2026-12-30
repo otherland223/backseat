@@ -353,6 +353,22 @@ The game, or some of its chapters, can be a fixed run that shows the morals of a
 <<<
 SOURCE: The PI, 2026-12-30
 
+[NEED]
+UID: N-33
+TITLE: Succeed with the small model
+STATEMENT: >>>
+The small model shall be the whole player and succeed, by a clever memory, a clever presentation and good action blocks. There are several things to configure and to iterate over: how the world is shown to the player (the picture, the quest log, the state of the game), and which actions it has. The world and the actions together are what is presented to it.
+<<<
+SOURCE: The PI, 2026-12-30
+
+[NEED]
+UID: N-34
+TITLE: Which way of writing down wins, and may the player change it
+STATEMENT: >>>
+The study shall find out which way of writing down and ordering knowledge is the most successful. The player shall also be able to change this strategy itself.
+<<<
+SOURCE: The PI, 2026-12-30
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -454,6 +470,27 @@ RELATIONS:
   VALUE: N-11
 - TYPE: Parent
   VALUE: N-27
+
+[REQUIREMENT]
+UID: R-SEE-6
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R3
+TITLE: Tell what is new and what the player did
+STATEMENT: >>>
+The list of the last events shall not hold the player's own changes of notes, which it has in its notebook already. The result of an answer in a dialogue shall name the words that were said. A look into the quest log shall name first what is new since the last look, or say that nothing is new. Each of these three can be left out for a comparison.
+<<<
+RATIONALE: >>>
+On 2026-12-30, in 270 decisions, a quarter of all events were changes of notes, so the player saw about four decisions back and not twelve events of the game. Its own choice came back as the number of a line. The quest log was told in full each time, and the player did not notice the new entry. The program compares and does not judge: what is true and what to do stays with the player.
+<<<
+VERIFICATION: >>>
+Automated tests for the list and for the quest log. A manual check in the game for the words of the answer.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-33
+- TYPE: Parent
+  VALUE: N-30
 
 [[/SECTION]]
 
