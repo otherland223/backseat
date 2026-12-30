@@ -99,9 +99,11 @@ INTERFACE: >>>
 Sensor.read() gives facts, Sensor.events() gives what happened.
 <<<
 PLACE: >>>
-Adapter of the game, for example games/archolos/adapter.py. Picture and keys of a game in gamescope: games/screen.py
+Adapter of the game, for example games/archolos/adapter.py, with the fights in games/archolos/fight.py and the bag in games/archolos/bag.py. Picture and keys of a game in gamescope: games/screen.py
 <<<
 RELATIONS:
+- TYPE: Parent
+  VALUE: R-BODY-11
 - TYPE: Parent
   VALUE: R-SEE-1
 - TYPE: Parent

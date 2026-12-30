@@ -4,7 +4,7 @@
 
 **The problem:** a great story game can take a hundred hours, and not everybody has that time. A recorded playthrough shows the story, but you cannot say "wait, ask him about his brother". Backseat lies between playing and watching. The AI does the walking, the searching and the talking, so nobody has to stay at the keyboard. When a key moment comes, you type a sentence or choose the answer, and otherwise the AI decides.
 
-**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI cannot fight, and it has played only the beginning of one real game. It calls you with a sound when it wants a decision from you. Taking control works in first tests, steering by voice is planned.
+**The state:** watching and steering work, but this is an early version. One decision takes 25 seconds on average, the AI can fight only the weakest animals, and it has played only the beginning of one real game. It calls you with a sound when it wants a decision from you. Taking control works in first tests, steering by voice is planned.
 
 **The aim behind it:** a lab for agents that works like a mosaic. Memory, model, eyes and skills are separate parts, and scripts, trained models and later world models can be plugged in for single tasks. A language model knows which skills it has, such as "go there", "talk to him" or "draw a weapon", and decides which one to use. So different parts can be compared in the same long game. The first parts can be exchanged today. The experiments have not started.
 
@@ -145,7 +145,8 @@ The core works and has tests. Archolos is the only real game that is connected s
 | Save before danger, load after a death, go back to where the story went on | Built, first tries |
 | Walk in the dark, and stay out of the water | In progress. In the last run at night he was in the water once, at the start, and came out. In the run before, he swam for minutes. |
 | Play smoothly | In progress. In a run of 60 decisions, one took 25 seconds on average and 16 in the median, with the walk and the conversation. |
-| Fights, stairs, long ways | Planned |
+| Fights with animals, and using things from the bag | First version. Only tried against the weakest animal. |
+| Fights with people, stairs, long ways | Planned |
 
 What is built, and which test shows it, is in [this table](docs/requirements/TESTS.md). A program writes this table, and the tests fail when it is out of date.
 
@@ -212,7 +213,7 @@ Until the meta layer exists, people and Claude Code find the mistakes by watchin
 - It is not ready for an evening of fun yet. The hero often stands still while the model looks and thinks.
 - Only the prologue and the start of chapter 1 of one game were played, on Linux, at 1280 x 720.
 - It calculates distances for a flat floor. Stairs and hills will be wrong.
-- It cannot fight in a real game. In its first night in a forest, an animal killed the hero.
+- It can fight only weak animals. When it is ready, it won 4 of 5 fights with bare hands against the weakest one. When it was surprised, it lost all 4.
 - It takes many small steps and saves too often. In its last run it was still on the same piece of shore after 40 decisions.
 - After a direction from you, it needs some seconds before it acts on it.
 - The model may know a famous game from its training. This is not measured yet.

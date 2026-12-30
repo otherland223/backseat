@@ -19,6 +19,10 @@ import numpy as np
 ROOT = pathlib.Path(__file__).parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "games")]
 from screen import Screen  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from bag import LEFT, Bag, things_in  # noqa: E402
+from fight import fight as brawl  # noqa: E402
+from fight import foe, is_beast, name_over  # noqa: E402
 
 from backseat.ports import Access, Command, Event, Fact, ModelError, Result, Status  # noqa: E402
 from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
@@ -141,14 +145,8 @@ def has_choices(f) -> bool:
 
 def window(f) -> int | None:
     """How many things lie in the open window of a chest or a body. None when there is no such window."""
-    # A table with light lines every 70 pixels. The own things at the right are not always open.
-    g = f[250:510].astype(int).mean(2)
-    lines = [g[:, x - 2:x + 3].max(1) for x in range(35, 386, 70)]
-    cells = [g[:, x - 22:x - 14].mean(1) for x in range(70, 386, 70)]
-    if np.mean(lines) - np.mean(cells) < 12 or min(np.median(x) for x in lines) - np.median(cells) < 12:
-        return None
-    cells = [f[y + 12:y + 58, x + 12:x + 58].astype(int).mean(2) for y in range(103, 520, 70) for x in range(35, 380, 70)]
-    return sum(float(c.std()) > 5 for c in cells)           # measured: empty 3.0, the darkest thing 7.9
+    there = things_in(f, LEFT)
+    return None if there is None else sum(there)
 
 
 LOG = (slice(100, 595), slice(330, 950))            # the page of the quest log
@@ -243,6 +241,7 @@ class Watcher:
         self.saved = self.bring_back = lambda: None      # keeps a good save, and puts it in the place of the last one
         self.is_lost = lambda: False
         self.gone = 0.0                       # how far the last walk was
+        self.off = 0                          # how far he has turned since the last look
 
     def doing(self, what: str) -> None:
         """For the page: so that standing still does not look like being stuck."""
@@ -396,6 +395,7 @@ class Watcher:
         return lambda: self._know([("place.looks_like", "Somebody is speaking, or a film is running.")])
 
     def _know(self, facts) -> None:
+        self.off = 0
         if not any(k.startswith("thing.") for k, _ in facts):
             self.things = {}
         self.facts = [Fact(k, v, self.name, P, 0.8) for k, v in facts]
@@ -462,6 +462,10 @@ class Keys:
             self.set(key, False)
 
 
+class Attacked(Exception):
+    """An animal came in the middle of an action. The fight is over, and `args[0]` is its result."""
+
+
 class Block:
     def __init__(self, verb, steps, offers, eye, keys, category=None):
         self.verb, self.name, self.steps, self._offers = verb, f"screen-{verb}", steps, offers
@@ -474,7 +478,12 @@ class Block:
         return any(c.args == command.args for c in self.offers(world))
 
     def start(self, command, world):
-        return Run(self.steps(**command.args), self.eye, self.keys)
+        def steps():
+            try:
+                return (yield from self.steps(**command.args))
+            except Attacked as fight:
+                return fight.args[0]
+        return Run(steps(), self.eye, self.keys)
 
 
 def adapter(model="claude-haiku-5-5"):
@@ -514,6 +523,8 @@ def adapter(model="claude-haiku-5-5"):
     looks: dict[str, str] = {}               # how a target looks from near, better than the first words
     near = [0.35]                            # how near is near enough: people can be spoken to from farther away
     fresh: list[bool] = []                   # the target was seen in the last look, and nobody moved since
+    calm: set[str] = set()                   # animals that did nothing when he stood before them
+    read_at = [0.0]                          # when the name over somebody was read the last time
     turned: list[bool] = []                  # the last step was only a turn
     names: dict[str, str] = {}               # what the game calls a thing that Claude described
     helper = ThreadPoolExecutor(1)
@@ -530,8 +541,7 @@ def adapter(model="claude-haiku-5-5"):
         job = helper.submit(eye.eyes.ask, brighter(frame), WHERE.format(
             target=target, name=(f", its name is {name}" if name else "")
             + (f". Seen from nearer: {looks[target]}" if target in looks else "")), FIND)
-        while not job.done():                # so that "stop" works while Claude looks
-            yield
+        yield from watchful(job)             # "stop" works while Claude looks
         a = job.result()
         label = a["label"].strip("\"' ")
         a["message"] = a["message"].strip("\"' ")
@@ -579,10 +589,15 @@ def adapter(model="claude-haiku-5-5"):
         t = eye.things[target]
         places.clear()
         looks.clear()
+        calm.clear()
         names.clear()                            # to know somebody again later is for the player, not for a block
-        fresh[:] = [True]
+        fresh[:] = [] if eye.off else [True]
         turned.clear()
-        places[target] = tuple(map(float, CAMERA.floor(t["floor_x"], t["floor_y"])))
+        places[target] = CAMERA.after_turn(*map(float, CAMERA.floor(t["floor_x"], t["floor_y"])), eye.off)
+
+    def angle(t):
+        """How far to turn to face it. He may have turned already since the last look."""
+        return (CAMERA.aim(t["floor_x"], t["floor_y"]) or (0, 0))[0] - eye.off
 
     def still():
         f, calm, end = screen.frame(), 0, time.monotonic() + 2
@@ -618,8 +633,15 @@ def adapter(model="claude-haiku-5-5"):
                 return Result(Status.INTERRUPTED, "he came into water and stopped. Go on only when you want him to swim, else turn around")
             if looks_at_bar % 8 == 0 and before and (now := health(screen.frame())) is not None and now < before - 0.02:
                 keys.release_all()
-                return Result(Status.INTERRUPTED if now else Status.FAILED,
-                              f"something hurt the hero: health {before:.0%} -> {now:.0%}" if now else "the hero is dead")
+                eye.gone = math.hypot(*step.at)
+                if not now or not eye.reader:
+                    return Result(Status.INTERRUPTED if now else Status.FAILED,
+                                  f"something hurt the hero: health {before:.0%} -> {now:.0%}" if now else "the hero is dead")
+                r = yield from defend()                    # a bite takes a second, and a thought takes ten
+                return Result(Status.FAILED if r.status is Status.FAILED and dead(screen.frame()) else Status.INTERRUPTED,
+                              f"something attacked the hero (health {before:.0%} -> {now:.0%}) and he defended himself: {r.reason}")
+            if looks_at_bar % 8 == 4:
+                yield from ready()
             yield
         eye.gone = math.hypot(*step.at)
         eye.log(None, walk=(x, y), aim=step.aim, passing=passing, turn_only=close, result=r.reason)
@@ -646,15 +668,14 @@ def adapter(model="claude-haiku-5-5"):
         start(target)
         first, known, far = eye.things[target], ", ".join(k for k in eye.things if k != target) or "nothing", 0.0
         near[0] = 0.35
-        yield from spin((CAMERA.aim(first["floor_x"], first["floor_y"]) or (0, 0))[0])
+        yield from spin(angle(first))
         for leg in range(LEGS):
             eye.doing("follows the way")
             for _ in range(4):                             # who swims looks around until he sees land
                 f = yield from still()
                 swims = in_water(f)
                 job = helper.submit(eye.eyes.ask, brighter(f), ONWARD.format(target=target, known=known, point=SWIMS if swims else ON_LAND), NEXT)
-                while not job.done():
-                    yield
+                yield from watchful(job)
                 a = job.result()
                 if a["goes_on"] or not swims:
                     break
@@ -675,6 +696,53 @@ def adapter(model="claude-haiku-5-5"):
                 r = yield from conversation()
                 return Result(Status.INTERRUPTED, f"somebody spoke to the hero, {r.reason}")
         return Result(Status.DONE, f"{round(far * 3)} steps along it, and it still goes on")
+
+    def defend(comes=0.0, turns=12, begun=lambda: None):
+        """Strike back at once at whatever animal is there. Also for the guard, while the player thinks."""
+        eye.doing("fights")
+        if not turns and (sign := alarm()) and sign[1] in eye.things:                # he only stands ready: with his face to the animal
+            way = round(angle(eye.things[sign[1]]))
+            yield from spin(way, 0.1)
+            eye.off += way
+        return (yield from brawl(screen.frame, keys, health, lambda f: name_over(f, eye.reader), lambda: spin(CAMERA.circle / 6, 0.12), comes=comes, turns=turns, begun=begun))
+
+    def ready(before=None):
+        """An animal is right here, or has bitten already: fight, and end the action. `before`: the health a moment ago."""
+        f = screen.frame()
+        now = health(f)
+        hurt = before is not None and now is not None and now < before - 0.02
+        if not eye.reader or now is None or not (hurt or foe(f) and (sign := alarm()) and sign[1] not in calm):
+            return
+        keys.release_all()
+        if now:
+            began = []
+            r = yield from (defend() if hurt else defend(8.0, 0, lambda: began.append(1)))
+            if not hurt and not began:
+                calm.add(sign[1])                          # it does nothing, so it does not stop him again
+                return
+            now = health(screen.frame())
+            raise Attacked(Result(Status.INTERRUPTED if now else Status.FAILED, f"an animal came, and he fought: {r.reason}"))
+        raise Attacked(Result(Status.FAILED, "something killed the hero"))
+
+    def watchful(job):
+        """Waits for an answer of Claude, and does not let himself be bitten meanwhile."""
+        before = health(screen.frame())
+        while not job.done():
+            yield from ready(before)
+            yield from pause(0.08)
+
+    def fight(target):
+        """Walk up to an animal and fight it until one of them is down."""
+        start(target)
+        near[0] = 2.2                                      # the animal comes the rest of the way
+        t = eye.things[target]
+        if (CAMERA.aim(t["floor_x"], t["floor_y"]) or (0, 9))[1] > 2.8:
+            r = yield from approach(lambda: find(target), walk, search=lambda: search(target), tries=3)
+            if r.status is not Status.DONE:                # it has attacked first, or it is gone
+                return r
+        else:
+            yield from spin(angle(t), 0.1)
+        return (yield from defend(comes=8.0))
 
     def interact(target):
         start(target)
@@ -698,7 +766,7 @@ def adapter(model="claude-haiku-5-5"):
                 yield from pause(0.6)                      # it fades in
                 n = window(screen.frame()) or 0
                 return Result(Status.DONE, f"{spot.label} is open, {n} things inside")
-            return None if person else Result(Status.DONE, f"used {spot.label}, look what changed")
+            return None if person else Result(Status.DONE, f"took or used {spot.label}. What he took is in the bag")
         return (yield from approach(lambda: find(target), walk, act, lambda: search(target),
                                     patience=7 if person else 3))
 
@@ -719,14 +787,14 @@ def adapter(model="claude-haiku-5-5"):
         yield from pause(0.6)
         return (yield from conversation())
 
-    def spin(steps):
+    def spin(steps, rest=0.6):
         left = round(steps)
         while left:
             step = max(-PORTION, min(PORTION, left))
             screen.nudge(step)
             left -= step
             yield from pause(RHYTHM)
-        yield from pause(0.6)
+        yield from pause(rest)
         for k, place in places.items():
             places[k] = CAMERA.after_turn(*place, round(steps))
 
@@ -857,6 +925,22 @@ def adapter(model="claude-haiku-5-5"):
     def ways_on(world):
         return [a for a in things(world) if world.get(f"thing.{a['target']}")["kind"] == "way"]
 
+    def alarm():
+        """A living animal that is near: the game shows its name, or the last look has found it. The player is still thinking about it."""
+        if eye.reader and foe(f := screen.frame()) and time.monotonic() - read_at[0] > 0.7:
+            read_at[0] = time.monotonic()
+            if is_beast(name := name_over(f, eye.reader)):
+                return eye.looks, name
+        for name, t in list(eye.things.items()):
+            if (t["kind"] == "animal" or is_beast(name)) and not re.search(r"dead|corpse|carcass|lying|body|remains", name.lower()) \
+                    and (CAMERA.aim(t["floor_x"], t["floor_y"]) or (0, 99))[1] < 4.5:
+                return eye.looks, name
+        return None
+
+    def animals(world):
+        """Only animals, never people. Who is hurt badly may still try it, that is for the player to decide."""
+        return [a for a in things(world) if eye.reader and (world.get(f"thing.{a['target']}")["kind"] == "animal" or is_beast(a["target"]))]
+
     def living(world):
         return [a for a in things(world) if eye.things.get(a["target"], {}).get("kind") != "way"]
 
@@ -881,13 +965,20 @@ def adapter(model="claude-haiku-5-5"):
     def can_go_back(world):
         return [{}] if eye.is_lost() and not world.get("dialogue.choices") and not opened(world) else []
 
+    def in_bag(world):
+        return [{"item": i} for i in bag.things] if can_read(world) else []
+
     def under_water(world):
         return [{}] if world.get("hero.air_percent") is not None and not world.get("hero.dead") else []
+    eye.defend, eye.alarm = defend, alarm
+    bag = Bag(screen.frame, keys, pause, health, lambda f: eye.reader._model(
+        cv2.resize(f, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_cls=False).txts)
     make = lambda *a, **k: Block(*a, eye, keys, **k)
-    return [eye], keys, [make("follow", follow, ways_on), make("go_to", go_to, places_to_go), make("interact", interact, living),
+    return [eye], keys, [make("follow", follow, ways_on), make("go_to", go_to, places_to_go), make("interact", interact, living), make("fight", fight, animals),
                          make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
                          make("load_game", load_game, can_load),
                          make("go_back", go_back, can_go_back),
                          make("swim_up", swim_up, under_water),
                          make("read_quests", read_quests, can_read),
+                         make("look_in_bag", bag.look, lambda w: can_read(w) if eye.reader else []), make("use", bag.use, in_bag),
                          make("take_all", take_all, full), make("close_window", close_window, opened)]

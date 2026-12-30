@@ -42,7 +42,7 @@ A game brings a set of action blocks. The player gets the list and combines them
 - **Not every game has every block.** The list says what is there. A game without fights has no "fight".
 - **Each stone can be tested alone:** the same task, the same start, another inside. For example "fight this animal" as a script against a trained model.
 
-Today: turn, go there, follow, talk or take, choose, look into a chest, read the quest log, swim up and load exist for Archolos. The method of walking is separate from the game already, but only Archolos has used it. There is no fight and no long journey yet, and the player makes no skills yet.
+Today: turn, go there, follow, talk or take, choose, look into a chest, read the quest log, look into the bag, use a thing, fight an animal, swim up and load exist for Archolos. The method of walking is separate from the game already, but only Archolos has used it. There is no fight and no long journey yet, and the player makes no skills yet.
 
 ## Between the human and the player
 

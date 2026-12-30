@@ -1529,6 +1529,27 @@ RELATIONS:
   VALUE: N-10
 
 [REQUIREMENT]
+UID: R-BODY-11
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: R3
+TITLE: The hero defends himself at once
+STATEMENT: >>>
+While the player thinks or waits for the human, the hero shall raise his fists when an animal is near. When an animal hurts him, he shall strike back at once. The program shall not hit people. The player shall be told what happened and shall decide again. When the human plays or has said stop, the program shall not act.
+<<<
+RATIONALE: >>>
+A bite takes one second and a thought about ten. With raised fists he won 4 of 5 fights against a young scavenger, and none of 4 when he was surprised. The hero died in the time in which the player thought about the first bite.
+<<<
+VERIFICATION: >>>
+Automated test. Manual check in Archolos.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-10
+- TYPE: Parent
+  VALUE: N-30
+
+[REQUIREMENT]
 UID: R-SKILL-7
 STATUS: Draft
 PRIORITY: Should

@@ -11,6 +11,7 @@ import threading
 import time
 
 from adapter import ROOT, adapter, air, has_choices, health, in_world, window
+from fight import Guard, attacked
 from hands import Hands, listen
 from overlay import Overlay
 from saves import AutoSave, GoodSave, keep_old_save
@@ -41,9 +42,14 @@ When hero.in_water is true, he swims, and follow takes him to the nearest land. 
 The game is saved by itself every few decisions, so you do not have to think about it. load_game(): only when the hero is dead, goes on from the last save.
 go_back(): when you are getting nowhere, goes back to the save from when something last happened. You keep what you know.
 swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty. Do it at once.
-The hero cannot fight yet, because you have no command for it. Keep away from animals and armed enemies.
+fight(target): go to an animal and fight it, until one of the two is down. A program does the hits and the jumps. You only decide
+whether to fight. With bare hands the hero beat a young scavenger, the weakest one, in 4 of 5 tries, when he began the fight himself. A weapon would help much.
+Animals are faster than he is, so running away from one that attacks does not help. Not seen by it is best. While you think and an animal is near,
+he stands ready and defends himself. He cannot fight people yet, so keep away from armed enemies.
 read_quests(): open the quest log of the game, which pauses it. Do it when a message says that something was written there,
 or when you do not know what to do. You then read what it says.
+look_in_bag(): what the hero carries and what each thing does. use(item): eat, drink, wield or light it. Food heals a little,
+a weapon has to be wielded once before it helps in a fight, and a torch gives light. The game goes on meanwhile.
 take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
 What is out of view may still be there. Names of people appear when the hero stands before them."""
 
@@ -114,7 +120,7 @@ if (folder / "character.json").exists():
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=a.recent, hints=a.setup == "cinema")
-s.silent, link, boxes, no_hands = a.silent, None, None, threading.Event()
+s.silent, link, boxes, no_hands, guard = a.silent, None, None, threading.Event(), None
 try:
     think = mind.decide
 
@@ -142,13 +148,39 @@ try:
     def is_safe():
         f = eye.screen.frame()
         return (s.body.owner == "ai" and in_world(f) and air(f) is None and (health(f) or 0) > 0.25
-                and not has_choices(f) and window(f) is None)
+                and not has_choices(f) and window(f) is None and eye.alarm() is None)      # else he dies again after loading
 
     def save():
+        if guard.hands.locked():
+            return
         keys.press("F5")
         time.sleep(2.5)
         good.saved()
     auto = AutoSave(s.progress, save, is_safe)
+
+    # The guard: while nobody holds the keys, he defends himself. An action waits until he is done.
+    busy, act = threading.Event(), s.body.run
+
+    def run(*args):
+        busy.set()
+        try:
+            if args[0].verb == "fight" and is_safe():         # a lost fight then costs only the fight
+                save()
+            with guard.hands:
+                return act(*args)
+        finally:
+            busy.clear()
+    s.body.run = run
+
+    def tell(text):
+        print(f"    {text}", flush=True)
+        eye.new.append(attacked(text))
+        eye.stale, eye.looking = True, None
+        s.body.stop("the hero was attacked, so everything looks different now")      # the decision was for another moment
+    guard = Guard(lambda: health(eye.screen.frame()), lambda: not busy.is_set() and s.body.owner == "ai" and not s.paused,
+                  eye.alarm, lambda ready, begun: eye.defend(25.0, 0, begun) if ready else eye.defend(), tell, lambda: s.body.stops)
+    if eye.reader:
+        guard.start()
 
     def after(n):
         auto.after_decision()
@@ -165,6 +197,8 @@ except (XError, ConnectionClosedError):
     print("\nThe game was closed. It goes on from the last save.")
 finally:
     no_hands.set()
+    if guard:
+        guard.over.set()
     try:
         keys.release_all()
     except (XError, ConnectionClosedError):

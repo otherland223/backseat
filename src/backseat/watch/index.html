@@ -68,10 +68,13 @@ form input { flex: 1; min-width: 0; font: inherit; color: inherit; background: v
   <span id="cost" title="What the model cost in this trial, at API prices. With a Claude plan you do not pay this, it counts towards your limits."></span>
   <label>Trial <select id="trial"></select></label>
   <button id="thoughts" aria-pressed="false">Show thoughts</button>
+  <button id="light" aria-pressed="false">Brighter</button>
   <button id="sound" aria-pressed="false">Turn sound on</button>
   <button id="back" hidden>Back to live</button>
 </header>
 <main>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="night" color-interpolation-filters="sRGB"><feComponentTransfer>
+    <feFuncR type="gamma" exponent=".55"/><feFuncG type="gamma" exponent=".55"/><feFuncB type="gamma" exponent=".6"/></feComponentTransfer></filter></svg>
   <img id="picture" alt="Picture of the game">
   <p id="caption"></p>
   <section id="ask" aria-labelledby="ask-title" hidden>
@@ -379,6 +382,17 @@ $("sound").onclick = () => {
   ctx.onstatechange = soundButton;
   ctx.resume(); listen(ctx);
 };
+// A window that is allowed to play sound at once can be opened with #sound.
+if (location.hash.includes("sound")) $("sound").click();
+
+// Many games are very dark at night. The AI gets a brighter picture, too.
+function light(on) {
+  $("picture").style.filter = on ? "url(#night)" : "";
+  $("light").setAttribute("aria-pressed", on);
+  try { localStorage.light = on ? "1" : ""; } catch { /* not remembered, no harm */ }
+}
+$("light").onclick = () => light($("light").getAttribute("aria-pressed") !== "true");
+try { light(localStorage.light === "1" || location.hash.includes("bright")); } catch { light(location.hash.includes("bright")); }
 
 // What the AI thinks is shown only to somebody who wants to see it.
 let still = 0;

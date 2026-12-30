@@ -4,10 +4,12 @@
     ... key Return | hold w 1.5 | both Control_L w | click 640 360 | turn 300 0 | windows
 Several commands can follow each other, separated by a comma argument: key Up , wait 0.5 , key Return
 """
+import functools
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 from Xlib import X, XK, display
@@ -30,11 +32,22 @@ def find_game() -> tuple[str, str]:
     raise SystemExit("no game is running")
 
 
+def alone(do):
+    """The connection to the game hangs when two threads use it at the same time."""
+    @functools.wraps(do)
+    def inner(self, *a, **k):
+        with self.lock:
+            return do(self, *a, **k)
+    return inner
+
+
 class Screen:
     def __init__(self):
+        self.lock = threading.RLock()
         self.name, self.wayland = find_game()
         self.d, self.own = display.Display(self.name), Own()
 
+    @alone
     def _key(self, name, down):
         code = self.d.keysym_to_keycode(XK.string_to_keysym(name))
         if not code:
@@ -80,6 +93,7 @@ class Screen:
             self.d.sync()
             time.sleep(0.008)
 
+    @alone
     def nudge(self, dx, dy=0):
         """Move the mouse in one step, without waiting."""
         xtest.fake_input(self.d, X.MotionNotify, detail=1, x=int(dx), y=int(dy))
@@ -95,6 +109,7 @@ class Screen:
             return g.width * g.height * (w.get_attributes().map_state == X.IsViewable and bool(w.get_wm_name()))
         return max(self.d.screen().root.query_tree().children, key=area)
 
+    @alone
     def frame(self):
         """The picture now, as a numpy array (height, width, blue-green-red). Takes about 2 ms."""
         import numpy as np

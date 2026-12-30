@@ -1,5 +1,13 @@
 # Changes
 
+## 0.12.0, 30 December 2026
+
+- The hero can fight animals in Archolos. The AI decides whether to fight, and a small program does the hits and the jumps. In trials with bare hands he won 4 of 5 fights against a young scavenger, the weakest animal, when he was ready for it. When he was surprised, he lost all 4.
+- He raises his fists when an animal is near, also while the AI thinks, and never hits people.
+- `look_in_bag` and `use`: he can eat, wield a weapon and light a torch. The bag is read on the computer itself, without a model.
+- The game is no longer saved right beside an animal, because he died again after loading.
+- The page has a button "Brighter" for dark scenes. A link that ends with `#sound-bright` begins with both.
+
 ## 0.11.0, 30 December 2026
 
 - The player has its own notebook. It decides what to write, change and delete, and the space is limited. Before, the program searched the recording for it.
