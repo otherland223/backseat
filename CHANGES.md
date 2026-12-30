@@ -1,5 +1,12 @@
 # Changes
 
+## 0.13.0, 30 December 2026
+
+- The hero looks ahead while he walks along a way, and bends the way without stopping. On the same path at night he went 48 steps instead of 12, and was on the move for 64% of the time instead of 20%.
+- He notices what the game names beside the way, such as a healing plant, and can go back to it.
+- At a thing he turns a little and reads the name on the computer itself, without asking the model again. Things that are only decoration still cost him about half a minute.
+- When the menu of the game is open at the start or before loading, the program closes it. Before, one run of 40 decisions was played against the menu.
+
 ## 0.12.0, 30 December 2026
 
 - The hero can fight animals in Archolos. The AI decides whether to fight, and a small program does the hits and the jumps. In trials with bare hands he won 4 of 5 fights against a young scavenger, the weakest animal, when he was ready for it. When he was surprised, he lost all 4.

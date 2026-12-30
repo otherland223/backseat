@@ -32,6 +32,8 @@ from backseat.sight.letters import letters, spans  # noqa: E402
 from backseat.sight.walk import PORTION, RHYTHM, Walk  # noqa: E402
 
 P = Access.PLAYER
+GROUND = 660            # so low in the picture are the names of things on the ground
+FAR = 40.0             # so far along a way, then the mind decides again
 LEGS = 8                # parts of a way that are followed without a new decision
 CAMERA = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068)
 LINES = {"type": "object", "additionalProperties": False, "required": ["lines"], "properties": {
@@ -128,6 +130,13 @@ def health(f) -> float | None:
 def in_world(f) -> bool:
     """The bar of the own health is there only when the hero can move, and it is empty when he is dead."""
     return bool(health(f))
+
+
+def paused(f) -> bool:
+    """The menu of the game is open: a word in gold at the top left, and nothing else is so bright around it."""
+    blue, red = f[:44, :110, 0].astype(int), f[:44, :110, 2].astype(int)
+    gold = (red > 120) & (red - blue > 35)
+    return bool(gold[10:28, 14:92].sum() > 150 and gold.sum() - gold[8:30, 12:96].sum() < 20)
 
 
 def dead(f) -> bool:
@@ -228,6 +237,7 @@ class Watcher:
         self.screen, self.eyes, self.name = screen, eyes, "screen"
         self.stale, self.facts, self.new = True, [], []
         self.things: dict[str, dict] = {}
+        self.spotted = None                   # (name, to the right, forward): what the game named on the way
         self.boxes, self.letters = [], None
         self.reader = letters()               # None when it is not installed, then Claude reads everything
         self.pool = ThreadPoolExecutor(4)     # Claude reads and looks while the game goes on
@@ -415,6 +425,11 @@ class Watcher:
 
     def _place(self, a, h) -> list:
         self.things, facts = {}, [("place.looks_like", a["scene"])]
+        if self.spotted and not any(self.spotted[0].lower() in t["name"].lower() for t in a["things"]):
+            name, right, forward = self.spotted           # Claude overlooks small plants in the grass, the game does not
+            x, y = map(float, CAMERA.picture(right, max(-0.3, forward)))
+            a["things"].insert(0, {"name": name, "kind": "thing", "floor_x": round(x), "floor_y": min(round(y), h - 1), "sure": True})
+        self.spotted = None
         for t in a["things"]:
             aim = CAMERA.aim(t["floor_x"], t["floor_y"]) if t["floor_y"] < h else None
             if aim is None:
@@ -609,19 +624,8 @@ def adapter(model="claude-haiku-5-5"):
             f = new
         return f
 
-    def walk(x, y, passing):
-        # The shortest press of the key moves the hero by about 0.4, so near the target he only turns.
-        # When that was not enough the last time, he goes one step.
-        distance = (CAMERA.aim(x, y) or (0, 9))[1]
-        close = distance < max(0.8, near[0] + 0.2) and not turned and not passing      # a doorway has to be walked through
-        turned.clear()
-        if close:
-            turned.append(True)
-        eye.doing("walks")
-        step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, x, y,
-                    reach=9 if close else near[0] if passing is False and distance > near[0] + 0.4 else
-                    0.35 if distance > 0.8 else distance - 0.05,
-                    sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
+    def guarded(step):
+        """Polls a walk, and looks after water, bites and animals. Returns its result, or None after each look."""
         before, looks_at_bar, wet = health(screen.frame()), 0, 0
         swims = in_water(screen.frame())
         while (r := step.poll()) is None:
@@ -630,7 +634,7 @@ def adapter(model="claude-haiku-5-5"):
             if wet >= 3:
                 keys.release_all()
                 eye.gone = math.hypot(*step.at)
-                eye.log(None, walk=(x, y), aim=step.aim, result="water")
+                eye.log(None, aim=step.aim, result="water")
                 return Result(Status.INTERRUPTED, "he came into water and stopped. Go on only when you want him to swim, else turn around")
             if looks_at_bar % 8 == 0 and before and (now := health(screen.frame())) is not None and now < before - 0.02:
                 keys.release_all()
@@ -644,6 +648,24 @@ def adapter(model="claude-haiku-5-5"):
             if looks_at_bar % 8 == 4:
                 yield from ready()
             yield
+        return r
+
+    def walk(x, y, passing):
+        # The shortest press of the key moves the hero by about 0.4, so near the target he only turns.
+        # When that was not enough the last time, he goes one step.
+        distance = (CAMERA.aim(x, y) or (0, 9))[1]
+        close = distance < max(0.8, near[0] + 0.2) and not turned and not passing      # a doorway has to be walked through
+        turned.clear()
+        if close:
+            turned.append(True)
+        eye.doing("walks")
+        step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, x, y,
+                    reach=9 if close else near[0] if passing is False and distance > near[0] + 0.4 else
+                    0.35 if distance > 0.8 else distance - 0.05,
+                    sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
+        r = yield from guarded(step)
+        if r.reason.startswith(("he came into water", "something attacked", "the hero is dead", "something hurt")):
+            return r
         eye.gone = math.hypot(*step.at)
         eye.log(None, walk=(x, y), aim=step.aim, passing=passing, turn_only=close, result=r.reason)
         for k, place in places.items():
@@ -664,10 +686,15 @@ def adapter(model="claude-haiku-5-5"):
         near[0] = 0.35
         return (yield from approach(lambda: find(target), walk, search=lambda: search(target), tries=6))
 
+    labels, passed = ThreadPoolExecutor(1), {}             # names that he has seen on his way, and when
+
+    def onward(f, target, known, swims):
+        return helper.submit(eye.eyes.ask, brighter(f), ONWARD.format(target=target, known=known, point=SWIMS if swims else ON_LAND), NEXT)
+
     def follow(target):
-        """Go on and on along a way. One decision of the mind, and only quick looks in between."""
+        """Go on and on along a way. One decision of the mind. He looks ahead while he walks, so that he seldom has to stop."""
         start(target)
-        first, known, far = eye.things[target], ", ".join(k for k in eye.things if k != target) or "nothing", 0.0
+        first, known, far, dips = eye.things[target], ", ".join(k for k in eye.things if k != target) or "nothing", 0.0, 0
         near[0] = 0.35
         yield from spin(angle(first))
         for leg in range(LEGS):
@@ -675,7 +702,7 @@ def adapter(model="claude-haiku-5-5"):
             for _ in range(4):                             # who swims looks around until he sees land
                 f = yield from still()
                 swims = in_water(f)
-                job = helper.submit(eye.eyes.ask, brighter(f), ONWARD.format(target=target, known=known, point=SWIMS if swims else ON_LAND), NEXT)
+                job = onward(f, target, known, swims)
                 yield from watchful(job)
                 a = job.result()
                 if a["goes_on"] or not swims:
@@ -683,20 +710,81 @@ def adapter(model="claude-haiku-5-5"):
                 yield from spin(CAMERA.circle / 4)
             eye.log(f, follow=target, answer=a, far=round(far, 1), swims=swims)
             steps = f"{round(far * 3)} steps along it"
-            if a["new"].strip("\"' .").lower() not in ("", "nothing", "none") and leg and not swims:
+            if is_new(a) and leg and not swims:
                 return Result(Status.DONE, f"{steps}, then something new came into view: {a['new']}")
             if not a["goes_on"]:
                 return Result(Status.DONE if far > 1 else Status.FAILED, f"{steps}, it does not go on from here")
-            turned[:] = [True]                             # he always goes, also when the point is near
-            # A point at the horizon says only in which direction. One part of the way is never longer than LONGEST.
-            r = yield from walk(a["x"], max(a["y"], CAMERA.horizon + 40), False)
+            r, seen = yield from stride(target, known, a, swims, far)
             far += eye.gone
+            steps = f"{round(far * 3)} steps along it"
+            if seen:
+                return Result(Status.DONE, f"{steps}, then something new came into view: {seen}")
+            if "into water" in r.reason and dips < 2:       # one wet foot: look for the land, and go on
+                dips += 1
+                continue
             if r.status is not Status.DONE:
-                return Result(r.status if r.status is Status.INTERRUPTED or far < 1 else Status.DONE, f"{round(far * 3)} steps along it, then: {r.reason}")
+                return Result(r.status if r.status is Status.INTERRUPTED or far < 1 else Status.DONE, f"{steps}, then: {r.reason}")
             if not in_world(screen.frame()):
                 r = yield from conversation()
                 return Result(Status.INTERRUPTED, f"somebody spoke to the hero, {r.reason}")
+            if far > FAR:
+                break
         return Result(Status.DONE, f"{round(far * 3)} steps along it, and it still goes on")
+
+    def is_new(a):
+        return a["new"].strip("\"' .").lower() not in ("", "nothing", "none")
+
+    def stride(target, known, a, swims, far):
+        """Walk without stopping: the next look is asked for on the way, and its answer bends the way. Returns the result and what is new."""
+        # A point at the horizon says only in which direction.
+        low = lambda a: (a["x"], max(a["y"], CAMERA.horizon + 25))
+        eye.doing("walks along the way")
+        step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, *low(a), endless=True,
+                    sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
+        run, job, mark, seen, stop, looks, label = guarded(step), None, None, "", False, 0, None
+        try:
+            while True:
+                try:
+                    next(run)
+                except StopIteration as end:
+                    r = end.value
+                    break
+                if job is None and not stop and (mark := step.mark()) and not in_water(f := screen.frame()):
+                    job, looks = onward(f, target, known, False), looks + 1
+                if job is not None and job.done():
+                    a = job.result()
+                    eye.log(f, follow=target, answer=a, far=round(far + math.hypot(*step.at), 1), swims=False, walking=True)
+                    job, seen = None, a["new"] if is_new(a) else ""
+                    if seen:
+                        r = Result(Status.DONE)
+                        break
+                    if a["goes_on"]:
+                        step.steer(*low(a), mark)          # a point that is behind him already changes nothing
+                    stop = not a["goes_on"] or looks >= 12 or far + math.hypot(*step.at) > FAR
+                    if not a["goes_on"]:
+                        r = Result(Status.DONE)            # stop here, and look calmly before he believes it
+                        break
+                if eye.reader and label is None:           # the game shows the name of what is right in front of him
+                    label = labels.submit(lambda f: "" if foe(f) else name_over(f, eye.reader, GROUND), screen.frame())
+                    there = step.at[0] + 0.6 * math.sin(step.heading), step.at[1] + 0.6 * math.cos(step.heading)
+                elif label is not None and label.done():
+                    name, label = label.result(), None
+                    if name and time.monotonic() - passed.get(name, -999) > 120:
+                        passed[name] = time.monotonic()
+                        r, seen = Result(Status.DONE), f"{name}, close to him"
+                        eye.spotted = (name, *step.now(*there))
+                        break
+                if step.waits and (stop or job is None):   # the way ends here, or it needs a calm look
+                    r = Result(Status.DONE)
+                    break
+                yield
+        finally:
+            step.cancel()
+        eye.gone = math.hypot(*step.at)
+        eye.log(None, stride=looks, gone=round(eye.gone, 1), result=r.reason)
+        if job is not None:
+            yield from watchful(job)                       # its answer is for a place that he has left
+        return r, seen
 
     def defend(comes=0.0, turns=12, begun=lambda: None):
         """Strike back at once at whatever animal is there. Also for the guard, while the player thinks."""
@@ -750,6 +838,26 @@ def adapter(model="claude-haiku-5-5"):
         person = eye.things[target]["kind"] in ("person", "animal")
         near[0] = 0.9 if person else 0.35
 
+        def feel():
+            """At the place of a thing: does the game show a name when he turns a little? Many things are only decoration."""
+            for way in (0, -30, 60, 30, -120) if eye.reader else ():
+                if way:
+                    yield from spin(way / 360 * CAMERA.circle, 0.25)
+                f = screen.frame()
+                if not foe(f) and (name := name_over(f, eye.reader, GROUND)):      # who lives has a bar
+                    return Spot(True, on_target=True, label=name)
+            return None
+
+        def step_up(x, y, passing):
+            """After the walk to a thing he feels for it at once, instead of looking again."""
+            r = yield from walk(x, y, passing)
+            if person or passing or r.status is not Status.DONE or "look again" in r.reason:
+                return r
+            if (spot := (yield from feel())) is not None:
+                done = yield from act(spot)
+                return Result(Status.INTERRUPTED, "\0" + done.reason) if done else r
+            return r
+
         def act(spot):
             keys.set("Control_L", True)
             yield from pause(0.12)
@@ -768,8 +876,8 @@ def adapter(model="claude-haiku-5-5"):
                 n = window(screen.frame()) or 0
                 return Result(Status.DONE, f"{spot.label} is open, {n} things inside")
             return None if person else Result(Status.DONE, f"took or used {spot.label}. What he took is in the bag")
-        return (yield from approach(lambda: find(target), walk, act, lambda: search(target),
-                                    patience=7 if person else 3))
+        r = yield from approach(lambda: find(target), step_up, act, lambda: search(target), patience=7 if person else 2)
+        return Result(Status.DONE, r.reason[1:]) if r.reason.startswith("\0") else r
 
     def choose(index):
         lines = rows(screen.frame())
@@ -906,6 +1014,9 @@ def adapter(model="claude-haiku-5-5"):
         return (yield from load_game())
 
     def load_game():
+        if paused(screen.frame()):                         # behind the menu the key does nothing
+            screen.hold("Escape")
+            yield from pause(1)
         keys.press("F9")
         yield from pause(3)
         end = time.monotonic() + 30

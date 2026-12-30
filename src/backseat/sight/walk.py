@@ -26,6 +26,8 @@ SIDESTEPS = ((1, 0.5), (-1, 1.0), (1, 1.6))   # when stuck: to which side, and f
 PAST = 0.7              # after a sidestep, go so far straight on before aiming again
 SPEED = 3.0             # of a running hero in a second. Only used when the floor is not clear, in the dark or in water
 LONGEST = 6.0           # farther away, a small error of pointing is a large error on the floor
+STRETCH = 10.0          # the same for who looks again while walking, and corrects the way
+BEYOND = 4.0            # he goes so far past the point while the next answer is on its way. Walls and water stop him
 
 
 def small(frame) -> np.ndarray:
@@ -72,9 +74,10 @@ class Walk:
     def __init__(self, see: Callable, forward: Callable, turn: Callable, camera: Camera,
                  x: float, y: float, reach: float = REACH, arrived: Callable = lambda frame: False,
                  sidestep: Callable | None = None,
-                 seconds: float = 12, clock=time.monotonic):
+                 seconds: float = 12, clock=time.monotonic, endless: bool = False):
         self.see, self.forward, self.turn, self.camera = see, forward, turn, camera
         self.arrived, self.clock, self.sidestep = arrived, clock, sidestep
+        self.endless, self.waits, self.steady, self.speed = endless, False, 0.0, SPEED      # endless: at the point he waits for the next one
         self.tries, self.side, self.until, self.past = 0, 0.0, 0.0, None
         self.end, self.phase, self.walked = clock() + seconds, "turn", 0.0
         self.last, self.slow_since, self.quiet = None, None, 0.0
@@ -88,7 +91,7 @@ class Walk:
         self.left = steps
         self.goal = max(0.0, distance - reach)
         self.short = self.goal > LONGEST
-        self.goal = min(self.goal, LONGEST)
+        self.goal = min(self.goal + BEYOND, STRETCH) if endless else min(self.goal, LONGEST)
 
     def cancel(self) -> None:
         self.forward(False)
@@ -105,6 +108,30 @@ class Walk:
         x, y = right - self.at[0], forward - self.at[1]
         s, c = math.sin(self.heading), math.cos(self.heading)
         return x * c - y * s, x * s + y * c
+
+    def mark(self) -> tuple | None:
+        """Remember from where a picture is taken. None while the hero turns, because then the picture is of no use."""
+        steady = self.phase == "run" and not self.left and self.clock() >= self.steady
+        return (*self.at, self.heading) if steady else None
+
+    def steer(self, x: float, y: float, mark: tuple) -> bool:
+        """Go on in the direction of a point of a picture that was taken at `mark`, without stopping. The point itself is
+        often behind the hero by now, so he aims BEYOND it. False when that is behind him, too."""
+        right, forward = map(float, self.camera.floor(x, y))
+        longer = 1 + BEYOND / max(0.1, math.hypot(right, forward))
+        right, forward = right * longer, forward * longer
+        s, c = math.sin(mark[2]), math.cos(mark[2])
+        right, forward = self.now(mark[0] + right * c + forward * s, mark[1] + forward * c - right * s)
+        distance = math.hypot(right, forward)
+        if distance < 0.5 or abs(math.atan2(right, forward)) > 1.8:
+            return False
+        self.left = round(math.atan2(right, forward) / (2 * math.pi) * self.camera.circle)
+        self.goal, self.walked, self.side, self.past, self.tries = min(distance, STRETCH), 0.0, 0.0, None, 0
+        self.end = self.clock() + 12
+        if self.waits:
+            self.waits, self.slow_since, self.before = False, self.clock(), None
+            self.forward(True)
+        return True
 
     def _end(self, status, why) -> Result:
         self.cancel()
@@ -134,6 +161,14 @@ class Walk:
             return None
         if self.phase == "side":
             return self._around(now)
+        if self.waits:
+            return None
+        if self.left and now >= self.quiet:              # he turns while he runs
+            step = max(-PORTION, min(PORTION, self.left))
+            self.turn(step)
+            self.left -= step
+            self.heading += 2 * math.pi * step / self.camera.circle
+            self.quiet, self.steady = now + RHYTHM, now + 0.3
         frame = self.see()
         if self.arrived(frame):
             return self._end(Status.DONE, "the game shows the target in front of the hero")
@@ -142,6 +177,10 @@ class Walk:
         self.last = picture
         ahead = None if moved is None else moved[1]
         time_passed, self.before = min(0.2, now - (self.before or now)), now
+        if now < self.steady:                             # in a turn the floor says nothing about the way
+            ahead = self.speed * time_passed
+        elif ahead is not None and 0.004 < ahead < 0.6 and time_passed > 0:
+            self.speed += 0.1 * (min(ahead / time_passed, 2 * SPEED) - self.speed)      # as measured on a clear floor
         if ahead is None or not -0.05 < ahead < 0.6:      # without this he runs on and on, and does not know it
             ahead = None
             self.blind += SPEED * time_passed
@@ -152,6 +191,10 @@ class Walk:
             self.slow_since = now
         if self.past is not None and self.walked >= min(self.past, self.goal):
             return self._aim_again(now)
+        if self.walked >= self.goal and self.endless:
+            self.waits = True
+            self.forward(False)
+            return None
         if self.walked >= self.goal:
             return self._end(Status.DONE, "walked a part of the way, look again" if self.short
                              else "the floor was not clear, look again" if self.blind > max(0.3, self.goal / 2)

@@ -101,3 +101,27 @@ def test_a_remark_of_the_reader_is_not_speech():
     assert "not understood" in spoken({"speaker": "System", "text": "No readable text box is visible in this image. Only a red bar."})
     assert spoken({"speaker": "Hero", "text": "The village is visible from here."}) == "Hero: The village is visible from here."
     assert spoken({"speaker": "Hero", "text": "[laughs] Fine."}) == "Hero: [laughs] Fine."
+
+
+def test_what_the_game_named_on_the_way_is_a_thing_to_take():
+    """@relation(R-SEE-4, scope=function)"""
+    from types import SimpleNamespace
+
+    from adapter import Watcher
+    eye = SimpleNamespace(things={}, spotted=("Healing plant", 0.1, 0.4))
+    way = {"name": "path ahead", "kind": "way", "floor_x": 640, "floor_y": 420, "sure": True}
+    facts = dict(Watcher._place(eye, {"scene": "night", "things": [dict(way)]}, 720))
+    assert facts["thing.Healing plant"]["steps_away"] <= 2 and "thing.path ahead" in facts
+    assert eye.spotted is None and "Healing plant" in eye.things          # only for the next look: then he has moved
+    assert "thing.Healing plant" not in dict(Watcher._place(eye, {"scene": "night", "things": [dict(way)]}, 720))
+
+
+def test_the_open_menu_is_noticed():
+    """@relation(R-BODY-10, scope=function)"""
+    from adapter import paused
+    f = np.zeros((720, 1280, 3), np.uint8)
+    assert not paused(f)
+    f[14:24, 18:88:2] = (90, 200, 230)                   # the word in gold
+    assert paused(f)
+    f[:, :] = (90, 200, 230)                              # a sunny wall
+    assert not paused(f)

@@ -29,9 +29,9 @@ def is_beast(name: str) -> bool:
     return any(w.startswith(b) or w.endswith(b) for w in name.lower().split() for b in BEASTS)
 
 
-def name_over(f, reader) -> str:
-    """The name that the game shows over whoever the hero looks at. Needs about 0.2 s."""
-    r = reader._model(cv2.resize(f[180:470, 420:860], None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_cls=False)
+def name_over(f, reader, bottom=470) -> str:
+    """The name that the game shows over whoever the hero looks at. Needs about 0.2 s. For things on the ground it is lower."""
+    r = reader._model(cv2.resize(f[180:bottom, 420:860], None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_cls=False)
     sure = [t for t, s in zip(r.txts or (), r.scores or ()) if s > 0.8 and len(t) > 2]
     return sure[0].strip() if sure else ""
 

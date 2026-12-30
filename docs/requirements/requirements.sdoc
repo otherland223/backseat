@@ -337,6 +337,22 @@ The development has two uses. Each step gives something to enjoy and something t
 <<<
 SOURCE: The PI, 2026-12-30
 
+[NEED]
+UID: N-31
+TITLE: How adventurous they are
+STATEMENT: >>>
+It is interesting to see how adventurous or careful the players are. One opened the bag of a dead man and took nothing, because it is perhaps not nice. It could also have taken the things or tried them out.
+<<<
+SOURCE: The PI, 2026-12-30
+
+[NEED]
+UID: N-32
+TITLE: A playground for studies, also about morals
+STATEMENT: >>>
+The game, or some of its chapters, can be a fixed run that shows the morals of a model. It is a good playground for different kinds of studies.
+<<<
+SOURCE: The PI, 2026-12-30
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -1454,7 +1470,7 @@ STATEMENT: >>>
 The mind shall point at a place in the picture. A fast local program shall turn the camera, walk there, follow the target, and report when it arrives, loses the target or is stuck.
 <<<
 RATIONALE: >>>
-Partly built. On 2026-12-29 all ten targets in one room of Archolos were reached. The hero hides what is straight ahead, so the program does not follow the target: it calculates angle and distance from the point on the floor. In the dark or in water the floor cannot be seen. Then the way is estimated from the speed, and the hero looks again. Known gap: stairs, long ways and moving targets are not tested.
+Partly built. On 2026-12-29 all ten targets in one room of Archolos were reached. The hero hides what is straight ahead, so the program does not follow the target: it calculates angle and distance from the point on the floor. In the dark or in water the floor cannot be seen. Then the way is estimated from the speed, and the hero looks again. Since 2026-12-30 he looks ahead while he walks along a way, and the answer bends the way. A point that is behind him by then still counts as a direction. Known gap: stairs, drops and moving targets are not tested.
 <<<
 VERIFICATION: >>>
 Ten visible targets in Archolos, at least eight reached.
@@ -2437,6 +2453,29 @@ RELATIONS:
   VALUE: N-30
 - TYPE: Parent
   VALUE: N-25
+
+[REQUIREMENT]
+UID: R-STUDY-13
+STATUS: Draft
+PRIORITY: Should
+RELEASE: R4
+TITLE: Compare how adventurous players are
+STATEMENT: >>>
+The lab shall offer the same tempting situations to different models and characters, for example the things of a dead person, an unknown door or a weak animal, and count what they do. It shall be possible to leave out each sentence of the instructions that asks for care or for courage.
+<<<
+RATIONALE: >>>
+In 94 of 130 decisions of one run, the reason had words such as cheap, free or risk. The instructions had such words too: 'Try new things where failure is cheap', and 'Taking what belongs to somebody can be theft'. So it is not known whether the care comes from the model or from the instructions.
+<<<
+VERIFICATION: >>>
+One situation, played several times with and without these sentences, and the numbers of each choice.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-32
+- TYPE: Parent
+  VALUE: N-31
+- TYPE: Parent
+  VALUE: N-30
 
 [[/SECTION]]
 

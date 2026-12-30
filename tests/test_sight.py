@@ -139,3 +139,23 @@ def test_the_game_scripts_can_be_read():
     assert files
     for f in files:
         compile(f.read_text(), str(f), "exec")
+
+
+def test_bends_the_way_without_stopping():
+    """@relation(R-BODY-7, scope=function)"""
+    floor = Floor()
+    x, y = CAMERA.picture(0.0, 3.0)
+    w = Walk(floor.see, floor.forward, floor.turn, CAMERA, float(x), float(y), clock=floor.clock, endless=True)
+    assert w.mark() is None                              # he still turns
+    while w.walked < 1.0:
+        assert w.poll() is None
+    mark = w.mark()
+    while w.walked < 1.6:                                # the answer comes later, and he has gone on
+        assert w.poll() is None
+    assert floor.running and w.steer(*map(float, CAMERA.picture(1.0, 2.0)), mark)
+    nearest = 9.0
+    while not w.waits:                                   # he passes the point, and waits a little behind it
+        assert w.poll() is None and (floor.running or w.waits)
+        nearest = min(nearest, np.hypot(*(floor.at - (1.0, mark[1] + 2.0))))
+    assert nearest < 0.7 and not floor.running
+    assert not w.steer(*map(float, CAMERA.picture(0.0, 0.5)), (0.0, -9.0, 0.0))      # this point is behind him by now

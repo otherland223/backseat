@@ -10,7 +10,7 @@ import sys
 import threading
 import time
 
-from adapter import ROOT, adapter, air, has_choices, health, in_world, window
+from adapter import ROOT, adapter, air, has_choices, health, in_world, paused, window
 from fight import Guard, attacked
 from hands import Hands, listen
 from overlay import Overlay
@@ -89,6 +89,9 @@ def end(*_):
 signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
 sensors, keys, blocks = adapter()
+if paused(sensors[0].screen.frame()):                     # else he plays against a menu, and learns nonsense from it
+    sensors[0].screen.hold("Escape")
+    time.sleep(1)
 saved_at_start = in_world(f := sensors[0].screen.frame()) and air(f) is None      # never save a hero who drowns
 if saved_at_start:
     keep_old_save()
