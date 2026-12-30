@@ -8,6 +8,7 @@ neutral = false     # true: without a character of its own
 [encoder]           # how the game is shown to the player
 names = ["description"]
 model = "claude-haiku-5-5"    # the model of encoders that use one
+journal = true      # the newest entry of each open quest stays in view, once it was read
 
 [memory]            # what the player keeps
 store = "notebook"  # where notes live and how they are ordered

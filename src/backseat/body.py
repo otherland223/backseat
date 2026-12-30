@@ -4,9 +4,29 @@
 """
 from __future__ import annotations
 
+import difflib
+
 from .ports import Command, InputDevice, Result, Skill, SkillRun, Status
 from .skills import RecipeRun, SkillBook
 from .world import World
+
+
+def nearest(command: Command, possible: list[Command], enough: float = 0.6) -> Command | None:
+    """The possible command that is meant, when the player named its target a little differently: other words in
+    another order, or only the name. None when no one is clearly the nearest."""
+    def score(c: Command) -> float:
+        if c.verb != command.verb or c.args.keys() != command.args.keys() or not c.args:
+            return 0.0
+        total = 0.0
+        for k, mine in command.args.items():
+            a, b = str(mine).lower(), str(c.args[k]).lower()
+            head = a.split(",")[0].strip() == b.split(",")[0].strip() and len(a.split(",")[0].strip()) >= 3
+            total += 1.0 if a == b else max(0.9 if head else 0.0, difflib.SequenceMatcher(None, a, b).ratio())
+        return total / len(c.args)
+    best = sorted(possible, key=score, reverse=True)[:2]
+    if not best or score(best[0]) < enough or (len(best) > 1 and score(best[1]) >= score(best[0])):
+        return None
+    return best[0]
 
 
 class Body:
@@ -104,11 +124,17 @@ class Body:
             return Result(Status.INTERRUPTED, "human has the controls")
         if self.stops != since:
             return Result(Status.INTERRUPTED, self.stop_reason)
-        run = self._start(command)
+        run, meant = self._start(command), None
+        if run is None and (meant := nearest(command, self.possible_now())) is not None:
+            run = self._start(meant)                       # the same thing, named a little differently
         if run is None:
             can = ", ".join(sorted({c.verb for c in self.possible_now()})) or "nothing"
-            return Result(Status.UNSUPPORTED, f"{command.verb} is not possible now, or you do not know its target. Possible now: {can}")
-        result = self._finish(run, command, on_tick, since)
+            same = [" ".join(map(str, c.args.values())) for c in self.possible_now() if c.verb == command.verb and c.args]
+            return Result(Status.UNSUPPORTED, f"{command.verb} is not possible now, or you do not know its target. Possible now: {can}"
+                          + (f". {command.verb} is possible with: " + " | ".join(same[:12]) if same else ""))
+        result = self._finish(run, meant or command, on_tick, since)
+        if meant is not None:
+            result = Result(result.status, f"(taken as {' '.join(map(str, meant.args.values()))}) {result.reason}")
         # An interruption says nothing about the skill, so it is not counted.
         # A success that the check cannot show is not counted either.
         if isinstance(run, RecipeRun) and result.status is not Status.INTERRUPTED \

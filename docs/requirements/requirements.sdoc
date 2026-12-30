@@ -385,6 +385,14 @@ There shall be one configuration for all variables: the settings, plug-ins and e
 <<<
 SOURCE: The PI, 2026-12-30
 
+[NEED]
+UID: N-37
+TITLE: A player that is no language model, and setups to share
+STATEMENT: >>>
+Later the player may be another kind of model than a language model, one that can be delivered with the program. People shall be able to make a good combination of playing harness and player, and give it to others, who then play or watch with it.
+<<<
+SOURCE: The PI, 2026-12-30
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -507,6 +515,27 @@ RELATIONS:
   VALUE: N-33
 - TYPE: Parent
   VALUE: N-30
+
+[REQUIREMENT]
+UID: R-SEE-7
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R4
+TITLE: A sense of place from his own steps
+STATEMENT: >>>
+The program shall count the steps and turns of the hero and tell the player how far he walked, where places lie at which he was, and when he stands where he stood before. It shall say that this is only about right.
+<<<
+RATIONALE: >>>
+A player without a sense of place walked in circles and did not notice it, with the small model and with the bigger one. A human counts his steps without thinking. It knows no map of the game.
+<<<
+VERIFICATION: >>>
+Automated test: a walk around a square. Manual check in the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-33
+- TYPE: Parent
+  VALUE: N-10
 
 [[/SECTION]]
 
@@ -1617,6 +1646,48 @@ RELATIONS:
   VALUE: N-10
 - TYPE: Parent
   VALUE: N-30
+
+[REQUIREMENT]
+UID: R-BODY-12
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: Go with a person who leads
+STATEMENT: >>>
+There shall be an action block that stays with a person who walks, until this person stands still or is lost from view.
+<<<
+RATIONALE: >>>
+Partly built: the action block exists, but it was only tried with people who stood still. In story games somebody often leads the way. To walk to where a person stood at the last look is not enough for that.
+<<<
+VERIFICATION: >>>
+Manual check in the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-33
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-BODY-13
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R4
+TITLE: An answer is chosen by its words
+STATEMENT: >>>
+In a dialogue the player shall name the answer by its words, not by a number. An action block that got nothing from a person or a thing twice shall give up and say so.
+<<<
+RATIONALE: >>>
+The small model wrote that it would end a talk and then named the number of the question, four times in a row. A person without anything to say cost more than a minute, because the block tried seven times.
+<<<
+VERIFICATION: >>>
+Automated test of the options that the block offers. Manual check in the game.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-33
+- TYPE: Parent
+  VALUE: N-8
 
 [REQUIREMENT]
 UID: R-SKILL-7

@@ -43,7 +43,7 @@ class GoodSave:
     def __init__(self, folder, progress):
         self.place, self.progress = folder / "good-save", progress
 
-    def saved(self) -> None:
+    def saved(self) -> bool:
         """The game has saved. Keep it, if something new has happened a short time ago."""
         if self.progress.since <= 4 and (SAVES / "quicksave").exists():
             new = self.place.with_name("good-save.new")
@@ -51,6 +51,8 @@ class GoodSave:
             shutil.copytree(SAVES / "quicksave", new)
             shutil.rmtree(self.place, ignore_errors=True)
             new.rename(self.place)
+            return True
+        return False
 
     def is_lost(self) -> bool:
         return self.progress.lost and self.place.exists()
@@ -58,4 +60,4 @@ class GoodSave:
     def bring_back(self) -> None:
         keep_old_save()
         shutil.copytree(self.place, SAVES / "quicksave", dirs_exist_ok=True)
-        self.progress.start_again(f"{self.progress.last} (then you got lost and went back to there)")
+        self.progress.start_again(f"{self.progress.last} (then you went back to there)")

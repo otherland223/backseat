@@ -159,3 +159,88 @@ def test_bends_the_way_without_stopping():
         nearest = min(nearest, np.hypot(*(floor.at - (1.0, mark[1] + 2.0))))
     assert nearest < 0.7 and not floor.running
     assert not w.steer(*map(float, CAMERA.picture(0.0, 0.5)), (0.0, -9.0, 0.0))      # this point is behind him by now
+
+
+def test_a_trail_knows_where_places_lie_and_when_he_was_here_before():
+    """@relation(R-SEE-7, scope=function)"""
+    import json
+    import math
+
+    from backseat.sight.camera import Camera
+    from backseat.sight.trail import Trail, direction
+    cam, t = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068), Trail()
+    straight = lambda d: (lambda r, f: (r, f - d))            # after a walk straight on, a place is so much nearer
+    t.mark("where the game was saved")
+    assert dict(t.facts()) == {"trail.steps_walked": 0, "trail.where the game was saved": "here"}
+    t.walked(straight(20), 20)
+    assert dict(t.facts())["trail.where the game was saved"] == "about 60 steps behind"
+    t.turned(cam, cam.circle / 4)                                  # he turns to the right, so it lies to the right now
+    assert dict(t.facts())["trail.where the game was saved"] == "about 60 steps to the right"
+    t.mark("the camp")
+    for _ in range(3):                                             # around a square, back to the start
+        t.turned(cam, cam.circle / 4)
+        t.walked(straight(20), 20)
+    facts = dict(t.facts())
+    assert facts["trail.steps_walked"] == 240 and facts["trail.the camp"] == "about 60 steps to the right"
+    assert "trail.been_here_before" not in facts
+    t.turned(cam, cam.circle / 4)
+    t.walked(straight(20), 20)
+    facts = dict(t.facts())
+    assert facts["trail.the camp"] == "here" and facts["trail.been_here_before"].startswith("yes, about 2")
+    kept = json.loads(json.dumps(t.snapshot()))
+    t.walked(straight(30), 30)
+    t.restore(kept)
+    assert dict(t.facts()) == facts
+    assert [direction(*p) for p in ((0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, 0))] == \
+        ["ahead", "ahead to the right", "to the right", "behind to the right", "behind", "to the left"]
+    for i in range(10):
+        t.mark(f"place {i}")
+    assert len(t.places) == 10 and "the camp" not in t.places and math.isclose(t.far, 100)
+
+
+def test_what_does_not_react_twice_is_given_up():
+    """@relation(R-BODY-13, scope=function)"""
+    from backseat.ports import Result, Status
+    from backseat.sight.approach import Spot, approach
+    acts = []
+
+    def find():
+        return Spot(True, 600, 500, label="Darryl", on_target=True)
+        yield
+
+    def walk(x, y, passing):
+        return Result(Status.DONE, "the hero was there already")
+        yield
+
+    def act(spot):
+        acts.append(spot.label)
+        return None
+        yield
+    g = approach(find, walk, act, tries=7, patience=7)
+    try:
+        while True:
+            next(g)
+    except StopIteration as end:
+        r = end.value
+    assert r.status is Status.FAILED and acts == ["Darryl"] * 2 and "Darryl does not react, tried twice" in r.reason
+
+
+def test_after_loading_he_still_knows_where_he_found_somebody():
+    """@relation(R-SEE-7, scope=function)"""
+    from backseat.sight.camera import Camera
+    from backseat.sight.trail import Trail
+    cam, t = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068), Trail()
+    straight = lambda d: (lambda r, f: (r, f - d))
+    t.turned(cam, 300)
+    t.walked(straight(10), 10)
+    t.saved()
+    t.turned(cam, cam.circle / 4)                                  # to the right, and there he meets Fabio
+    t.walked(straight(20), 20)
+    t.mark("where he met Fabio")
+    t.turned(cam, 700)
+    t.walked(straight(33), 33)                                     # he goes on and dies
+    assert t.loaded() and dict(t.facts())["trail.where he met Fabio"] == "about 60 steps to the right"
+    assert t.far == 10 and all(far <= 10 for *_, far in t.path)
+    t.turned(cam, cam.circle / 4)
+    assert dict(t.facts())["trail.where he met Fabio"] == "about 60 steps ahead"
+    assert not t.loaded("another")

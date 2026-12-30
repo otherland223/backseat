@@ -37,28 +37,36 @@ from backseat.world import World
 NOTES = """The hero is called Marvin. When a text on the screen begins with Marvin, the hero himself is speaking or thinking.
 You see the world as a list of things in view, made from the picture.
 go_to(target): walk to a thing in view. interact(target): walk there, then talk to it, take it or use it.
-choose(index): answer in a dialogue, index from 0. turn(direction): look left, right or around.
+choose(say): answer in a dialogue with one of the lines in dialogue.choices, in its own words. A line that only ends the talk, like END, is an answer too. turn(direction): look left, right or around.
 follow(target): go on along a way until something new comes into view or it ends. The best command to get far.
+go_with(target): stay with a person who walks, until he stands still. For somebody who leads the way or who said where he goes.
 When hero.in_water is true, he swims, and follow takes him to the nearest land. Open sea leads nowhere.
 The game is saved by itself every few decisions, so you do not have to think about it. load_game(): only when the hero is dead, goes on from the last save.
-go_back(): when you are getting nowhere, goes back to the save from when something last happened. You keep what you know.
+go_back(): goes back to the save from when something last happened, whenever you want. What happened since then is undone, and you keep what you know.
 swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty. Do it at once.
 fight(target): go to an animal and fight it, until one of the two is down. A program does the hits and the jumps. You only decide
 whether to fight. With bare hands the hero beat a young scavenger, the weakest one, in 4 of 5 tries, when he began the fight himself. A weapon would help much.
 Animals are faster than he is, so running away from one that attacks does not help. Not seen by it is best. While you think and an animal is near,
-he stands ready and defends himself. He cannot fight people yet, so keep away from armed enemies.
-read_quests(): open the quest log of the game, which pauses it. Do it when a message says that something was written there,
+he stands ready and defends himself. He cannot fight people yet. Most people are no enemies: who travels with the hero is a friend, and a stranger is somebody to talk to.
+An enemy shows itself by attacking.
+read_quests(): open the quest log of the game, which pauses it. Do it when the game shows "New entry", because then something was written there,
 or when you do not know what to do. You then read what it says.
 look_in_bag(): what the hero carries and what each thing does. use(item): eat, drink, wield or light it. Food heals a little,
 a weapon has to be wielded once before it helps in a fight, and a torch gives light. The game goes on meanwhile.
 take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
-What is out of view may still be there. Names of people appear when the hero stands before them."""
+trail.*: counted from the hero's own steps and turns, so only about right. Where places lie that he was at, and trail.been_here_before
+when he stands where he stood before: then this way was a circle, and another way is better.
+quest_log.*: the newest entry of each open quest, as you last read it. The hero himself has written it, so it says what he set out to do.
+When the game shows a page, the game itself speaks. When it says that the story is broken, only go_back() helps.
+What is out of view may still be there. Names of people appear when the hero stands before them.
+This is a story game. The story goes on through people: what they say tells where to go and what to do, and the quest log keeps it.
+When the hero has agreed to go somewhere with somebody, find that person and go with him. When you do not know the way, ask people, or go with one who knows it."""
 
 MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook, Cards, Logbook)}
 # Each part of the concept and its values. A setup in setups/ names all of them.
 SETUP = Setup({
     "player": {"model": str, "effort": ["low", "medium", "high"], "neutral": bool},
-    "encoder": {"names": list(ENCODERS), "model": str},
+    "encoder": {"names": list(ENCODERS), "model": str, "journal": bool},
     "memory": {"store": list(MEMORIES), "method": list(METHODS), "recent": int, "notes_apart": bool},
     "actions": {"chosen_words": bool, "quest_news": bool},
     "gate": {"preset": list(PRESETS), "wait": (int, float, str), "wait_big": (int, float, str)},
@@ -105,7 +113,8 @@ def end(*_):
 signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
 try:
-    sensors, keys, blocks = adapter(c["encoder"]["model"], [k for k, on in c["actions"].items() if not on], c["encoder"]["names"])
+    sensors, keys, blocks = adapter(c["encoder"]["model"], [k for k, on in c["actions"].items() if not on], c["encoder"]["names"],
+                                    c["encoder"]["journal"])
 except ValueError as e:
     sys.exit(str(e))
 if paused(sensors[0].screen.frame()):                     # else he plays against a menu, and learns nonsense from it
@@ -158,11 +167,20 @@ try:
     human.join(s)
     link, eye = Link(folder, human, s), sensors[0]
     good = GoodSave(folder, s.progress)
-    eye.saved, eye.bring_back = good.saved, good.bring_back
-    if s.hints:                                           # going back to where something happened is a hint too
-        eye.is_lost = good.is_lost
+    trail = folder / "trail.json"
+    if trail.exists():
+        eye.trail.restore(json.loads(trail.read_text()))
     if saved_at_start:
-        good.saved()
+        eye.trail.saved()
+
+    def bring_back():
+        good.bring_back()
+        if "good" in eye.trail.saves:
+            eye.trail.saves["last"] = eye.trail.saves["good"]
+    eye.saved, eye.bring_back = good.saved, bring_back
+    eye.can_bring_back = good.place.exists                # whether and when to go back is for the player to decide
+    if saved_at_start and good.saved():
+        eye.trail.saved("good")
     s.on_controls, eye.answered = eye.controls, s.hand_back
     hands = Hands(s, lambda: has_choices(eye.screen.frame()))
     threading.Thread(target=listen, args=(eye.screen.name, eye.screen.own, hands.pressed, no_hands), daemon=True).start()
@@ -172,7 +190,7 @@ try:
 
     def is_safe():
         f = eye.screen.frame()
-        return (s.body.owner == "ai" and in_world(f) and air(f) is None and (health(f) or 0) > 0.25
+        return (s.body.owner == "ai" and in_world(f) and air(f) is None and (health(f) or 0) > 0.1
                 and not has_choices(f) and window(f) is None and eye.alarm() is None)      # else he dies again after loading
 
     def save():
@@ -180,7 +198,9 @@ try:
             return
         keys.press("F5")
         time.sleep(2.5)
-        good.saved()
+        eye.trail.saved()
+        if good.saved():
+            eye.trail.saved("good")
     auto = AutoSave(s.progress, save, is_safe)
 
     # The guard: while nobody holds the keys, he defends himself. An action waits until he is done.
@@ -212,6 +232,7 @@ try:
         calls = mind.calls + sensors[0].eyes.calls
         record.add(folder, calls=len(calls), usd=record.spent(calls))
         (folder / "character.json").write_text(character.dump())
+        trail.write_text(json.dumps(eye.trail.snapshot()))
         (folder / "mind.json").write_text(json.dumps(s.show(), default=str))
         sensors[0].screen.save(str(folder / f"{n:02}.png"))
         print(f"\n--- {n}, {time.monotonic() - start:.0f} s, ${record.spent(calls):.3f}", flush=True)

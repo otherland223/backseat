@@ -150,3 +150,52 @@ def test_a_known_name_beside_the_way_stops_him_only_once():
     assert not worth_a_stop(passed, "Urs\u2019corpse", 30) and not worth_a_stop(passed, "Urs'corpse", 500)
     assert not worth_a_stop(passed, "-.1", 40)
     assert worth_a_stop(passed, "Healing plant", 50) and worth_a_stop(passed, "Urs' corpse", 700)
+
+
+def test_a_message_that_the_game_prints_is_news_once():
+    """@relation(R-SEE-4, scope=function)"""
+    import types
+
+    import adapter as game
+    import numpy as np
+
+    class Reader:
+        def lines(self, picture, places):
+            return ["New entry: Frosty Welcome"]
+    dark = np.zeros((720, 1280, 3), np.uint8)
+    shown = dark.copy()
+    shown[429:441, 32:285:4] = (144, 176, 192)                  # thin strokes, as letters are
+    bright = dark.copy()
+    bright[400:470, 0:900] = 200                                # a bright thing of the world is no message
+    assert game.printed(shown, Reader()) == "New entry: Frosty Welcome"
+    assert game.printed(dark, Reader()) == game.printed(bright, Reader()) == game.printed(shown, None) == ""
+    eye = types.SimpleNamespace(reader=Reader(), print="", print_at=0.0, new=[], name="screen")
+    for f in (shown, shown, dark, shown):
+        game.Watcher.notice(eye, f)
+    assert [e.text for e in eye.new] == ["The game shows: New entry: Frosty Welcome"]
+
+
+def test_a_page_of_the_game_is_told_from_the_world():
+    """@relation(R-SEE-4, scope=function)"""
+    from adapter import page
+    f = np.full((720, 1280, 3), 40, np.uint8)
+    assert not page(f)
+    f[120:600, 400:880] = (165, 192, 212)                       # the paper
+    f[150:220:12, 430:840] = 30                                 # its letters
+    assert page(f)
+
+
+def test_bright_leaves_are_nobody_who_speaks():
+    """@relation(R-SEE-5, scope=function)"""
+    from adapter import speaks, speech
+
+    class Reader:
+        def __init__(self, *texts):
+            self.texts = texts
+
+        def lines(self, picture, places):
+            return list(self.texts) or None
+    f = np.zeros((720, 1280, 3), np.uint8)
+    f[40:52, 400:700:4] = 200                                   # white letters, or leaves
+    assert speech(f) is not None
+    assert speaks(f, Reader("Come on, sit down!")) and speaks(f, None) and not speaks(f, Reader())

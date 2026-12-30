@@ -1,5 +1,16 @@
 # Changes
 
+## 0.18.0, 30 December 2026
+
+- The player has a sense of place. The program counts the steps and turns of the hero and says where known places lie, and when he stands where he stood before. Places stay known after a saved game is loaded.
+- An answer in a dialogue is chosen by its words, not by a number. A target that is named a little differently is still understood.
+- New action block `go_with`: stay with a person who walks. It was not tried yet with somebody who really leads the way.
+- The hero hears what is said while he walks, and stops for it. Messages like "New entry" and whole pages of the game are read to the player.
+- The newest entry of each open quest stays in view once it was read (`encoder.journal` in the setup).
+- To go back to an older save is the decision of the player, at any time.
+- A death names its cause, when the game shows it. The game is saved with little health too.
+- What does not react is given up after two or three tries. A misread name no longer hides a thing in the bag. The picture is brighter at night.
+
 ## 0.17.0, 30 December 2026
 
 - A memory has a store and a method now, and the setup chooses each alone. The store keeps the notes and describes itself to the player with facts only. The method is advice on how to use it.

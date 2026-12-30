@@ -1,10 +1,11 @@
 """Archolos through the screen and the keyboard. Nothing is read from the memory of the game.
 
-@relation(R-SEE-3, R-SEE-4, R-SEE-5, R-BODY-4, R-BODY-7, R-BODY-8, scope=file)
+@relation(R-SEE-3, R-SEE-4, R-SEE-5, R-BODY-4, R-BODY-7, R-BODY-8, R-BODY-12, R-BODY-13, scope=file)
 """
 from __future__ import annotations
 
 import json
+import difflib
 import math
 import pathlib
 import re
@@ -28,6 +29,7 @@ from fight import foe, is_beast, name_over  # noqa: E402
 from backseat.ports import Access, Command, Event, Fact, ModelError, Result, Status  # noqa: E402
 from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
 from backseat.sight.camera import Camera  # noqa: E402
+from backseat.sight.trail import Trail  # noqa: E402
 from backseat.sight.encoders import ENCODERS, build, where  # noqa: E402
 from backseat.sight.eyes import Eyes  # noqa: E402
 from backseat.sight.letters import letters, spans  # noqa: E402
@@ -35,6 +37,7 @@ from backseat.sight.walk import PORTION, RHYTHM, Walk  # noqa: E402
 
 P = Access.PLAYER
 GROUND = 660            # so low in the picture are the names of things on the ground
+BEGAN = "where the game was saved"
 FAR = 40.0             # so far along a way, then the mind decides again
 LEGS = 8                # parts of a way that are followed without a new decision
 CAMERA = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068)
@@ -102,7 +105,7 @@ def brighter(f):
     level = f[100:680].mean()
     if level > 70:
         return f
-    power = max(0.45, np.log(80 / 255) / np.log(max(level, 5) / 255))
+    power = max(0.3, np.log(95 / 255) / np.log(max(level, 5) / 255))
     return cv2.LUT(f, (255 * (np.arange(256) / 255) ** power).astype(np.uint8))
 
 
@@ -132,6 +135,11 @@ def health(f) -> float | None:
 def in_world(f) -> bool:
     """The bar of the own health is there only when the hero can move, and it is empty when he is dead."""
     return bool(health(f))
+
+
+def page(f) -> bool:
+    """A sheet of paper lies over the picture, with a text of the game. It stays until a key closes it."""
+    return bool((f[140:580, 420:860].min(2) > 150).mean() > 0.6)
 
 
 def paused(f) -> bool:
@@ -232,18 +240,43 @@ def speech(f):
     return letters if 150 < letters.sum() < 12000 and np.median(box) < 60 else None
 
 
+def printed(f, reader) -> str:
+    """What the game prints on the picture for a moment, like "New entry: ..." for the quest log. Empty when there is nothing."""
+    band = f[420:452, 20:900]
+    bright = band.max(2) > 110
+    if reader is None or not 120 < bright.sum() < 4000 or np.median(band) > 70:
+        return ""
+    cols = np.where(bright.sum(0) > 0)[0]
+    rows = np.where(bright.sum(1) > 0)[0]
+    if rows[-1] - rows[0] > 22:                               # one line of letters, not a bright thing of the world
+        return ""
+    text = reader.lines(band[:, max(cols[0] - 8, 0):cols[-1] + 8], [(int(rows[0]), int(rows[-1]) + 1)])
+    return text[0].strip() if text and sum(c.isalpha() for c in text[0]) >= 6 else ""
+
+
+def speaks(f, reader) -> bool:
+    """Does somebody really speak? Bright leaves or rain at the top can look like letters, so the line has to be readable."""
+    return speech(f) is not None and (reader is None or said(f[18:122, 335:945], reader) is not None)
+
+
 class Watcher:
     """Looks, listens, and keeps what it saw until something changes."""
 
     def __init__(self, screen: Screen, eyes: Eyes, encoders: list):
         self.screen, self.eyes, self.name = screen, eyes, "screen"
         self.encoders, self.given = encoders, []             # how the place is shown, and what they gave at the last look
+        self.trail = Trail()
+        self.trail.mark(BEGAN)
+        self.print, self.print_at = "", 0.0                # what the game printed on the picture last, and when
         self.stale, self.facts, self.new = True, [], []
         self.things: dict[str, dict] = {}
         self.spotted = None                   # (name, to the right, forward): what the game named on the way
         self.boxes, self.letters = [], None
         self.reader = letters()               # None when it is not installed, then Claude reads everything
         self.pool = ThreadPoolExecutor(4)     # Claude reads and looks while the game goes on
+        self.journal: dict[str, str] = {}     # of each open quest the newest entry, as the player has read it
+        self.keeps_journal = True
+        self.can_bring_back = lambda: False   # is there a save to go back to
         self.quests: set[bytes] = set()       # pages of the quest log that were read already
         self.reading: list = []               # what people said, on its way, in the right order
         self.looking = None
@@ -253,7 +286,6 @@ class Watcher:
         self.player, self.line, self._closed, self._calm = "ai", "", False, None    # who has the controls
         self.answered = lambda line: None     # called when the human has chosen a line in the game
         self.saved = self.bring_back = lambda: None      # keeps a good save, and puts it in the place of the last one
-        self.is_lost = lambda: False
         self.gone = 0.0                       # how far the last walk was
         self.off = 0                          # how far he has turned since the last look
 
@@ -273,7 +305,16 @@ class Watcher:
             f.write(json.dumps({"at": time.time(), **what}, default=str) + "\n")
 
     # Fast: called again and again while people talk
+    def notice(self, f) -> None:
+        """What the game prints is news for the player, as a line that somebody says."""
+        same = lambda a, b: re.sub(r"\W", "", a).lower() == re.sub(r"\W", "", b).lower()      # "+30" is read as "† 30", too
+        if (text := printed(f, self.reader)) and not same(text, self.print):
+            self.new.append(Event("dialogue", f"The game shows: {text}", self.name, access=P))
+        self.print = text or (self.print if time.monotonic() - self.print_at < 8 else "")
+        self.print_at = time.monotonic() if text else self.print_at
+
     def listen(self, f) -> None:
+        self.notice(f)
         now = speech(f)
         if now is not None and self.letters is not None:
             same = (now & self.letters).sum() / max(1, (now | self.letters).sum())
@@ -361,7 +402,10 @@ class Watcher:
     def _heard(self, answer: dict) -> None:
         for x in answer["lines"]:
             if x["text"].strip() and not x["text"].startswith("("):
-                self.new.append(Event("dialogue", spoken(x), self.name, access=P))
+                self.new.append(Event("dialogue", line := spoken(x), self.name, access=P))
+                who = line.split(":")[0]
+                if who not in ("Hero", "Somebody", "Marvin") and not who.startswith("The game") and len(who) < 30:
+                    self.trail.mark(f"where he met {who}")
 
     def read(self):
         if self.stale and self.player == "ai":
@@ -387,6 +431,14 @@ class Watcher:
             self.listen(f)
             time.sleep(0.05)
         f = self._still(f)
+        for _ in range(3):
+            if not page(f):
+                break
+            self.reading.append(self.pool.submit(self._read, f[110:610, 390:890].copy(), "A page of a game with one text. Write the whole "
+                                                 "text as one line, exactly. The speaker is: The game shows a page", LINES))
+            self.screen.hold("Escape")
+            time.sleep(0.8)
+            f = self._still(self.screen.frame())
         self.given = []
         if has_choices(f) or dead(f) or window(f) is not None or not in_world(f):      # a talk, a window, a film: nothing to walk to
             self.given = [e.encode(f) for e in self.encoders if not e.needs_floor]
@@ -403,10 +455,12 @@ class Watcher:
             hp = [("hero.health_percent", round(100 * health(f)))]
             if in_water(f):
                 hp.append(("hero.in_water", True))
+            if self.keeps_journal:
+                hp += [(f"quest_log.{t}", f"newest entry, as last read: {n}") for t, n in self.journal.items()]
             if (left := air(f)) is not None:
                 hp.append(("hero.air_percent", round(100 * left)))
             jobs = [self.pool.submit(e.encode, f) for e in self.encoders]
-            return lambda: self._know(hp + self._place([j.result() for j in jobs], h))
+            return lambda: self._know(hp + self.trail.facts() + self._place([j.result() for j in jobs], h))
         return lambda: self._know([("place.looks_like", "Somebody is speaking, or a film is running.")])
 
     def shown(self) -> list:
@@ -537,18 +591,21 @@ def quest_news(told: dict, title: str, state: str, notes: list) -> str:
 
 
 NAMES = (" When the game shows a name above somebody, begin `name` with this name. scene: one or two sentences, "
-         "also with any message or name on the screen.")
+         "also with any message or name on the screen. Say only what you see: a person is armed only when a weapon is "
+         "clearly in the hand, and a dark shape far away is a figure, not an enemy.")
 
 
-def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
+def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), journal=True):
     """`without`: ways of telling that are left out, for comparisons. chosen_words, quest_news.
-    `encoders`: the names of the encoders that show the place to the mind, any number of them."""
+    `encoders`: the names of the encoders that show the place to the mind, any number of them.
+    `journal`: the newest entry of each open quest stays in view, once the player has read it."""
     screen, eyes = Screen(), Eyes(model)
     encoders = build(encoders, eyes=eyes, camera=CAMERA, prepare=brighter, more=NAMES)
     if not any(e.names_targets for e in encoders):
         raise ValueError("The action blocks of this game go to a target by its name. So one of the encoders has to name "
                          f"targets: {', '.join(n for n, e in ENCODERS.items() if e.names_targets)}")
     eye, keys = Watcher(screen, eyes, encoders), Keys(screen)
+    eye.keeps_journal = journal
 
     def pause(seconds):
         end = time.monotonic() + seconds
@@ -668,9 +725,15 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
             f = new
         return f
 
+    def killed(before):
+        """Of what he died. Without the cause he learns the wrong thing from it."""
+        name = name_over(screen.frame(), eye.reader) if eye.reader else ""
+        name = name if is_beast(name) else eye.print if is_beast(eye.print) else ""
+        return "the hero is dead, " + (f"killed by an animal: {name}" if name else "something killed him, it was not seen what") + f". Before that he had {before:.0%} health"
+
     def guarded(step):
         """Polls a walk, and looks after water, bites and animals. Returns its result, or None after each look."""
-        before, looks_at_bar, wet = health(screen.frame()), 0, 0
+        before, looks_at_bar, wet, deaf = health(screen.frame()), 0, 0, 0.0
         swims = in_water(screen.frame())
         while (r := step.poll()) is None:
             looks_at_bar += 1
@@ -685,12 +748,34 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
                 eye.gone = math.hypot(*step.at)
                 if not now or not eye.reader:
                     return Result(Status.INTERRUPTED if now else Status.FAILED,
-                                  f"something hurt the hero: health {before:.0%} -> {now:.0%}" if now else "the hero is dead")
+                                  f"something hurt the hero: health {before:.0%} -> {now:.0%}" if now else killed(before))
                 r = yield from defend()                    # a bite takes a second, and a thought takes ten
                 return Result(Status.FAILED if r.status is Status.FAILED and dead(screen.frame()) else Status.INTERRUPTED,
                               f"something attacked the hero (health {before:.0%} -> {now:.0%}) and he defended himself: {r.reason}")
             if looks_at_bar % 8 == 4:
                 yield from ready()
+            if looks_at_bar % 16 == 10:
+                eye.notice(f := screen.frame())
+                if page(f):
+                    keys.release_all()
+                    eye.gone = math.hypot(*step.at)
+                    return Result(Status.INTERRUPTED, "the game shows a page with a text. It is in `recent`")
+            if looks_at_bar % 4 == 2 and time.monotonic() > deaf and speech(f := screen.frame()) is not None:
+                if not speaks(f, eye.reader):
+                    deaf = time.monotonic() + 0.7          # look again soon, but do not read each picture
+                    yield
+                    continue
+                keys.release_all()                         # somebody speaks: who walks on does not hear the end of it
+                eye.gone = math.hypot(*step.at)
+                end = time.monotonic() + 12
+                while time.monotonic() < end and speech(f) is not None and in_world(f):
+                    eye.listen(f)
+                    yield from pause(0.15)
+                    f = screen.frame()
+                if not in_world(f):                        # they speak to him, and he may have to answer
+                    r = yield from conversation()
+                    return Result(Status.INTERRUPTED, f"somebody spoke to the hero, {r.reason}")
+                return Result(Status.INTERRUPTED, "somebody spoke near him, and he stopped to listen. What was said is in `recent`")
             yield
         return r
 
@@ -708,12 +793,13 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
                     0.35 if distance > 0.8 else distance - 0.05,
                     sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
         r = yield from guarded(step)
-        if r.reason.startswith(("he came into water", "something attacked", "the hero is dead", "something hurt")):
+        if r.reason.startswith(("he came into water", "something attacked", "the hero is dead", "something hurt", "somebody spoke", "the game shows a page")):
             return r
         eye.gone = math.hypot(*step.at)
         eye.log(None, walk=(x, y), aim=step.aim, passing=passing, turn_only=close, result=r.reason)
         for k, place in places.items():
             places[k] = step.now(*place)
+        eye.trail.walked(step.now, eye.gone)
         yield from pause(0.4)
         if not in_world(screen.frame()):         # somebody spoke to the hero on the way
             r = yield from conversation()
@@ -729,6 +815,30 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
         start(target)
         near[0] = 0.35
         return (yield from approach(lambda: find(target), walk, search=lambda: search(target), tries=6))
+
+    def go_with(target):
+        """Stay with a person who walks: go to him again and again, until he stands still. One decision of the mind."""
+        start(target)
+        near[0], far, stood = 1.2, [0.0], 0
+
+        def walked(x, y, passing):
+            r = yield from walk(x, y, passing)
+            far[0] += eye.gone
+            return r
+        steps = lambda: f"{round(far[0] * 3)} steps with him"
+        for _ in range(14):
+            eye.doing("goes with somebody")
+            before = far[0]
+            r = yield from approach(lambda: find(target), walked, search=lambda: search(target), tries=5)
+            if r.status is Status.INTERRUPTED:
+                return r
+            if r.status is not Status.DONE:
+                return Result(Status.DONE if far[0] > 3 else Status.FAILED, f"{steps()}, then he was lost from view: {r.reason}")
+            stood = stood + 1 if far[0] - before < 1.0 else 0
+            if stood >= 2:
+                return Result(Status.DONE, f"{steps()}, and now he stands still. The hero is beside him")
+            yield from pause(1.5)
+        return Result(Status.DONE, f"{steps()}, and he still walks on")
 
     labels, passed = ThreadPoolExecutor(1), {}             # names that he has seen on his way, and when
 
@@ -824,6 +934,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
         finally:
             step.cancel()
         eye.gone = math.hypot(*step.at)
+        eye.trail.walked(step.now, eye.gone)
         eye.log(None, stride=looks, gone=round(eye.gone, 1), result=r.reason)
         if job is not None:
             yield from watchful(job)                       # its answer is for a place that he has left
@@ -912,6 +1023,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
                 if not in_world(screen.frame()):
                     r = yield from conversation()
                     who = "" if spot.label.lower() in target.lower() else f" ({target!r} is called {spot.label})"
+                    eye.trail.mark(f"where he met {spot.label}")
                     return Result(r.status, f"with {spot.label}{who}, {r.reason}")
                 yield
             if window(screen.frame()) is not None:
@@ -919,10 +1031,16 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
                 n = window(screen.frame()) or 0
                 return Result(Status.DONE, f"{spot.label} is open, {n} things inside")
             return None if person else Result(Status.DONE, f"took or used {spot.label}. What he took is in the bag")
-        r = yield from approach(lambda: find(target), step_up, act, lambda: search(target), patience=7 if person else 2)
+        r = yield from approach(lambda: find(target), step_up, act, lambda: search(target), patience=3 if person else 2)
         return Result(Status.DONE, r.reason[1:]) if r.reason.startswith("\0") else r
 
-    def choose(index):
+    def choose(say):
+        """The answer is named by its words. A number is easy to get wrong: the player meant one line and named another."""
+        known = world_choices()
+        close = difflib.get_close_matches(say, known, 1, 0.6)
+        if not close:
+            return Result(Status.FAILED, f"nobody can say {say!r} here. The answers are: " + " | ".join(known))
+        index = known.index(close[0])
         lines = rows(screen.frame())
         if len(lines) != len(world_choices()):
             return Result(Status.FAILED, f"cannot match the choices with the {len(lines)} lines in the picture")
@@ -951,6 +1069,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
         yield from pause(rest)
         for k, place in places.items():
             places[k] = CAMERA.after_turn(*place, round(steps))
+        eye.trail.turned(CAMERA, round(steps))
 
     def turn(direction):
         yield from spin({"left": -1, "right": 1, "around": 2}[direction] * CAMERA.circle / 4)
@@ -1043,6 +1162,9 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
             new += [(t.strip(), state, []) for t in job.result()["choices"][:n]]
         changed = []
         for title, state, notes in new:
+            eye.journal.pop(title, None)
+            if state == "open" and notes:
+                eye.journal[title] = notes[-1]
             text = quest_news(told if "quest_news" not in without else {}, title, state, notes)
             if text:
                 changed.append(title)
@@ -1076,6 +1198,9 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
                 return Result(Status.FAILED, "the game did not load")
             yield
         yield from pause(1)
+        if not eye.trail.loaded():                         # he stands at the save again, and knows what he found since
+            eye.trail = Trail()
+            eye.trail.mark(BEGAN)
         return Result(Status.DONE, "the hero lives again and stands where the game was saved. What he did after that did not happen in the world, but you remember it")
 
     def things(world):
@@ -1084,6 +1209,9 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
     def places_to_go(world):
         """Not what is right beside the hero: going there is no step forward. A way is to be followed."""
         return [a for a in things(world) if (t := world.get(f"thing.{a['target']}"))["kind"] != "way" and t["steps_away"] > 2]
+
+    def people(world):
+        return [a for a in things(world) if world.get(f"thing.{a['target']}")["kind"] == "person"]
 
     def ways_on(world):
         return [a for a in things(world) if world.get(f"thing.{a['target']}")["kind"] == "way"]
@@ -1108,7 +1236,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
         return [a for a in things(world) if eye.things.get(a["target"], {}).get("kind") != "way"]
 
     def answers(world):
-        return [{"index": i} for i in range(len(world.get("dialogue.choices", ())))]
+        return [{"say": c} for c in dict.fromkeys(world.get("dialogue.choices", ()))]
 
     def opened(world):
         return [{}] if world.get("window.things_inside") is not None else []
@@ -1126,7 +1254,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
         return [{}] if world.get("hero.dead") else []
 
     def can_go_back(world):
-        return [{}] if eye.is_lost() and not world.get("dialogue.choices") and not opened(world) else []
+        return [{}] if eye.can_bring_back() and not world.get("hero.dead") and not world.get("dialogue.choices") and not opened(world) else []
 
     def in_bag(world):
         return [{"item": i} for i in bag.things] if can_read(world) else []
@@ -1137,7 +1265,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
     bag = Bag(screen.frame, keys, pause, health, lambda f: eye.reader._model(
         cv2.resize(f, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_cls=False).txts)
     make = lambda *a, **k: Block(*a, eye, keys, **k)
-    return [eye], keys, [make("follow", follow, ways_on), make("go_to", go_to, places_to_go), make("interact", interact, living), make("fight", fight, animals),
+    return [eye], keys, [make("follow", follow, ways_on), make("go_to", go_to, places_to_go), make("go_with", go_with, people), make("interact", interact, living), make("fight", fight, animals),
                          make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
                          make("load_game", load_game, can_load),
                          make("go_back", go_back, can_go_back),

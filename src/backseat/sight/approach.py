@@ -71,7 +71,7 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
     """`find()` returns a Spot, `walk(x, y, passing)` a Result (passing: a point on the way, not the target), `act(spot)` a Result or None when
     nothing happened, `search()` turns a little when the target is out of view. `patience`: how often
     the hero may stand at the target without the game selecting it. Many things are only decoration."""
-    there = 0
+    there = silent = 0
     why = "it was not reached"
     for n in range(tries):
         spot = yield from find()
@@ -80,6 +80,8 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
             if r is not None:
                 return r
             why = f"{spot.label or 'it'} does not react" + (f", the game says: {spot.message}" if spot.message else "")
+            if (silent := silent + 1) >= 2:                # the game has selected it, and twice nothing happened
+                return Result(Status.FAILED, f"{why}, tried twice. It has nothing for the hero now")
         elif not spot.visible:
             why = "it is out of view"
             if search:

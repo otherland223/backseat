@@ -87,3 +87,21 @@ def test_nonsense_is_not_what_he_carries():
     assert "Forest berry" in run(bag.look()).reason                  # the second look is right
     g.pages = [("\u4e09\u4eba",), (), ()] * 2
     assert run(bag.look()).status is Status.FAILED and "Forest berry" in bag.things
+
+
+def test_a_misread_name_does_not_hide_a_thing():
+    """@relation(R-GAME-3, scope=function)"""
+    game = Game(ARM, BERRY)
+    bag, texts = game.bag(), []
+    right = bag.text
+    bag.things = {"Skeleton arm": "", "Forest berry": ""}
+
+    def once_wrong(f):                              # the first look at the berry reads nonsense
+        t = right(f)
+        texts.append(t)
+        return ("~~",) if t[0] == "Forest berry" and sum(x[0] == "Forest berry" for x in texts) == 1 else t
+    bag.text = once_wrong
+    assert "health 25% -> 42%" in run(bag.use("Forest berry")).reason
+    assert bag._is("Fores1 berry", "Forest berry")                             # one letter is wrong
+    assert not bag._is("Skeleton arm", "Skeleton arms")                        # a known thing is only itself
+    assert "not in the bag" in run(bag.use("Crossbow")).reason

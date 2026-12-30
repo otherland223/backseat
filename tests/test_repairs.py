@@ -273,3 +273,16 @@ def test_what_is_possible_is_said_when_something_is_not():
     _, s, _ = make(engine_adapter)
     r = s.body.run(Command("fly"))
     assert r.status is Status.UNSUPPORTED and "Possible now: " in r.reason and "go_to" in r.reason
+
+
+def test_a_target_named_a_little_differently_is_understood():
+    """@relation(R-BODY-13, scope=function)"""
+    from backseat.body import nearest
+    can = [Command("interact", {"target": "Fabio, man, dark jacket, on the path"}), Command("interact", {"target": "woman, pale dress"}),
+           Command("follow", {"target": "path forward, dirt track"}), Command("turn", {"direction": "left"})]
+    assert nearest(Command("interact", {"target": "Fabio, person standing ahead on the path"}), can) is can[0]      # the name is the same
+    assert nearest(Command("interact", {"target": "woman, pale dress, long hair"}), can) is can[1]
+    assert nearest(Command("interact", {"target": "santa"}), can) is None
+    assert nearest(Command("follow", {"target": "woman, pale dress"}), can) is None                               # another kind of command
+    twins = [Command("interact", {"target": "man, dark coat"}), Command("interact", {"target": "man, dark boat"})]
+    assert nearest(Command("interact", {"target": "man, dark goat"}), twins) is None                              # two are as near

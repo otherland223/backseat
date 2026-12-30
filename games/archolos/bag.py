@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 
 import numpy as np
 
@@ -97,13 +98,22 @@ class Bag:
         self.things = found
         return Result(Status.DONE, "in the bag: " + ("; ".join(f"{n} ({a})" if a else n for n, a in self.things.items()) or "nothing"))
 
+    def _is(self, read: str, item: str) -> bool:
+        """Is this the thing? A letter may be read wrongly, but another thing that he knows is never taken for it."""
+        return read == item or (read not in self.things and SequenceMatcher(None, read.lower(), item.lower()).ratio() >= 0.7)
+
     def use(self, item):
         before, n = self.health(self.frame()), (yield from self._open())
         if n is None:
             return Result(Status.FAILED, "the bag did not open")
-        for i in range(n):
-            yield from self.pause(0.2)
-            if described(self.text(self.frame()[ABOUT]))[0] == item:
+        for look in range(2 * n):                          # twice, because one reading can be wrong
+            i = look % n
+            if look == n:
+                for _ in range(n):
+                    self.keys.press("Left")
+                    yield from self.pause(0.05)
+            yield from self.pause(0.2 if look < n else 0.4)
+            if self._is(described(self.text(self.frame()[ABOUT]))[0], item):
                 break
             self.keys.press("Right")
         else:

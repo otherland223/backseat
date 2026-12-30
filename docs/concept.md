@@ -136,6 +136,7 @@ Measured are success, cost, time, and what the player believes. For beliefs: wha
 | N-34 | Experience: the form of the notes and their instructions are one strategy. The lab compares strategies, and with the switch on the player changes its own |
 | N-35 | The three boundaries. Encoders are parts with a name, and `encoder.names` in the setup takes any number of them |
 | N-36 | One system, two uses: a setup is a file that names every value of every part, and each run records its setup |
+| N-37 | The player is a part behind a boundary, so it can be a model of another kind. A setup is one file, so a good combination can be given to others. The playing harness is all that stands around the player: encoders, action blocks, memory and instructions. Not built: a player that is no language model, and a place to share setups |
 | N-29 | This list, and a check that no wish is missing |
 | N-23 | The human reads the experience |
 | N-15, N-21, N-25, N-30 | One system, two uses, and what the lab can ask |
