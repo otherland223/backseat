@@ -81,14 +81,7 @@ Each turn you get the situation as JSON and answer with one decision.
 
 
 GOALS = FORMAT[FORMAT.index("- goals (optional)"):FORMAT.index("- new_skill (optional)")]
-NOTES = """- notes (optional): your own notebook, `my_notes`. Nobody else writes in it, and nobody corrects it. Apart from it you
-  remember only what stands in `recent`. All else is gone with the next turn. What you note, and how, is up to you.
-  id 0 makes a new note. The id of a note replaces it, and with an empty text deletes it. Two drawers:
-  "how to play": how this game works. You keep it in every later run.
-  "this story": this playthrough, also what you want to reach.
-  The space is limited, `space` says how much is used.
-- `goals` in the situation are wishes of the human beside you.
-"""
+WISHES = "- `goals` in the situation are wishes of the human beside you.\n"
 NOTE = {"type": "array", "maxItems": 5, "items": {
     "type": "object", "additionalProperties": False, "required": ["id", "drawer", "text"],
     "properties": {"id": {"type": "integer"}, "drawer": {"type": "string"}, "text": {"type": "string"}}}}
@@ -111,15 +104,16 @@ def content(data: dict, pictures: list) -> str | list:
               for p in pictures), {"type": "text", "text": text}]
 
 
-def form(notebook: dict | None) -> tuple[str, dict]:
-    """The instructions and the form of the answer. A player with a notebook has no list of goals beside it."""
+def form(notebook: dict | None, store: str = "", method: str = "") -> tuple[str, dict]:
+    """The instructions and the form of the answer. A player with a notebook has no list of goals beside it.
+    `store`: how its memory works, as the memory itself describes it. `method`: advice on how to use it."""
     if notebook is None:
         return FORMAT, SCHEMA
     schema = copy.deepcopy(SCHEMA)
     for name in ("goals", "for_goal"):
         del schema["properties"][name]
     schema["properties"]["notes"] = NOTE | {"items": NOTE["items"] | {"properties": NOTE["items"]["properties"] | {"drawer": {"enum": list(notebook)}}}}
-    return FORMAT.replace(GOALS, NOTES), schema
+    return FORMAT.replace(GOALS, store + (f"  {method}\n" if method else "") + WISHES), schema
 
 
 class ClaudeMind:
@@ -138,7 +132,7 @@ class ClaudeMind:
         data = asdict(situation)
         space, pictures = data.pop("notebook"), data.pop("pictures")
         data.pop("numbers")                   # a model that is reached over the internet cannot read them
-        text, schema = form(space)
+        text, schema = form(space, data.pop("store"), data.pop("method"))
         if space is not None:
             data |= {"my_notes": data.pop("memories"), "space": space}
         return parse(self._ask(data.pop("primer") + "\n" + text + (PICTURE if pictures else ""), content(data, pictures), schema))

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.17.0, 30 December 2026
+
+- A memory has a store and a method now, and the setup chooses each alone. The store keeps the notes and describes itself to the player with facts only. The method is advice on how to use it.
+- Two new stores: `cards` (small notes that show their age) and `logbook` (only added to, a wrong note is struck out). `notebook` is as before.
+- Two methods: `own` gives no advice, so the player finds its own way, as before. `one-thing` says to keep one thing in each note.
+
 ## 0.16.0, 30 December 2026
 
 - One configuration for all parts. A setup is a file in `setups/` that names every value: player, encoder, memory, action blocks, gate, helps and learning. There are `cinema` and `lab`.

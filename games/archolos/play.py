@@ -25,7 +25,7 @@ from backseat.claude_mind import ClaudeMind
 from backseat.gate import PRESETS, Gate, seconds
 from backseat.loop import play
 from backseat.memory import Diary, DiarySearch, NoMemory
-from backseat.notebook import Notebook
+from backseat.notebook import METHODS, Cards, Logbook, Notebook
 from backseat.ports import Access, Event
 from backseat.session import Session
 from backseat.setup import Setup
@@ -54,12 +54,12 @@ a weapon has to be wielded once before it helps in a fight, and a torch gives li
 take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
 What is out of view may still be there. Names of people appear when the hero stands before them."""
 
-MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook)}
+MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook, Cards, Logbook)}
 # Each part of the concept and its values. A setup in setups/ names all of them.
 SETUP = Setup({
     "player": {"model": str, "effort": ["low", "medium", "high"], "neutral": bool},
     "encoder": {"names": list(ENCODERS), "model": str},
-    "memory": {"store": list(MEMORIES), "recent": int, "notes_apart": bool},
+    "memory": {"store": list(MEMORIES), "method": list(METHODS), "recent": int, "notes_apart": bool},
     "actions": {"chosen_words": bool, "quest_news": bool},
     "gate": {"preset": list(PRESETS), "wait": (int, float, str), "wait_big": (int, float, str)},
     "helps": {"hints": bool},
@@ -143,7 +143,7 @@ s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification(c["learn
             Gate(c["gate"]["preset"], wait=seconds(c["gate"]["wait"]), wait_big=seconds(c["gate"]["wait_big"])),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=c["memory"]["recent"], hints=c["helps"]["hints"],
-            notes_apart=c["memory"]["notes_apart"], keep=lambda situation: record.seen(folder, situation))
+            notes_apart=c["memory"]["notes_apart"], method=METHODS[c["memory"]["method"]], keep=lambda situation: record.seen(folder, situation))
 s.silent, link, boxes, no_hands, guard = a.silent, None, None, threading.Event(), None
 try:
     think = mind.decide

@@ -10,7 +10,8 @@ names = ["description"]
 model = "claude-haiku-5-5"    # the model of encoders that use one
 
 [memory]            # what the player keeps
-store = "notebook"
+store = "notebook"  # where notes live and how they are ordered
+method = "own"      # advice on how to use the store. own: none, the player finds its own way
 recent = 12         # so many of the last events stand beside the memory
 notes_apart = true  # its own changes of notes are not among them
 

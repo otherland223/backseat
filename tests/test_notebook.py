@@ -1,6 +1,6 @@
 from backseat.claude_mind import FORMAT, SCHEMA, form, parse
 from backseat.memory import Diary
-from backseat.notebook import NoteChange, Notebook
+from backseat.notebook import METHODS, Cards, Logbook, NoteChange, Notebook
 from backseat.ports import Event
 from test_claude_mind import BASE
 from test_core import engine_adapter, make
@@ -73,7 +73,8 @@ def test_the_session_writes_what_the_player_wants_noted():
 def test_with_a_notebook_there_is_no_second_list_of_goals():
     """@relation(R-MEM-9, scope=function)"""
     assert form(None) == (FORMAT, SCHEMA)
-    text, schema = form(Notebook().room())
+    text, schema = form(Notebook().room(), Notebook().describe(), METHODS["own"])
+    assert "What you note, and how, is up to you." in text and "wishes of the human" in text
     assert "goals (optional)" not in text and "my_notes" in text and "goals" not in schema["properties"]
     assert schema["properties"]["notes"]["items"]["properties"]["drawer"]["enum"] == ["how to play", "this story"] and "goals" in SCHEMA["properties"]
     assert parse({**BASE, "notes": [{"id": 0, "drawer": "this story", "text": "a"}]}).notes == (NoteChange(0, "this story", "a"),)
@@ -89,3 +90,51 @@ def test_its_own_note_changes_do_not_fill_the_last_events():
         d.add(Event("note", f"changed note 1: version {i}", "ai"))
     assert len([x for x in d.recent(4) if "/note]" in x]) == 2
     assert d.recent(4, ("note",)) == [f"[screen/dialogue] line {i}" for i in range(4)]
+
+
+def write(book, *changes):
+    """As the session does it: what was possible is recorded and then observed."""
+    said = []
+    for c in changes:
+        words, data = book.check(c)
+        said.append(words)
+        if data:
+            book.observe(Event("note", words, "ai", data))
+    return said
+
+
+def test_a_store_describes_itself_and_gives_no_advice():
+    """@relation(R-MEM-11, scope=function)"""
+    for store in (Notebook(), Cards(), Logbook()):
+        text = store.describe()
+        assert "my_notes" in text and '"how to play"' in text and "limited" in text
+        assert not any(advice in text for advice in METHODS.values())
+    assert "200 characters" not in Notebook().describe() and "200 characters" in Cards().describe()
+    assert "never rewrite" in Logbook().describe() and "replaces it" not in Logbook().describe()
+    assert form(Cards().room(), Cards().describe(), "")[0].count("up to you") == 0      # without a method there is no advice at all
+
+
+def test_cards_are_small_and_show_their_age():
+    """@relation(R-MEM-11, scope=function)"""
+    cards = Cards()
+    said = write(cards, NoteChange(0, "this story", "Jorn goes east to Silbach."), NoteChange(0, "this story", "x" * 201))
+    assert "at most 200 characters" in said[1] and len(cards.notes) == 1
+    for _ in range(3):
+        cards.observe(Event("decision", "turn {}", "ai"))
+    write(cards, NoteChange(0, "how to play", "Food heals."))
+    assert cards.recall() == ["#2 [how to play] (written 0 turns ago) Food heals.", "#1 [this story] (written 3 turns ago) Jorn goes east to Silbach."]
+    write(cards, NoteChange(1, "this story", "Jorn went east. I chose the cave."))
+    assert "(written 0 turns ago) Jorn went east" in cards.recall()[1]
+    again = Cards()
+    again.restore(cards.snapshot())
+    assert again.recall() == cards.recall() and Notebook().recall() == []
+
+
+def test_a_logbook_is_only_added_to():
+    """@relation(R-MEM-11, scope=function)"""
+    log = Logbook()
+    write(log, NoteChange(0, "this story", "Ezekiel stays."), NoteChange(0, "how to play", "Food heals."))
+    said = write(log, NoteChange(1, "this story", "Ezekiel comes along."))
+    assert "cannot be rewritten" in said[0] and log.notes[1][1] == "Ezekiel stays."
+    write(log, NoteChange(1, "this story", ""), NoteChange(0, "this story", "Ezekiel comes along."))
+    assert [line.split(") ")[1] for line in log.recall()] == ["Food heals.", "Ezekiel comes along."]      # in the order of time

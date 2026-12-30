@@ -71,7 +71,7 @@ A memory has three layers, and they are kept apart:
 | **Method** | how to use the store well: what is worth a note, when to change or delete one | a text. The lab compares methods. With self-modification on, the player rewrites its own |
 | **Content** | what was written | only the player |
 
-A store and a method that fits it are one memory that can be plugged in. Today the description and the method still stand in one text of instructions. To be parted.
+Store and method are chosen in the setup, each alone: `memory.store` and `memory.method`. There are the stores `notebook`, `cards` and `logbook`, and the methods `own` (no advice, the player finds its own way) and `one-thing`.
 
 - **Fresh or grown:** a fresh player starts with the action blocks of the game and a little general knowledge of how games work, but with empty drawers. It is clumsy. A grown player brings "how to play" and "who I am". The story is always new, so both discover it together.
 - **When it learns:** before a run and then frozen, during the run, or never.

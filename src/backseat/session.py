@@ -36,6 +36,8 @@ class Situation:
     goals: list[dict] = field(default_factory=list)
     hint: str = ""               # something the player should notice about its own play
     notebook: dict | None = None # the space in each drawer, when the player writes its memory itself
+    store: str = ""              # how its memory works, as the memory itself describes it
+    method: str = ""             # advice on how to use the memory
     pictures: list[bytes] = field(default_factory=list)      # from encoders that give a picture
     numbers: dict[str, tuple] = field(default_factory=dict)  # from encoders that give numbers, by their name
 
@@ -97,11 +99,12 @@ class Session:
                  memory: Memory, diary: Diary, narrate: Callable[[str], None] = print,
                  on_tick: Callable[[], None] = lambda: None, game_notes: str = "",
                  character: Character | None = None, recent: int = 12, hints: bool = True,
-                 notes_apart: bool = True, keep: Callable[[Situation], None] = lambda s: None):
+                 notes_apart: bool = True, method: str = "", keep: Callable[[Situation], None] = lambda s: None):
         self.world, self.body, self.mind, self.human = world, body, mind, human
         self.gate, self.memory, self.diary = gate, memory, diary
         self.narrate, self.on_tick, self.silent = narrate, on_tick, False
         self.game_notes, self.recent, self.hints = game_notes, recent, hints
+        self.method = method                        # advice on how to use the memory. The memory itself only describes
         self.keep = keep                            # the recording gets all that the mind got
         self.notes_apart = notes_apart              # its own changes of notes do not fill the list of the last events
         self.writes = hasattr(memory, "check")      # the player writes this memory itself, and its goals are notes too
@@ -337,7 +340,8 @@ class Session:
         situation = Situation(
             seen, news, recent, memories, self.body.verbs(), possible, self._me(seen), said,
             primer(self.game_notes, self.character.primer()), self._wishes(), self._hint(),
-            self.memory.room() if self.writes else None, [o.picture for o in shown if o.picture],
+            self.memory.room() if self.writes else None, self.memory.describe() if self.writes else "",
+            self.method if self.writes else "", [o.picture for o in shown if o.picture],
             {o.by: o.numbers for o in shown if o.numbers})
         self.keep(situation)
         return turn, situation

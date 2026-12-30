@@ -2054,6 +2054,27 @@ RELATIONS:
 - TYPE: Parent
   VALUE: N-24
 
+[REQUIREMENT]
+UID: R-MEM-11
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R4
+TITLE: Store and method of a memory are apart
+STATEMENT: >>>
+A memory that the player writes shall have a store and a method. The store keeps and orders the notes, limits the space, and describes itself to the player with facts only. The method is advice on how to use a store, a text with a name. Both shall be chosen in the setup, each alone. One method shall give no advice, so that the player finds its own way.
+<<<
+RATIONALE: >>>
+Before, the description and the advice stood in one text among the instructions of the player, so a way of taking notes could not be compared with another one. There are three stores: `notebook` (notes that are replaced), `cards` (small notes with their age) and `logbook` (only added to, a wrong note is struck out). There are two methods: `own` and `one-thing`. Not built: a method that the player rewrites itself.
+<<<
+VERIFICATION: >>>
+Automated tests for each store and for the instructions that the player gets.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-34
+- TYPE: Parent
+  VALUE: N-28
+
 [[/SECTION]]
 
 [[SECTION]]
