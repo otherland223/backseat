@@ -384,10 +384,13 @@ Memory.observe(), recall(), maintain(), snapshot(), restore(), show()
 <<<
 PLACE: >>>
 src/backseat/memory.py
+src/backseat/notebook.py
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: R-MEM-2
+- TYPE: Parent
+  VALUE: R-MEM-9
 - TYPE: Parent
   VALUE: R-MEM-3
 - TYPE: Parent
@@ -663,10 +666,10 @@ UID: D-13
 STATUS: Proposed
 TITLE: A quest is a goal that comes from the game
 STATEMENT: >>>
-The core knows only goals. A quest is a goal with the game as its source. Three parts are kept separate: the goals (core, every game), reading a page or a menu from the picture (sight, most games), and how to open the quest log and what it looks like (adapter, one game). A sensor turns the log into events with the source 'quest log'. Goals are not a part of the memory.
+The core knows only goals. A quest is a goal with the game as its source. Three parts are kept separate: the goals (core, every game), reading a page or a menu from the picture (sight, most games), and how to open the quest log and what it looks like (adapter, one game). A sensor turns the log into events with the source 'quest log'. The goals stand beside the memory, except for a player with its own notebook: there they are notes.
 <<<
 RATIONALE: >>>
-A game without quests still has goals, so the core works there too. If the memory held the goals, a change of the memory would also change what the player wants, and the study could not tell the two effects apart.
+A game without quests still has goals, so the core works there too. If the memory held the goals, a change of the memory would also change what the player wants, and the study could not tell the two effects apart. With a notebook this is accepted, because what the player wants is a part of what it remembers. A task in the study then gives a fixed goal.
 <<<
 RELATIONS:
 - TYPE: Parent

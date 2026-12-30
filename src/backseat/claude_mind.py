@@ -6,6 +6,7 @@ One stateless call for each decision: everything it knows is in the Situation.
 """
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 from dataclasses import asdict
@@ -14,6 +15,7 @@ from .character import Change
 from .claude_cli import ask
 from .gate import CATEGORIES, Decision
 from .goals import SOURCES, STATES, GoalChange
+from .notebook import NoteChange
 from .ports import Command
 from .session import Situation
 from .skills import OPS, Recipe
@@ -65,8 +67,7 @@ Each turn you get the situation as JSON and answer with one decision.
   state. text: what to reach, in one short sentence that you still understand in some hours, with names and places.
   source: person (somebody in the game asked), human (the human beside you asked), self. Not for small steps.
   Without an open goal, make one. Close what is done or cannot be done any more.
-  A goal from `game` is what the quest log of the game says, and it is right. Compare your other goals with it and with
-  what you remember: somebody you look for may be a person whom you met already under a name. Then close the old goal.
+  A goal from `game` is what the quest log of the game says, and it is right. Compare your other goals with it.
   `first_words` is how a goal began. When the text says something else now, the first words are right.
 - for_goal: the id of the open goal that this decision serves, 0 when none.
 - new_skill (optional): a recipe from existing verbs. Write parameters as {target} in args and keys.
@@ -78,6 +79,31 @@ Each turn you get the situation as JSON and answer with one decision.
   this change in human_said. Leave it out when you are neutral."""
 
 
+GOALS = FORMAT[FORMAT.index("- goals (optional)"):FORMAT.index("- new_skill (optional)")]
+NOTES = """- notes (optional): your own notebook, `my_notes`. Nobody else writes in it, and nobody corrects it. Apart from it you
+  remember only what stands in `recent`. All else is gone with the next turn. What you note, and how, is up to you.
+  id 0 makes a new note. The id of a note replaces it, and with an empty text deletes it. Two drawers:
+  "how to play": how this game works. You keep it in every later run.
+  "this story": this playthrough, also what you want to reach.
+  The space is limited, `space` says how much is used.
+- `goals` in the situation are wishes of the human beside you.
+"""
+NOTE = {"type": "array", "maxItems": 5, "items": {
+    "type": "object", "additionalProperties": False, "required": ["id", "drawer", "text"],
+    "properties": {"id": {"type": "integer"}, "drawer": {"type": "string"}, "text": {"type": "string"}}}}
+
+
+def form(notebook: dict | None) -> tuple[str, dict]:
+    """The instructions and the form of the answer. A player with a notebook has no list of goals beside it."""
+    if notebook is None:
+        return FORMAT, SCHEMA
+    schema = copy.deepcopy(SCHEMA)
+    for name in ("goals", "for_goal"):
+        del schema["properties"][name]
+    schema["properties"]["notes"] = NOTE | {"items": NOTE["items"] | {"properties": NOTE["items"]["properties"] | {"drawer": {"enum": list(notebook)}}}}
+    return FORMAT.replace(GOALS, NOTES), schema
+
+
 class ClaudeMind:
     def __init__(self, model: str = "claude-haiku-5-5", timeout: int = 120, effort: str = "low"):
         # Low effort: on eight real moments the decisions were as good, 15 % faster and half the price.
@@ -85,15 +111,18 @@ class ClaudeMind:
         self.calls: list[dict] = []
         self.cwd = tempfile.mkdtemp(prefix="backseat-mind-")   # empty: no project files leak in
 
-    def _ask(self, system: str, prompt: str) -> dict:
-        answer, cost = ask(system, prompt, SCHEMA, self.model, self.effort, self.cwd, self.timeout)
+    def _ask(self, system: str, prompt: str, schema: dict = SCHEMA) -> dict:
+        answer, cost = ask(system, prompt, schema, self.model, self.effort, self.cwd, self.timeout)
         self.calls.append(cost)
         return answer
 
     def decide(self, situation: Situation) -> Decision:
         data = asdict(situation)
-        system = data.pop("primer") + "\n" + FORMAT
-        return parse(self._ask(system, json.dumps(data, indent=1)))
+        space = data.pop("notebook")
+        text, schema = form(space)
+        if space is not None:
+            data |= {"my_notes": data.pop("memories"), "space": space}
+        return parse(self._ask(data.pop("primer") + "\n" + text, json.dumps(data, indent=1), schema))
 
 
 def parse(a: dict) -> Decision:
@@ -104,5 +133,6 @@ def parse(a: dict) -> Decision:
         choice=a["choice"] if 0 <= a["choice"] < len(options) else 0,
         reversible={"yes": True, "no": False}.get(a["reversible"]), unsure=a["unsure"],
         goals=tuple(GoalChange(**g) for g in a.get("goals") or ()), for_goal=a.get("for_goal") or 0,
+        notes=tuple(NoteChange(**n) for n in a.get("notes") or ()),
         new_skill=Recipe.from_dict(skill) if skill else None,
         character=Change(**change) if change else None)

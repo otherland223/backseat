@@ -35,6 +35,7 @@ class Situation:
     primer: str
     goals: list[dict] = field(default_factory=list)
     hint: str = ""               # something the player should notice about its own play
+    notebook: dict | None = None # the space in each drawer, when the player writes its memory itself
 
 
 class Mind(Protocol):
@@ -87,17 +88,18 @@ class Turn:
 
 class Session:
     MAINTAIN_EVERY = 50    # events between two calls of memory.maintain
-    OWN = ("decision", "question", "result", "skill", "character", "goal", "setting")   # not learned from the game
+    OWN = ("decision", "question", "result", "skill", "character", "goal", "note", "setting")   # not learned from the game
     MOST_NEWS = 40         # after a long time of watching, only the latest
 
     def __init__(self, world: World, body: Body, mind: Mind, human: Human, gate: Gate,
                  memory: Memory, diary: Diary, narrate: Callable[[str], None] = print,
                  on_tick: Callable[[], None] = lambda: None, game_notes: str = "",
-                 character: Character | None = None, recent: int = 12):
+                 character: Character | None = None, recent: int = 12, hints: bool = True):
         self.world, self.body, self.mind, self.human = world, body, mind, human
         self.gate, self.memory, self.diary = gate, memory, diary
         self.narrate, self.on_tick, self.silent = narrate, on_tick, False
-        self.game_notes, self.recent = game_notes, recent
+        self.game_notes, self.recent, self.hints = game_notes, recent, hints
+        self.writes = hasattr(memory, "check")      # the player writes this memory itself, and its goals are notes too
         self.character = character or Character()
         self.goals, self.progress = Goals(), Progress()
         self.paused = False
@@ -242,7 +244,7 @@ class Session:
 
     def _listen(self) -> None:
         for event in self.world.events():
-            if event.kind == "quest":        # the log shows old entries again and again
+            if event.kind == "quest" and not self.writes:        # the log shows old entries again and again
                 with self._lock:
                     text, data = self.goals.from_log(event.data["quest"], event.data["state"], event.data.get("text", ""))
                     if not text:
@@ -293,6 +295,8 @@ class Session:
 
     def _hint(self) -> str:
         """It is getting nowhere. Or: the same steps twice in a row, and no skill for them yet."""
+        if not self.hints:
+            return ""
         if self.progress.lost:
             return self.progress.hint()
         if self.body.book.mode is SelfModification.OFF:
@@ -325,7 +329,12 @@ class Session:
             return turn, None
         return turn, Situation(
             seen, news, recent, memories, self.body.verbs(), possible, self._me(seen), said,
-            primer(self.game_notes, self.character.primer()), self.goals.for_mind(), self._hint())
+            primer(self.game_notes, self.character.primer()), self._wishes(), self._hint(),
+            self.memory.room() if self.writes else None)
+
+    def _wishes(self) -> list[dict]:
+        """With a notebook the player notes its own goals. Only what the human wants stands beside it, and it cannot delete this."""
+        return [g for g in self.goals.for_mind() if not self.writes or g["from"] == "human" and g["state"] == "open"]
 
     def _think(self, turn: Turn, situation: Situation) -> None:
         try:
@@ -389,7 +398,14 @@ class Session:
             if changed:
                 self._record(Event("character", changed, "ai"))
                 self._tell(f"My character: {changed}")
-        for change in d.goals:
+        for change in d.notes if self.writes else ():
+            text, data = self.memory.check(change)
+            if data:
+                self._record(Event("note", text, "ai", data))
+                self._tell(f"In my notebook: {text}")
+            elif text:
+                self._news.append(f"notebook: {text}")
+        for change in d.goals if not self.writes else ():
             # What the human said a moment ago can be behind it
             text = self.set_goal(change, by="human" if t.said and change.source == "human" else "ai")
             if text:
@@ -446,7 +462,7 @@ class Session:
         d = t.decision
         choice, by = d.choice, "ai"
         level = Level.DO if t.only_one else self.gate.level(d, self.body.category(d.options[choice].verb))
-        if self.gate.preset != "watch" and not t.only_one and self.progress.should_ask():
+        if self.gate.preset != "watch" and not t.only_one and self.hints and self.progress.should_ask():
             level = max(level, Level.ASK)
             d = t.decision = replace(d, why=f"It is getting nowhere: nothing new for {self.progress.since} decisions. {d.why}")
         if level is Level.ANNOUNCE:

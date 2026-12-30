@@ -313,6 +313,30 @@ The most important thing is that everything is modular. Tools and trained models
 <<<
 SOURCE: The PI, 2026-12-29
 
+[NEED]
+UID: N-28
+TITLE: The player remembers by itself
+STATEMENT: >>>
+The language model is the player. A modular encoder gives it what happens in the game. What it writes down is its own choice and part of playing, not the work of the program.
+<<<
+SOURCE: The PI, 2026-12-30
+
+[NEED]
+UID: N-29
+TITLE: Nothing that I say gets lost
+STATEMENT: >>>
+What I say about the project is written down as a requirement, thought through, and gets its place in the solution. We refine it together and make the plan and the architecture out of it.
+<<<
+SOURCE: The PI, 2026-12-30
+
+[NEED]
+UID: N-30
+TITLE: Product and study at the same time
+STATEMENT: >>>
+The development has two uses. Each step gives something to enjoy and something to study. I want to see it play, and I want to have joy too.
+<<<
+SOURCE: The PI, 2026-12-30
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -1798,7 +1822,7 @@ PRIORITY: Must
 RELEASE: R0
 TITLE: Rebuild a memory
 STATEMENT: >>>
-Each memory shall be able to be built again from the diary, and to be saved and loaded.
+Each memory shall be able to be built again from the diary, and to be saved and loaded. For a memory that the player writes, the diary holds its notes.
 <<<
 VERIFICATION: >>>
 Automated test.
@@ -1895,6 +1919,50 @@ RELATIONS:
   VALUE: N-23
 - TYPE: Parent
   VALUE: N-15
+
+[REQUIREMENT]
+UID: R-MEM-9
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: R3
+TITLE: A notebook that the player writes
+STATEMENT: >>>
+One of the memories shall be a notebook in which only the player writes, changes and deletes. The program shall store it, limit its space, tell the player when a note did not fit, and record each change with the text before it. The goals of the player shall then be notes too. Wishes of the human shall stand beside it, and the player cannot delete them.
+<<<
+RATIONALE: >>>
+What to remember is a part of playing. The recorded changes show whether a note drifts away from what was true.
+<<<
+VERIFICATION: >>>
+Automated test. In Archolos: a run with the notebook, and its notes are compared with what happened.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-28
+- TYPE: Parent
+  VALUE: N-15
+
+[REQUIREMENT]
+UID: R-MEM-10
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: R3
+TITLE: Fresh or grown
+STATEMENT: >>>
+A run shall be able to start with an empty notebook, or with what the player noted about how to play in an earlier run and with its character. Nothing of the story shall come along.
+<<<
+RATIONALE: >>>
+The human and the player discover each story together, also when the player has experience.
+<<<
+VERIFICATION: >>>
+Automated test. In Archolos: two runs, the second with the experience of the first.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-14
+- TYPE: Parent
+  VALUE: N-8
+- TYPE: Parent
+  VALUE: N-24
 
 [[/SECTION]]
 
@@ -2325,6 +2393,27 @@ The same tasks with at least three sets of action blocks and two models: success
 RELATIONS:
 - TYPE: Parent
   VALUE: N-27
+- TYPE: Parent
+  VALUE: N-25
+
+[REQUIREMENT]
+UID: R-STUDY-12
+STATUS: Draft
+PRIORITY: Must
+RELEASE: R4
+TITLE: Cinema and lab are settings
+STATEMENT: >>>
+The same program shall run in two settings. In the cinema it may help the player and make watching nicer. In the lab each help shall be off, or exactly one on. A help is what the program remembers, concludes or advises for the player.
+<<<
+RATIONALE: >>>
+Partly built: the hints, the number of the last events and the memory can be switched. The advice in the instructions, the choice of what is worth a stop on a way, and the time of saving cannot be switched yet.
+<<<
+VERIFICATION: >>>
+Automated test for each switch. A run in the lab lists all helps that were on.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-30
 - TYPE: Parent
   VALUE: N-25
 

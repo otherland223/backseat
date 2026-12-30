@@ -579,6 +579,7 @@ def adapter(model="claude-haiku-5-5"):
         t = eye.things[target]
         places.clear()
         looks.clear()
+        names.clear()                            # to know somebody again later is for the player, not for a block
         fresh[:] = [True]
         turned.clear()
         places[target] = tuple(map(float, CAMERA.floor(t["floor_x"], t["floor_y"])))
@@ -660,7 +661,7 @@ def adapter(model="claude-haiku-5-5"):
                 yield from spin(CAMERA.circle / 4)
             eye.log(f, follow=target, answer=a, far=round(far, 1), swims=swims)
             steps = f"{round(far * 3)} steps along it"
-            if a["new"].strip("\"' ") and leg and not swims:
+            if a["new"].strip("\"' .").lower() not in ("", "nothing", "none") and leg and not swims:
                 return Result(Status.DONE, f"{steps}, then something new came into view: {a['new']}")
             if not a["goes_on"]:
                 return Result(Status.DONE if far > 1 else Status.FAILED, f"{steps}, it does not go on from here")
@@ -690,7 +691,8 @@ def adapter(model="claude-haiku-5-5"):
             while time.monotonic() < end:
                 if not in_world(screen.frame()):
                     r = yield from conversation()
-                    return Result(r.status, f"with {spot.label}, {r.reason}")
+                    who = "" if spot.label.lower() in target.lower() else f" ({target!r} is called {spot.label})"
+                    return Result(r.status, f"with {spot.label}{who}, {r.reason}")
                 yield
             if window(screen.frame()) is not None:
                 yield from pause(0.6)                      # it fades in
@@ -818,7 +820,7 @@ def adapter(model="claude-haiku-5-5"):
         for title, state, notes in new:
             eye.new.append(Event("quest", f"quest log, {title} ({state}): {' '.join(notes)}", eye.name,
                                  {"quest": title, "state": state, "text": notes[-1] if notes else ""}, P))
-        return Result(Status.DONE, f"{len(pages)} open quests, {sum(n for _, n, _ in lists)} closed. They are in your goals")
+        return Result(Status.DONE, f"{len(pages)} open quests, {sum(n for _, n, _ in lists)} closed")
 
     def swim_up():
         end = time.monotonic() + 12

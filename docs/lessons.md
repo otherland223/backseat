@@ -33,6 +33,7 @@ change that they need (note, skill, setting, code).
 - Asked for ways, the AI pointed at the ground in front of the feet of the hero. He was there after one step, and then thought for ten seconds about the next one.
 - "It is cheap and can be undone" is a good reason for one step and a bad one for forty. Nobody counted the steps, so the hero stayed in the open sea.
 - He was in the sea because of a mistake in the walking, and not because of a decision. The way is measured by watching the floor. In the dark there was nothing to watch, and the program took this for "all is well, go on". The gold was one step away.
+- A note that is written again and again changes its meaning. "The old man Jorn mentioned" lost one word when the player made it shorter, and from then on it looked for the wrong man. The same happened in the run before, with another memory.
 - After saving, the AI read "after a death the game goes on from here" and believed that the hero had just died.
 - Four tests seemed to show that nothing can be drawn over the game. The boxes were there, but the command for the test pictures left them out. A program known to work, tested in the same way, showed it.
 - A test of the keys left the hero under water, and he drowned. Another test replaced the only quick save of the story.

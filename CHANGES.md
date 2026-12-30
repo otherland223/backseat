@@ -1,5 +1,13 @@
 # Changes
 
+## 0.11.0, 30 December 2026
+
+- The player has its own notebook. It decides what to write, change and delete, and the space is limited. Before, the program searched the recording for it.
+- What it notes about how to play can go on into a later run (`--grown RUN`). The story always begins without notes.
+- `--setup lab` switches off the hints of the program, for fair comparisons. `--memory` chooses the memory, `--recent` the number of last events.
+- When the game shows the name of somebody, the player is told who it is. To know this person again later is up to the player.
+- A page with the [concept](docs/concept.md): all parts, the action blocks from game to game, and each help that the player gets today.
+
 ## 0.10.0, 29 December 2026
 
 - The hero can follow a way with one decision. He takes quick looks in between, and stops when something new comes into view or the way ends.

@@ -93,6 +93,9 @@ def main(write):
                 need[r]["manual"].append(f"{what} {when}: {result}")
             else:
                 wrong.append(f"{r} in manual-checks.md does not exist")
+    wishes = re.findall(r"^UID: (N-\d+)$", (DOCS / "requirements.sdoc").read_text(), re.M)
+    placed = set(re.findall(r"N-\d+", (ROOT / "docs" / "concept.md").read_text()))
+    wrong += [f"{n} has no place in docs/concept.md" for n in wishes if n not in placed]
     wrong += [f"{f} is in no component of architecture.sdoc" for f in without_component()]
     built = {r: f for r, f in need.items() if f["STATUS"] != "Draft"}
     wrong += [f"{r} ({f['TITLE']}) has no test and no manual check" for r, f in built.items() if not f["tests"] and not f["manual"]]

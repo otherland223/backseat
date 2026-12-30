@@ -44,6 +44,7 @@ class Decision:
     new_skill: Recipe | None = None  # a proposal, used only when the switch allows it
     character: Change | None = None  # a wish to change its own values
     goals: tuple[GoalChange, ...] = ()
+    notes: tuple = ()                # NoteChange: what it writes into its own notebook
     for_goal: int = 0                # the number of the goal that this serves
 
 

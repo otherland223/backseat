@@ -24,6 +24,7 @@ from backseat.claude_mind import ClaudeMind
 from backseat.gate import PRESETS, Gate, seconds
 from backseat.loop import play
 from backseat.memory import Diary, DiarySearch, NoMemory
+from backseat.notebook import Notebook
 from backseat.ports import Access, Event
 from backseat.session import Session
 from backseat.skills import SelfModification, SkillBook
@@ -42,18 +43,21 @@ go_back(): when you are getting nowhere, goes back to the save from when somethi
 swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty. Do it at once.
 The hero cannot fight yet, because you have no command for it. Keep away from animals and armed enemies.
 read_quests(): open the quest log of the game, which pauses it. Do it when a message says that something was written there,
-or when you do not know what to do. The quests then are in your goals, with the source game.
+or when you do not know what to do. You then read what it says.
 take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
 What is out of view may still be there. Names of people appear when the hero stands before them."""
 
-MEMORIES = {m.name: m for m in (NoMemory, DiarySearch)}
+MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook)}
 
 p = argparse.ArgumentParser()
 p.add_argument("--turns", type=int, default=8)
 p.add_argument("--preset", choices=list(PRESETS), default="watch", help="how often it asks you")
 p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
-p.add_argument("--memory", choices=list(MEMORIES), default="diary-search", help="which memory the player has")
+p.add_argument("--memory", choices=list(MEMORIES), default="notebook", help="which memory the player has")
+p.add_argument("--setup", choices=["cinema", "lab"], default="cinema", help="lab: the program gives no hints, so the player is on its own")
+p.add_argument("--recent", type=int, default=12, metavar="N", help="how many of the last events the player gets beside its memory")
+p.add_argument("--grown", metavar="RUN", help="the player brings along from this run what it noted about how to play, and its character")
 p.add_argument("--neutral", action="store_true")
 p.add_argument("--go-on", metavar="RUN", help="play this run further, with all its memories, for example archolos-20261229-151042")
 p.add_argument("--wait", type=seconds, metavar="SECONDS", help="how long it waits for an answer, or 'always' (default)")
@@ -95,12 +99,21 @@ sensors[0].folder, sensors[0].looks = folder, len(list(folder.glob("look-*.jpg")
 human, memory, diary, character = Terminal(), MEMORIES[a.memory](), Diary(str(folder / "diary.sqlite")), Character(on=not a.neutral)
 for e in diary.replay():
     memory.observe(e)
+if a.grown and not a.go_on:
+    before = ROOT / "runs" / a.grown
+    if hasattr(memory, "grown_from"):
+        for data in memory.grown_from(Diary(str(before / "diary.sqlite")).replay()):
+            e = Event("note", f"brought along [how to play]: {data['text']}", "ai", data)
+            diary.add(e)
+            memory.observe(e)
+    if (before / "character.json").exists():
+        (folder / "character.json").write_text((before / "character.json").read_text())
 if (folder / "character.json").exists():
     character.load((folder / "character.json").read_text())
     character.on = not a.neutral
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
             memory, diary, lambda t: print("   ", t, flush=True),
-            on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character)
+            on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=a.recent, hints=a.setup == "cinema")
 s.silent, link, boxes, no_hands = a.silent, None, None, threading.Event()
 try:
     think = mind.decide
@@ -115,7 +128,9 @@ try:
     human.join(s)
     link, eye = Link(folder, human, s), sensors[0]
     good = GoodSave(folder, s.progress)
-    eye.saved, eye.is_lost, eye.bring_back = good.saved, good.is_lost, good.bring_back
+    eye.saved, eye.bring_back = good.saved, good.bring_back
+    if s.hints:                                           # going back to where something happened is a hint too
+        eye.is_lost = good.is_lost
     if saved_at_start:
         good.saved()
     s.on_controls, eye.answered = eye.controls, s.hand_back

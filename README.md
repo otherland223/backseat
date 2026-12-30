@@ -160,7 +160,8 @@ What is built, and which test shows it, is in [this table](docs/requirements/TES
 3. **Deciding.** The language model gets the situation, the last events and what the memory brought back. It answers with one command, such as "talk to the woman in green", and a reason.
 4. **Asking you, or not.** Your setting is compared with the kind of decision. The model names the kind, so it can be wrong about it. For answers in a dialogue there is a minimum that the model cannot lower.
 5. **Acting.** The AI acts through action blocks. "Talk to her" is one. It calculates the way from the picture, turns, walks, checks that the game has selected the right person, and corrects itself. The model never presses a key.
-6. **Recording.** Everything goes into a diary. Each memory is made from it and can be made again.
+6. **Remembering.** The player has its own notebook with limited space. It decides what to write, change and delete. The program chooses nothing.
+7. **Recording.** Everything goes into a diary that the player cannot read, except for the last events. Runs can be checked and repeated with it.
 
 The reasons behind this are in the [architecture](docs/requirements/architecture.sdoc), with the decisions that are made and those that are still open.
 
@@ -185,7 +186,7 @@ The aim is to replace one part at a time, keep everything else the same, and mea
 
 | Part | Exists today | Planned to compare |
 |---|---|---|
-| Memory | None, or a search in the diary | The whole diary, summaries, notes, and other memory architectures |
+| Memory | None, a search in the diary, or a notebook that only the player writes | The whole diary, summaries, and other memory architectures |
 | Model that decides | Claude, or a few fixed rules | Several Claude models, models of other companies, local models |
 | Eyes | Claude describes the picture | Picture encoders, for example to notice "this place was seen before" |
 | World model | Nothing, and no place to plug it in yet | A trained model, such as a JEPA, that predicts what an action will change |
@@ -200,7 +201,7 @@ Three questions come first:
 - **Self-modification:** does the player get better when it may change its own notes, skills, settings or code? Or does it write down rules that only worked once by chance?
 - **Performance:** what can it do alone, in fixed tasks, and what does this cost?
 
-None of this has been measured yet, and the number of runs for each comparison is not decided. One problem is known already: every player gets its last 12 events and its open goals, whatever its memory is. For a real comparison with "no memory", a version without these events and goals is needed.
+None of this has been measured yet, and the number of runs for each comparison is not decided. The hints of the program can be switched off for a comparison, and the number of last events is a setting. Some helps cannot be switched off yet. The [concept](docs/concept.md) lists them all.
 
 Each run already records its version, its settings and whether a human helped. A check refuses a run with help or with an unknown start. The program that compares runs does not exist yet.
 
