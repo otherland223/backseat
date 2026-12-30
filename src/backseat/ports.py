@@ -67,6 +67,27 @@ class Sensor(Protocol):
 
     def read(self) -> list[Fact]: ...
     def events(self) -> list[Event]: ...
+    # Optional: shown() -> list[Observation], what its encoders give beside facts: pictures and numbers.
+
+
+@dataclass(frozen=True)
+class Observation:
+    """What one encoder makes of one moment of the game. An encoder fills what it can give, and leaves the rest empty."""
+    by: str = ""                 # the name of the encoder
+    facts: tuple = ()            # (key, value) in words, for the mind
+    targets: dict = field(default_factory=dict)   # name -> what an action block needs to get there
+    picture: bytes | None = None # a JPEG, for a mind that can see
+    numbers: tuple = ()          # a vector, for a part that can read numbers
+
+
+class Encoder(Protocol):
+    """Turns the game as it is now into an observation. Any number of encoders work side by side.
+
+    `moment` is the game as the adapter has it, for example a picture of the screen.
+    """
+    name: str
+
+    def encode(self, moment: Any) -> Observation: ...
 
 
 class InputDevice(Protocol):

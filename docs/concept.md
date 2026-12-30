@@ -63,6 +63,16 @@ The player writes it. The program only stores it, and there is limited space, so
 | **This story** | people, places, promises, goals, guesses | one playthrough |
 | **Who I am** | values, strengths, what it is proud of or regrets | as long as the human wants. It can be neutral |
 
+A memory has three layers, and they are kept apart:
+
+| Layer | What it is | Who owns it |
+|---|---|---|
+| **Store** | where notes live, how they are ordered, how much space there is, and the description of all this for the player | the program. The description has to be true, and the player cannot change it |
+| **Method** | how to use the store well: what is worth a note, when to change or delete one | a text. The lab compares methods. With self-modification on, the player rewrites its own |
+| **Content** | what was written | only the player |
+
+A store and a method that fits it are one memory that can be plugged in. Today the description and the method still stand in one text of instructions. To be parted.
+
 - **Fresh or grown:** a fresh player starts with the action blocks of the game and a little general knowledge of how games work, but with empty drawers. It is clumsy. A grown player brings "how to play" and "who I am". The story is always new, so both discover it together.
 - **When it learns:** before a run and then frozen, during the run, or never.
 - **The meta layer** is not the player. It looks at whole runs from outside and finds what a developer finds by hand today. It may propose changes to "how to play", the instructions and the action blocks, never to "this story". A change stays only when it helps in a test, and the human sets what it may touch.
@@ -124,6 +134,7 @@ Measured are success, cost, time, and what the player believes. For beliefs: wha
 | N-32 | The lab: fixed scenes with a choice, from a save game, the same for each model |
 | N-33 | Encoder and action blocks: what is shown and what can be done are changed and compared, with the small model as the whole player |
 | N-34 | Experience: the form of the notes and their instructions are one strategy. The lab compares strategies, and with the switch on the player changes its own |
+| N-35 | The three boundaries. Encoders are parts with a name, and `--encoder` takes any number of them |
 | N-29 | This list, and a check that no wish is missing |
 | N-23 | The human reads the experience |
 | N-15, N-21, N-25, N-30 | One system, two uses, and what the lab can ask |

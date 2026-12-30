@@ -1,5 +1,11 @@
 # Changes
 
+## 0.15.0, 30 December 2026
+
+- Encoders are parts of their own now. `--encoder` takes any number of names, and they work side by side: `description` (a model says in words what is there, as before) and `picture` (the player sees the picture itself). A new encoder is one class and one line in a list.
+- Each run keeps all that the player got for each decision in `seen.jsonl`, so the same moments can be given to another memory, encoder or model later.
+- A name that the game shows beside a way stops the hero once, not each time he comes by.
+
 ## 0.14.0, 30 December 2026
 
 - The player's own changes of notes no longer fill the list of the last events. Before, it saw about four decisions back.

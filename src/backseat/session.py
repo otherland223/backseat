@@ -36,6 +36,8 @@ class Situation:
     goals: list[dict] = field(default_factory=list)
     hint: str = ""               # something the player should notice about its own play
     notebook: dict | None = None # the space in each drawer, when the player writes its memory itself
+    pictures: list[bytes] = field(default_factory=list)      # from encoders that give a picture
+    numbers: dict[str, tuple] = field(default_factory=dict)  # from encoders that give numbers, by their name
 
 
 class Mind(Protocol):
@@ -95,11 +97,12 @@ class Session:
                  memory: Memory, diary: Diary, narrate: Callable[[str], None] = print,
                  on_tick: Callable[[], None] = lambda: None, game_notes: str = "",
                  character: Character | None = None, recent: int = 12, hints: bool = True,
-                 notes_apart: bool = True):
+                 notes_apart: bool = True, keep: Callable[[Situation], None] = lambda s: None):
         self.world, self.body, self.mind, self.human = world, body, mind, human
         self.gate, self.memory, self.diary = gate, memory, diary
         self.narrate, self.on_tick, self.silent = narrate, on_tick, False
         self.game_notes, self.recent, self.hints = game_notes, recent, hints
+        self.keep = keep                            # the recording gets all that the mind got
         self.notes_apart = notes_apart              # its own changes of notes do not fill the list of the last events
         self.writes = hasattr(memory, "check")      # the player writes this memory itself, and its goals are notes too
         self.character = character or Character()
@@ -330,10 +333,14 @@ class Session:
             turn.decision = Decision("routine", (possible[0],), why="there is only one answer", reversible=True)
             turn.only_one = True
             return turn, None
-        return turn, Situation(
+        shown = self.world.shown()
+        situation = Situation(
             seen, news, recent, memories, self.body.verbs(), possible, self._me(seen), said,
             primer(self.game_notes, self.character.primer()), self._wishes(), self._hint(),
-            self.memory.room() if self.writes else None)
+            self.memory.room() if self.writes else None, [o.picture for o in shown if o.picture],
+            {o.by: o.numbers for o in shown if o.numbers})
+        self.keep(situation)
+        return turn, situation
 
     def _wishes(self) -> list[dict]:
         """With a notebook the player notes its own goals. Only what the human wants stands beside it, and it cannot delete this."""

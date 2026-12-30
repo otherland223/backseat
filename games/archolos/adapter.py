@@ -28,7 +28,8 @@ from fight import foe, is_beast, name_over  # noqa: E402
 from backseat.ports import Access, Command, Event, Fact, ModelError, Result, Status  # noqa: E402
 from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
 from backseat.sight.camera import Camera  # noqa: E402
-from backseat.sight.eyes import LOOK, THINGS, Eyes  # noqa: E402
+from backseat.sight.encoders import ENCODERS, build, where  # noqa: E402
+from backseat.sight.eyes import Eyes  # noqa: E402
 from backseat.sight.letters import letters, spans  # noqa: E402
 from backseat.sight.walk import PORTION, RHYTHM, Walk  # noqa: E402
 
@@ -234,8 +235,9 @@ def speech(f):
 class Watcher:
     """Looks, listens, and keeps what it saw until something changes."""
 
-    def __init__(self, screen: Screen, eyes: Eyes):
+    def __init__(self, screen: Screen, eyes: Eyes, encoders: list):
         self.screen, self.eyes, self.name = screen, eyes, "screen"
+        self.encoders, self.given = encoders, []             # how the place is shown, and what they gave at the last look
         self.stale, self.facts, self.new = True, [], []
         self.things: dict[str, dict] = {}
         self.spotted = None                   # (name, to the right, forward): what the game named on the way
@@ -385,6 +387,9 @@ class Watcher:
             self.listen(f)
             time.sleep(0.05)
         f = self._still(f)
+        self.given = []
+        if has_choices(f) or dead(f) or window(f) is not None or not in_world(f):      # a talk, a window, a film: nothing to walk to
+            self.given = [e.encode(f) for e in self.encoders if not e.needs_floor]
         if has_choices(f):
             n = len(rows(f))
             job = self.pool.submit(self._read_choices, f, n)
@@ -400,11 +405,13 @@ class Watcher:
                 hp.append(("hero.in_water", True))
             if (left := air(f)) is not None:
                 hp.append(("hero.air_percent", round(100 * left)))
-            job = self.pool.submit(
-                self.eyes.ask, brighter(f), LOOK.format(w=w, h=h) + " When the game shows a name above somebody, begin "
-                "`name` with this name. scene: one or two sentences, also with any message or name on the screen.", THINGS)
-            return lambda: self._know(hp + self._place(job.result(), h))
+            jobs = [self.pool.submit(e.encode, f) for e in self.encoders]
+            return lambda: self._know(hp + self._place([j.result() for j in jobs], h))
         return lambda: self._know([("place.looks_like", "Somebody is speaking, or a film is running.")])
+
+    def shown(self) -> list:
+        """What the encoders gave at the last look. Nothing while the human plays: then the mind does not decide."""
+        return self.given if self.player == "ai" else []
 
     def _know(self, facts) -> None:
         self.off = 0
@@ -424,21 +431,20 @@ class Watcher:
         # The number of lines in the picture is certain. What is too much was invented.
         return tuple(a["choices"][:n])
 
-    def _place(self, a, h) -> list:
-        self.things, facts = {}, [("place.looks_like", a["scene"])]
-        if self.spotted and not any(self.spotted[0].lower() in t["name"].lower() for t in a["things"]):
-            name, right, forward = self.spotted           # Claude overlooks small plants in the grass, the game does not
+    def _place(self, given: list, h: int) -> list:
+        """Put together what the encoders gave: the facts for the mind, and the targets for the action blocks."""
+        self.given, self.things, facts = given, {}, []
+        for o in given:
+            self.things |= o.targets
+            facts += o.facts
+        if self.spotted and not any(self.spotted[0].lower() in name.lower() for name in self.things):
+            name, right, forward = self.spotted           # a model overlooks small plants in the grass, the game does not
             x, y = map(float, CAMERA.picture(right, max(-0.3, forward)))
-            a["things"].insert(0, {"name": name, "kind": "thing", "floor_x": round(x), "floor_y": min(round(y), h - 1), "sure": True})
+            thing = {"name": name, "kind": "thing", "floor_x": round(x), "floor_y": min(round(y), h - 1), "sure": True}
+            if fact := where(CAMERA, thing):
+                self.things = {name: thing} | self.things
+                facts.insert(0, (f"thing.{name}", fact))
         self.spotted = None
-        for t in a["things"]:
-            aim = CAMERA.aim(t["floor_x"], t["floor_y"]) if t["floor_y"] < h else None
-            if aim is None:
-                continue
-            name = t["name"][:60]
-            self.things[name] = t
-            facts.append((f"thing.{name}", {"kind": t["kind"], "steps_away": round(aim[1] * 3),
-                                            "degrees_right": round(aim[0] / CAMERA.circle * 360)}))
         return facts
 
 
@@ -503,6 +509,16 @@ class Block:
         return Run(steps(), self.eye, self.keys)
 
 
+def worth_a_stop(passed: dict, name: str, now: float, again: float = 600) -> bool:
+    """A name that the game shows beside the way stops the hero once, not each time he comes by. The same name is
+    seldom read letter for letter the same, and a few signs without letters are no name."""
+    key = "".join(c for c in name.lower() if c.isalpha())
+    if len(key) < 4 or now - passed.get(key, -again) < again:
+        return False
+    passed[key] = now
+    return True
+
+
 def quest_news(told: dict, title: str, state: str, notes: list) -> str:
     """What a look into the quest log says: only what is new since the last look comes first. `told` remembers the looks.
     Nothing new: an empty text. The same note is seldom read letter for letter the same, so nearly equal counts as equal.
@@ -520,10 +536,19 @@ def quest_news(told: dict, title: str, state: str, notes: list) -> str:
     return f"quest log, {title} ({state}), new since your last look: {' '.join(new) or 'it is ' + state + ' now'}.{before}"
 
 
-def adapter(model="claude-haiku-5-5", without=()):
-    """`without`: ways of telling that are left out, for comparisons. chosen_words, quest_news."""
-    screen = Screen()
-    eye, keys = Watcher(screen, Eyes(model)), Keys(screen)
+NAMES = (" When the game shows a name above somebody, begin `name` with this name. scene: one or two sentences, "
+         "also with any message or name on the screen.")
+
+
+def adapter(model="claude-haiku-5-5", without=(), encoders=("description",)):
+    """`without`: ways of telling that are left out, for comparisons. chosen_words, quest_news.
+    `encoders`: the names of the encoders that show the place to the mind, any number of them."""
+    screen, eyes = Screen(), Eyes(model)
+    encoders = build(encoders, eyes=eyes, camera=CAMERA, prepare=brighter, more=NAMES)
+    if not any(e.names_targets for e in encoders):
+        raise ValueError("The action blocks of this game go to a target by its name. So one of the encoders has to name "
+                         f"targets: {', '.join(n for n, e in ENCODERS.items() if e.names_targets)}")
+    eye, keys = Watcher(screen, eyes, encoders), Keys(screen)
 
     def pause(seconds):
         end = time.monotonic() + seconds
@@ -788,8 +813,7 @@ def adapter(model="claude-haiku-5-5", without=()):
                     there = step.at[0] + 0.6 * math.sin(step.heading), step.at[1] + 0.6 * math.cos(step.heading)
                 elif label is not None and label.done():
                     name, label = label.result(), None
-                    if name and time.monotonic() - passed.get(name, -999) > 120:
-                        passed[name] = time.monotonic()
+                    if worth_a_stop(passed, name, time.monotonic()):
                         r, seen = Result(Status.DONE), f"{name}, close to him"
                         eye.spotted = (name, *step.now(*there))
                         break

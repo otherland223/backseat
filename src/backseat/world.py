@@ -51,6 +51,13 @@ class World:
                     best[fact.key] = fact
         return View(best)
 
+    def shown(self) -> list:
+        """What the encoders give to the mind beside the facts: observations with a picture or with numbers.
+
+        @relation(R-STUDY-8, scope=function)
+        """
+        return [o for sensor in self.sensors for o in getattr(sensor, "shown", list)() if o.picture or o.numbers]
+
     def for_mind(self) -> View:
         view = self._merge(player_only=True)
         for key, fact in view.facts.items():

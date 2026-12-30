@@ -6,6 +6,7 @@ One stateless call for each decision: everything it knows is in the Situation.
 """
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import tempfile
@@ -93,6 +94,23 @@ NOTE = {"type": "array", "maxItems": 5, "items": {
     "properties": {"id": {"type": "integer"}, "drawer": {"type": "string"}, "text": {"type": "string"}}}}
 
 
+PICTURE = """- Before the situation you get the game as a picture, as it is now. You see it yourself. `seen` can hold what a first
+  look found in it, with names that you can use as targets. The picture counts when the two differ.
+"""
+
+
+def content(data: dict, pictures: list) -> str | list:
+    """What the mind gets: the situation as text, and before it each picture that an encoder gives.
+
+    @relation(R-STUDY-8, scope=function)
+    """
+    text = json.dumps(data, indent=1)
+    if not pictures:
+        return text
+    return [*({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(p).decode()}}
+              for p in pictures), {"type": "text", "text": text}]
+
+
 def form(notebook: dict | None) -> tuple[str, dict]:
     """The instructions and the form of the answer. A player with a notebook has no list of goals beside it."""
     if notebook is None:
@@ -111,18 +129,19 @@ class ClaudeMind:
         self.calls: list[dict] = []
         self.cwd = tempfile.mkdtemp(prefix="backseat-mind-")   # empty: no project files leak in
 
-    def _ask(self, system: str, prompt: str, schema: dict = SCHEMA) -> dict:
+    def _ask(self, system: str, prompt: str | list, schema: dict = SCHEMA) -> dict:
         answer, cost = ask(system, prompt, schema, self.model, self.effort, self.cwd, self.timeout)
         self.calls.append(cost)
         return answer
 
     def decide(self, situation: Situation) -> Decision:
         data = asdict(situation)
-        space = data.pop("notebook")
+        space, pictures = data.pop("notebook"), data.pop("pictures")
+        data.pop("numbers")                   # a model that is reached over the internet cannot read them
         text, schema = form(space)
         if space is not None:
             data |= {"my_notes": data.pop("memories"), "space": space}
-        return parse(self._ask(data.pop("primer") + "\n" + text, json.dumps(data, indent=1), schema))
+        return parse(self._ask(data.pop("primer") + "\n" + text + (PICTURE if pictures else ""), content(data, pictures), schema))
 
 
 def parse(a: dict) -> Decision:

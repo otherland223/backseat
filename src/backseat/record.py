@@ -72,3 +72,19 @@ def for_study(folder: pathlib.Path) -> dict:
     if r["helped"]:
         raise ValueError(f"{folder.name} cannot be used: the human helped")
     return r
+
+
+def seen(folder: pathlib.Path, situation) -> None:
+    """All that the mind got for one decision, so that the same moment can be given to another memory, encoder or model.
+
+    @relation(R-STUDY-1, scope=function)
+    """
+    from dataclasses import asdict
+    data = asdict(situation)
+    pictures, file = data.pop("pictures"), folder / "seen.jsonl"
+    n = sum(1 for _ in file.open()) if file.exists() else 0
+    data["pictures"] = [f"seen-{n:04}-{i}.jpg" for i in range(len(pictures))]
+    for name, picture in zip(data["pictures"], pictures):
+        (folder / name).write_bytes(picture)
+    with file.open("a") as f:
+        f.write(json.dumps({"at": time.time(), **data}, default=str) + "\n")

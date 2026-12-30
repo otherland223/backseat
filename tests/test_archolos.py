@@ -108,12 +108,15 @@ def test_what_the_game_named_on_the_way_is_a_thing_to_take():
     from types import SimpleNamespace
 
     from adapter import Watcher
+    from backseat.ports import Observation
     eye = SimpleNamespace(things={}, spotted=("Healing plant", 0.1, 0.4))
     way = {"name": "path ahead", "kind": "way", "floor_x": 640, "floor_y": 420, "sure": True}
-    facts = dict(Watcher._place(eye, {"scene": "night", "things": [dict(way)]}, 720))
-    assert facts["thing.Healing plant"]["steps_away"] <= 2 and "thing.path ahead" in facts
-    assert eye.spotted is None and "Healing plant" in eye.things          # only for the next look: then he has moved
-    assert "thing.Healing plant" not in dict(Watcher._place(eye, {"scene": "night", "things": [dict(way)]}, 720))
+    given = [Observation("description", (("place.looks_like", "night"), ("thing.path ahead", {"kind": "way"})), {"path ahead": way}),
+             Observation("picture", picture=b"jpeg")]
+    facts = dict(Watcher._place(eye, given, 720))
+    assert facts["thing.Healing plant"]["steps_away"] <= 2 and "thing.path ahead" in facts and eye.given == given
+    assert eye.spotted is None and list(eye.things) == ["Healing plant", "path ahead"]      # only for the next look: then he has moved
+    assert "thing.Healing plant" not in dict(Watcher._place(eye, given, 720))
 
 
 def test_the_open_menu_is_noticed():
@@ -137,3 +140,13 @@ def test_the_quest_log_says_what_is_new():
     assert text.startswith("quest log, Frosty Welcome (open), new since your last look: I decided to go to the cave.")
     assert "Older entries: We got to the shore." in text
     assert "it is done now" in quest_news(told, "Frosty Welcome", "done", [])
+
+
+def test_a_known_name_beside_the_way_stops_him_only_once():
+    """@relation(R-BODY-7, scope=function)"""
+    from adapter import worth_a_stop
+    passed = {}
+    assert worth_a_stop(passed, "Urs' corpse", 0)
+    assert not worth_a_stop(passed, "Urs\u2019corpse", 30) and not worth_a_stop(passed, "Urs'corpse", 500)
+    assert not worth_a_stop(passed, "-.1", 40)
+    assert worth_a_stop(passed, "Healing plant", 50) and worth_a_stop(passed, "Urs' corpse", 700)

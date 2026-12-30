@@ -10,7 +10,7 @@ import sys
 import threading
 import time
 
-from adapter import ROOT, adapter, air, has_choices, health, in_world, paused, window
+from adapter import ENCODERS, ROOT, adapter, air, has_choices, health, in_world, paused, window
 from fight import Guard, attacked
 from hands import Hands, listen
 from overlay import Overlay
@@ -62,6 +62,8 @@ p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
 p.add_argument("--memory", choices=list(MEMORIES), default="notebook", help="which memory the player has")
 p.add_argument("--setup", choices=["cinema", "lab"], default="cinema", help="lab: the program gives no hints, so the player is on its own")
+p.add_argument("--encoder", nargs="+", default=["description"], choices=list(ENCODERS), metavar="NAME",
+               help=f"how the place is shown to the player, one or several of: {', '.join(ENCODERS)}")
 p.add_argument("--without", nargs="+", default=[], choices=["notes_apart", "chosen_words", "quest_news"],
                help="leave out a way of telling, for comparisons: its own changes of notes apart from the last events, the words of "
                     "the answer it chose, what is new in the quest log")
@@ -91,7 +93,10 @@ def end(*_):
 
 signal.signal(signal.SIGTERM, end)                            # so that all keys are released
 signal.signal(signal.SIGINT, signal.default_int_handler)
-sensors, keys, blocks = adapter(without=a.without)
+try:
+    sensors, keys, blocks = adapter(without=a.without, encoders=a.encoder)
+except ValueError as e:
+    sys.exit(str(e))
 if paused(sensors[0].screen.frame()):                     # else he plays against a menu, and learns nonsense from it
     sensors[0].screen.hold("Escape")
     time.sleep(1)
@@ -126,7 +131,7 @@ if (folder / "character.json").exists():
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification.OFF)), mind, human, Gate(a.preset, wait=a.wait, wait_big=a.wait_big),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=a.recent, hints=a.setup == "cinema",
-            notes_apart="notes_apart" not in a.without)
+            notes_apart="notes_apart" not in a.without, keep=lambda situation: record.seen(folder, situation))
 s.silent, link, boxes, no_hands, guard = a.silent, None, None, threading.Event(), None
 try:
     think = mind.decide

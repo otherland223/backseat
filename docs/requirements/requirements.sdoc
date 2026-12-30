@@ -369,6 +369,14 @@ The study shall find out which way of writing down and ordering knowledge is the
 <<<
 SOURCE: The PI, 2026-12-30
 
+[NEED]
+UID: N-35
+TITLE: The concept comes first, and the encoder can be plugged
+STATEMENT: >>>
+Each change shall conform to the concept: encoder, player, experience, action blocks. It is the most important thing and stays clean, without hacks. The encoder may be improved, as long as it can be exchanged.
+<<<
+SOURCE: The PI, 2026-12-30
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -2221,6 +2229,9 @@ TITLE: Same experience for each memory
 STATEMENT: >>>
 The study shall give the same diary to each memory, and then ask the same questions. One memory shall be 'none'.
 <<<
+RATIONALE: >>>
+Partly built: each run keeps in `seen.jsonl` all that the mind got for each decision, with the picture when there was one. Until 2026-12-30 only the events were kept, so an old run cannot be replayed with what the player saw of the place.
+<<<
 VERIFICATION: >>>
 Two runs with the same memory give results within the measured variation.
 <<<
@@ -2402,6 +2413,7 @@ STATEMENT: >>>
 The study shall be able to exchange how the current situation is encoded, with the same mind and memory: a description by a language model, a general picture encoder, or a small model that was trained on recordings, such as a JEPA.
 <<<
 RATIONALE: >>>
+Partly built: an encoder is a part of its own with a name. It turns the game as it is now into an observation: facts in words, targets for the action blocks, a picture, numbers. `--encoder` takes any number of names, and they work side by side. There are two: `description` and `picture`. A new one is one class and one line in a list. Not built: an encoder that gives numbers, and a place where they are used, because a model that is reached over the internet cannot read them. The picture alone needs action blocks that take a point and not a name. The state of the hero and the text of the game are still read by the adapter itself and are not encoders yet.
 Such a model gives numbers and no words. It can help to notice "I was here before", "this is me" or "nothing changes any more", and to find similar moments in the memory. It does not replace the description that the mind reads.
 <<<
 VERIFICATION: >>>
