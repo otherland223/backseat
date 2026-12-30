@@ -1,8 +1,9 @@
-# Requirements: R-TELL-12
 """A see-through picture above everything in a gamescope window, through its Wayland layer (zwlr_layer_shell_v1).
 
 It speaks the few messages of Wayland that are needed, so no library is needed. gamescope 3.17 shows the layer
 point for point and does not fit it to the window, so the owner has to say how large the window is. Mouse and keyboard go through it to the game.
+
+@relation(R-TELL-12, scope=file)
 """
 import mmap
 import os

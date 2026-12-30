@@ -1,8 +1,9 @@
-# Requirements: R-SEE-5
 """Reads lines of text in a picture with a small trained model on this computer, in a few hundredths of a second.
 
 It is a quick helper beside the language model and knows no game. It says how sure it is of each line,
 so that whoever calls it can ask the language model about a doubtful one.
+
+@relation(R-SEE-5, scope=file)
 """
 from __future__ import annotations
 

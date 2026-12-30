@@ -1,10 +1,11 @@
-# Requirements: R-TELL-6, R-TELL-7, R-TELL-10, R-TELL-11, R-MEM-8
 """Shows the live picture and what the player thinks, and earlier trials.
 
 It reads the folder of the trials and never writes to the game. What the viewer says goes to the
 player through `link.py`. The picture comes from a
 function `open_eye()`, which gives an object with `frame()` or raises when no game runs.
 The sound comes from `open_sound()`, a process that writes 16 bit stereo at 48000 Hz, or None.
+
+@relation(R-TELL-6, R-TELL-7, R-TELL-10, R-TELL-11, R-MEM-8, scope=file)
 """
 from __future__ import annotations
 

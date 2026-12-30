@@ -1,8 +1,10 @@
-# Requirements: R-MIND-5, R-MIND-6
 """What the player wants, over hours and restarts. Knows no game, and is no part of the memory.
 
 A quest is a goal that comes from the game. Every change is an event in the diary, so the goals
-can be built again from it."""
+can be built again from it.
+
+@relation(R-MIND-5, R-MIND-6, scope=file)
+"""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass

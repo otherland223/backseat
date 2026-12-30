@@ -1,5 +1,5 @@
 #!/bin/bash
-# Requirements: R-QUA-3
+# @relation(R-QUA-3, scope=file)
 # Check, commit, push, and for a new version the tag that makes the release on GitHub.
 # tools/release.sh "R-MEM-8: what is new, in one line"      first the requirements that it is about, or "Docs:" when it is about none.
 # Before: for a new version the number in pyproject.toml, "uv lock", and its text at the top of CHANGES.md. Add --version to make the release.

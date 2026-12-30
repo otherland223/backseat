@@ -81,7 +81,7 @@ One turn: the sensors read the game. The world joins the facts and hides what a 
 
 [TEXT]
 STATEMENT: >>>
-Only three parts are made for one game: sensors, building blocks and the short notes about the controls. Everything else is the same for each game.
+Only three parts are made for one game: sensors, action blocks and the short notes about the controls. Everything else is the same for each game.
 <<<
 
 [[/SECTION]]
@@ -117,7 +117,7 @@ RELATIONS:
 UID: C-WORLD
 TITLE: World
 STATEMENT: >>>
-Joins the sensors. Has one view for the mind and one for the building blocks.
+Joins the sensors. Has one view for the mind and one for the action blocks.
 <<<
 INTERFACE: >>>
 World.for_mind(), World.for_skills(), World.events()
@@ -201,7 +201,7 @@ RELATIONS:
 
 [COMPONENT]
 UID: C-BLOCK
-TITLE: Building blocks
+TITLE: Action blocks
 STATEMENT: >>>
 Do one thing in the game: walk to, draw weapon, attack. What is behind a block is not visible to others.
 <<<
@@ -533,7 +533,7 @@ UID: D-3
 STATUS: Decided
 TITLE: Hidden unless marked
 STATEMENT: >>>
-A fact without a mark is for building blocks and scoring only.
+A fact without a mark is for action blocks and scoring only.
 <<<
 RATIONALE: >>>
 A forgotten mark must not become a spoiler.
@@ -627,7 +627,7 @@ RELATIONS:
 [DECISION]
 UID: D-10
 STATUS: Decided
-TITLE: The gate checks each building block
+TITLE: The gate checks each action block
 STATEMENT: >>>
 The adapter marks blocks that decide something for the story, such as a dialogue choice. The mark sets the lowest level for asking. A skill stops before such a block, and the mind makes a new decision.
 <<<

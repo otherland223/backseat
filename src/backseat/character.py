@@ -1,6 +1,8 @@
-# Requirements: R-CHAR-1, R-CHAR-2, R-CHAR-3, R-CHAR-4
 """The values of the AI player. They grow from what it lives through, the human can change
-them in conversation, and one switch makes it neutral. They never decide who is asked."""
+them in conversation, and one switch makes it neutral. They never decide who is asked.
+
+@relation(R-CHAR-1, R-CHAR-2, R-CHAR-3, R-CHAR-4, scope=file)
+"""
 from __future__ import annotations
 
 import json

@@ -1,5 +1,7 @@
-# Requirements: R-STUDY-6, R-QUA-2
-"""What is needed to explain a run later, and to compare it with another one."""
+"""What is needed to explain a run later, and to compare it with another one.
+
+@relation(R-STUDY-6, R-QUA-2, scope=file)
+"""
 from __future__ import annotations
 
 import hashlib

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Requirements: R-QUA-3
+# @relation(R-QUA-3, scope=file)
 # The quick checks, without a game: a few seconds. Usage: tests/check.sh
 cd "$(dirname "$0")/.."; bad=0; log=$(mktemp); trap 'rm -f "$log"' EXIT
 say() { if "${@:2}" > "$log" 2>&1; then echo "ok    $1"; else echo "WRONG $1"; cat "$log"; bad=1; fi; }

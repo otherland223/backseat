@@ -1,7 +1,8 @@
-# Requirements: R-MIND-2
 """Claude as the player, through `claude -p` on the user's own subscription.
 
 One stateless call for each decision: everything it knows is in the Situation.
+
+@relation(R-MIND-2, scope=file)
 """
 from __future__ import annotations
 

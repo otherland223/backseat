@@ -80,7 +80,7 @@
 
 <rect class="box" x="790" y="150" width="170" height="86" rx="12"/>
 <text class="b" x="806" y="178">Body</text>
-<text class="s" x="806" y="197">building blocks: walk, talk</text>
+<text class="s" x="806" y="197">action blocks: walk, talk</text>
 <text class="s" x="806" y="215">one game, keys out</text>
 
 <rect class="human" x="565" y="30" width="170" height="64" rx="12"/>

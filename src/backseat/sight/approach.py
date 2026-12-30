@@ -1,9 +1,10 @@
-# Requirements: R-BODY-8
 """From 'talk to this person' to the key press, with a look before each step.
 
 The mind decides once. This loop walks there, looks again, checks that the game has selected
 the right one, corrects, and acts. Only when that fails several times does the mind hear of it.
 All parts are generators: each `yield` gives the body a chance to stop.
+
+@relation(R-BODY-8, scope=file)
 """
 from __future__ import annotations
 

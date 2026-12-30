@@ -1,5 +1,7 @@
-# Requirements: R-QUA-2
-"""Plays a number of decisions. Waits while the human has stopped it, and survives a bad answer of the model."""
+"""Plays a number of decisions. Waits while the human has stopped it, and survives a bad answer of the model.
+
+@relation(R-QUA-2, scope=file)
+"""
 from __future__ import annotations
 
 import time

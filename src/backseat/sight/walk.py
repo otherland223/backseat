@@ -1,9 +1,10 @@
-# Requirements: R-BODY-7
 """Walk to a point on the floor of the picture. The mind points at it once, this loop does the rest.
 
 It turns the hero by a calculated angle, runs, and counts the way by watching the floor. So it
 knows when it is there and when the hero is stuck. It does not follow the target itself: straight
 ahead, the hero hides it. After a long way, or when the target moves, the mind has to look again.
+
+@relation(R-BODY-7, scope=file)
 """
 from __future__ import annotations
 

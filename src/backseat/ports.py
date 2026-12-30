@@ -1,8 +1,9 @@
-# Requirements: R-SEE-1, R-BODY-1, R-MEM-2
 """The contracts between the general core and one particular game.
 
 Nothing here may name a game. A game adapter supplies Sensors, an InputDevice and
 Skills. The core never knows which implementation is behind them.
+
+@relation(R-SEE-1, R-BODY-1, R-MEM-2, scope=file)
 """
 from __future__ import annotations
 
@@ -81,7 +82,7 @@ class SkillRun(Protocol):
 
 
 class Skill(Protocol):
-    """A building block: one way to carry out one verb. Behind it can be a key press,
+    """An action block: one way to carry out one verb. Behind it can be a key press,
     a script, an engine command or a trained model. Several may offer the same verb.
 
     A block that can decide something for the story, such as an answer in a dialogue, also has

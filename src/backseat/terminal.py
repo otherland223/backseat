@@ -1,5 +1,7 @@
-# Requirements: R-ASK-1, R-ASK-4, R-STEER-4
-"""The human beside the player, at a terminal and at the page: gives directions, answers questions, stops."""
+"""The human beside the player, at a terminal and at the page: gives directions, answers questions, stops.
+
+@relation(R-ASK-1, R-ASK-4, R-STEER-4, scope=file)
+"""
 from __future__ import annotations
 
 import queue

@@ -1,5 +1,7 @@
-# Requirements: R-MIND-8, R-BODY-10
-"""Copies of the quick save, because the game has only one."""
+"""Copies of the quick save, because the game has only one.
+
+@relation(R-MIND-8, R-BODY-10, scope=file)
+"""
 import pathlib
 import shutil
 import time

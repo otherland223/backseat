@@ -1,9 +1,10 @@
-# Requirements: R-SKILL-1, R-SKILL-2, R-SKILL-3, R-SKILL-4, R-SKILL-5
-"""Player skills: recipes made of building blocks, which can develop during play.
+"""Player skills: recipes made of action blocks, which can develop during play.
 
-A building block is any `Skill` of the adapter: a key press, a script, an engine
+An action block is any `Skill` of the adapter: a key press, a script, an engine
 command or a trained model. A recipe only combines blocks and other recipes. It is
 data, not code, so it can be read, checked, stopped and repaired.
+
+@relation(R-SKILL-1, R-SKILL-2, R-SKILL-3, R-SKILL-4, R-SKILL-5, scope=file)
 """
 from __future__ import annotations
 
@@ -101,7 +102,7 @@ class SkillBook:
     def problem(self, r: Recipe, blocks: set[str]) -> str:
         """Why this recipe cannot be accepted, or '' when it can."""
         if r.name in blocks:
-            return f"{r.name} is a building block and cannot be replaced"
+            return f"{r.name} is an action block and cannot be replaced"
         if not r.steps or not r.success:
             return "a skill needs steps and a success check"
         if any(c.op not in OPS for c in (*r.success, *r.needs, *r.stop)):

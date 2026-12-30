@@ -35,7 +35,8 @@ def hunt_again(b, game):
 
 
 @ADAPTERS
-def test_one_recipe_works_on_both_kinds_of_blocks_and_earns_trust(adapter):  # R-SKILL-1, R-SKILL-3
+def test_one_recipe_works_on_both_kinds_of_blocks_and_earns_trust(adapter):
+    """@relation(R-SKILL-1, R-SKILL-3, scope=function)"""
     game, b = body(adapter)
     b.book.add(HUNT)
     for _ in range(3):
@@ -45,7 +46,8 @@ def test_one_recipe_works_on_both_kinds_of_blocks_and_earns_trust(adapter):  # R
     assert b.news == ["skill hunt is now trusted"]
 
 
-def test_bad_skill_stops_itself_and_is_retired_then_improved():  # R-SKILL-3
+def test_bad_skill_stops_itself_and_is_retired_then_improved():
+    """@relation(R-SKILL-3, scope=function)"""
     game, b = body()
     b.book.add(BARE_HANDS)
     for _ in range(5):
@@ -57,19 +59,22 @@ def test_bad_skill_stops_itself_and_is_retired_then_improved():  # R-SKILL-3
     assert b.book.replaced[0].record() == "0/5"
 
 
-def test_success_is_checked_in_the_game():  # R-SKILL-2
+def test_success_is_checked_in_the_game():
+    """@relation(R-SKILL-2, scope=function)"""
     game, b = body()
     b.book.add(Recipe("boast", (Command("draw_weapon"),), (Condition("npc.wolf.dead", "is", True),)))
     assert "success check failed" in b.run(Command("boast")).reason
 
 
-def test_recipe_cannot_look_behind_walls():  # R-SKILL-5
+def test_recipe_cannot_look_behind_walls():
+    """@relation(R-SKILL-5, scope=function)"""
     _, b = body()
     b.book.add(Recipe("spy", (Command("draw_weapon"),), (Condition("npc.bandit.pos", "exists"),)))
     assert b.run(Command("spy")).status is Status.FAILED
 
 
-def test_recipes_can_use_recipes_but_not_themselves():  # R-SKILL-1
+def test_recipes_can_use_recipes_but_not_themselves():
+    """@relation(R-SKILL-1, scope=function)"""
     game, b = body()
     b.book.add(HUNT)
     outer = Recipe("clear_farm", (Command("hunt", WOLF), Command("go_to", {"target": "farmer"})),
@@ -81,17 +86,19 @@ def test_recipes_can_use_recipes_but_not_themselves():  # R-SKILL-1
     assert "call itself" in b.book.problem(loop, b.block_verbs())
 
 
-def test_bad_proposals_are_refused():  # R-SKILL-5
+def test_bad_proposals_are_refused():
+    """@relation(R-SKILL-5, scope=function)"""
     _, b = body()
     def why(**kw):
         return b.book.problem(dataclasses.replace(HUNT, **kw), b.block_verbs())
-    assert "building block" in why(name="go_to")
+    assert "action block" in why(name="go_to")
     assert "success" in why(success=())
     assert "unknown step" in why(steps=(Command("fly"),))
     assert "condition" in why(stop=(Condition("hero.hp", "eval"),))
 
 
-def test_possible_now_uses_only_visible_things():  # R-BODY-2
+def test_possible_now_uses_only_visible_things():
+    """@relation(R-BODY-2, scope=function)"""
     game, b = body()
     b.book.add(HUNT)
     assert Command("hunt", WOLF) in b.possible_now()
@@ -101,14 +108,16 @@ def test_possible_now_uses_only_visible_things():  # R-BODY-2
     assert Command("hunt", WOLF) not in b.possible_now()
 
 
-def test_interruption_is_not_a_failure_of_the_skill():  # R-SKILL-3
+def test_interruption_is_not_a_failure_of_the_skill():
+    """@relation(R-SKILL-3, scope=function)"""
     _, b = body()
     b.book.add(HUNT)
     assert b.run(Command("hunt", WOLF), on_tick=b.take_over).status is Status.INTERRUPTED
     assert b.book.entries["hunt"].outcomes == []
 
 
-def test_book_survives_saving():  # R-SKILL-1
+def test_book_survives_saving():
+    """@relation(R-SKILL-1, scope=function)"""
     _, b = body()
     b.book.add(HUNT)
     b.book.note("hunt", True)
@@ -131,7 +140,8 @@ class Learner:
 
 @pytest.mark.parametrize("mode, says_yes, learned", [
     (ON, False, True), (APPROVE, True, True), (APPROVE, False, False), (OFF, True, False)])
-def test_self_modification_switch(mode, says_yes, learned):  # R-SKILL-4, R-MEM-4
+def test_self_modification_switch(mode, says_yes, learned):
+    """@relation(R-SKILL-4, R-MEM-4, scope=function)"""
     _, b = body(book=SkillBook(mode))
     human = ScriptedHuman()
     human.approve = lambda recipe: says_yes
@@ -145,7 +155,8 @@ def test_self_modification_switch(mode, says_yes, learned):  # R-SKILL-4, R-MEM-
     assert any("new skill hunt" in e.text for e in s.diary.replay())
 
 
-def test_fixed_skills_still_work_and_do_not_change_stage():  # R-SKILL-4
+def test_fixed_skills_still_work_and_do_not_change_stage():
+    """@relation(R-SKILL-4, scope=function)"""
     game, b = body(book=SkillBook(OFF, starters=(BARE_HANDS,)))
     for _ in range(6):
         hunt_again(b, game)

@@ -63,7 +63,8 @@ def walk(floor, right, forward, **kw):
     return r
 
 
-def test_picture_and_floor_fit_together():  # R-BODY-7
+def test_picture_and_floor_fit_together():
+    """@relation(R-BODY-7, scope=function)"""
     x, y = CAMERA.picture(1.5, 2.0)
     assert np.allclose(CAMERA.floor(x, y), (1.5, 2.0))
     steps, distance = CAMERA.aim(*map(float, CAMERA.picture(1.0, 1.0)))
@@ -75,13 +76,15 @@ def test_picture_and_floor_fit_together():  # R-BODY-7
 
 
 @pytest.mark.parametrize("right, forward", [(1.2, 0.8), (-1.0, 2.0), (0.0, 2.5), (1.5, 0.3)])
-def test_walks_to_a_point(right, forward):  # R-BODY-7
+def test_walks_to_a_point(right, forward):
+    """@relation(R-BODY-7, scope=function)"""
     floor = Floor()
     assert walk(floor, right, forward).status is Status.DONE and not floor.running
     assert np.hypot(*(floor.at - (right, forward))) < 0.55       # it stops a little before
 
 
-def test_does_not_run_on_when_the_floor_cannot_be_seen():  # R-BODY-7
+def test_does_not_run_on_when_the_floor_cannot_be_seen():
+    """@relation(R-BODY-7, scope=function)"""
     floor = Floor()
     see = floor.see
     floor.see = lambda: see() // 255                     # night, or open water: nothing to follow
@@ -90,27 +93,31 @@ def test_does_not_run_on_when_the_floor_cannot_be_seen():  # R-BODY-7
     assert np.hypot(*floor.at) < 1.0                     # before, he ran until the time was over
 
 
-def test_notices_a_wall():  # R-BODY-7
+def test_notices_a_wall():
+    """@relation(R-BODY-7, scope=function)"""
     floor = Floor(wall=1.0)
     r = walk(floor, 0.0, 3.0)
     assert r.status is Status.FAILED and "stuck" in r.reason and not floor.running
 
 
 @pytest.mark.parametrize("box", [(-2.0, 0.3, 0.8, 1.2), (-0.3, 2.0, 0.8, 1.2)])
-def test_goes_around_an_obstacle(box):  # R-BODY-7
+def test_goes_around_an_obstacle(box):
+    """@relation(R-BODY-7, scope=function)"""
     floor = Floor()
     floor.box = box
     assert walk(floor, 0.0, 2.5, sidestep=floor.sidestep).status is Status.DONE
     assert np.hypot(*(floor.at - (0.0, 2.5))) < 0.7 and not floor.strafing
 
 
-def test_a_point_in_the_air_is_refused():  # R-BODY-7
+def test_a_point_in_the_air_is_refused():
+    """@relation(R-BODY-7, scope=function)"""
     floor = Floor()
     w = Walk(floor.see, floor.forward, floor.turn, CAMERA, 300, 50, clock=floor.clock)
     assert w.poll().status is Status.FAILED and not floor.running
 
 
-def test_remembers_where_a_place_is_after_the_walk():  # R-BODY-8
+def test_remembers_where_a_place_is_after_the_walk():
+    """@relation(R-BODY-8, scope=function)"""
     floor = Floor()
     x, y = CAMERA.picture(1.0, 1.0)
     w = Walk(floor.see, floor.forward, floor.turn, CAMERA, float(x), float(y), clock=floor.clock)
@@ -122,8 +129,11 @@ def test_remembers_where_a_place_is_after_the_walk():  # R-BODY-8
     assert np.allclose((right, forward), (dx * c - dy * s, dx * s + dy * c), atol=0.12)
 
 
-def test_the_game_scripts_can_be_read():  # R-BODY-7
-    """They need a running game, so the other tests do not load them."""
+def test_the_game_scripts_can_be_read():
+    """They need a running game, so the other tests do not load them.
+
+    @relation(R-BODY-7, scope=function)
+    """
     root = pathlib.Path(__file__).parents[1]
     files = [*root.glob("games/**/*.py")]
     assert files

@@ -1,8 +1,9 @@
-# Requirements: R-STEER-1, R-STEER-2, R-STEER-11, R-ASK-10
 """Notices when the human uses keyboard or mouse in the window of the game.
 
 gamescope shows the keys of the AI and of the human as the same keyboard. But the program knows
 what it has pressed itself, so everything else comes from the human.
+
+@relation(R-STEER-1, R-STEER-2, R-STEER-11, R-ASK-10, scope=file)
 """
 import collections
 import select

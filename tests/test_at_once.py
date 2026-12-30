@@ -48,7 +48,8 @@ def choice():
     t.join(5)
 
 
-def test_the_human_can_answer_before_the_mind_is_ready(choice):  # R-ASK-11
+def test_the_human_can_answer_before_the_mind_is_ready(choice):
+    """@relation(R-ASK-11, scope=function)"""
     game, s, ready, done, _ = choice
     q = s.human.question
     assert q["options"] == ['"I will help"', '"Not my problem"'] and q["own"] == -1
@@ -63,7 +64,8 @@ def test_the_human_can_answer_before_the_mind_is_ready(choice):  # R-ASK-11
     assert any("talk done" in x or "Farmer" in x for x in s.mind.saw[n].news + s.mind.saw[-1].news)   # nothing is lost
 
 
-def test_the_opinion_of_the_ai_comes_later(choice):  # R-ASK-11
+def test_the_opinion_of_the_ai_comes_later(choice):
+    """@relation(R-ASK-11, scope=function)"""
     game, s, ready, done, _ = choice
     ready.set()
     until(lambda: s.human.question["own"] == 1)
@@ -73,7 +75,8 @@ def test_the_opinion_of_the_ai_comes_later(choice):  # R-ASK-11
     assert game.quest == "I will help"
 
 
-def test_the_ai_decides_when_the_human_says_so(choice):  # R-ASK-11
+def test_the_ai_decides_when_the_human_says_so(choice):
+    """@relation(R-ASK-11, scope=function)"""
     game, s, ready, done, _ = choice
     s.human.hear("")
     time.sleep(0.05)
@@ -83,7 +86,8 @@ def test_the_ai_decides_when_the_human_says_so(choice):  # R-ASK-11
     assert game.quest == "Not my problem"
 
 
-def test_the_ai_decides_when_the_time_is_over(choice):  # R-ASK-11, R-ASK-4
+def test_the_ai_decides_when_the_time_is_over(choice):
+    """@relation(R-ASK-11, R-ASK-4, scope=function)"""
     game, s, ready, done, _ = choice
     s.gate.wait = s.gate.wait_big = 0.01
     time.sleep(0.8)
@@ -93,14 +97,16 @@ def test_the_ai_decides_when_the_time_is_over(choice):  # R-ASK-11, R-ASK-4
     assert game.quest == "Not my problem"
 
 
-def test_own_words_and_stop_do_not_wait_for_the_mind(choice):  # R-ASK-11, R-STEER-1
+def test_own_words_and_stop_do_not_wait_for_the_mind(choice):
+    """@relation(R-ASK-11, R-STEER-1, scope=function)"""
     game, s, ready, done, _ = choice
     s.human.hear("ask him why")
     until(lambda: done)
     assert game.quest is None and s._said == ["ask him why"] and not ready.is_set()
 
 
-def test_an_error_of_the_mind_does_not_close_the_question(choice):  # R-ASK-11
+def test_an_error_of_the_mind_does_not_close_the_question(choice):
+    """@relation(R-ASK-11, scope=function)"""
     game, s, ready, done, wrong = choice
     wrong.append(1)
     ready.set()
@@ -111,7 +117,8 @@ def test_an_error_of_the_mind_does_not_close_the_question(choice):  # R-ASK-11
     assert game.quest == "Not my problem"
 
 
-def test_an_error_of_the_mind_is_reported_when_it_should_decide(choice):  # R-ASK-11
+def test_an_error_of_the_mind_is_reported_when_it_should_decide(choice):
+    """@relation(R-ASK-11, scope=function)"""
     game, s, ready, done, wrong = choice
     wrong.append(1)
     ready.set()
@@ -120,14 +127,16 @@ def test_an_error_of_the_mind_is_reported_when_it_should_decide(choice):  # R-AS
     assert isinstance(done[0], ModelError) and game.quest is None and s._news
 
 
-def test_who_never_wants_to_be_asked_is_not_asked():  # R-ASK-11
+def test_who_never_wants_to_be_asked_is_not_asked():
+    """@relation(R-ASK-11, scope=function)"""
     game, s, _ = make(engine_adapter, preset="watch")
     for _ in range(3):
         s.turn()
     assert game.quest == "Not my problem" and not s.human.asked
 
 
-def test_lines_of_text_are_read_on_this_computer():  # R-SEE-5
+def test_lines_of_text_are_read_on_this_computer():
+    """@relation(R-SEE-5, scope=function)"""
     np, cv2 = pytest.importorskip("numpy"), pytest.importorskip("cv2")
     pytest.importorskip("rapidocr")
     from backseat.sight.letters import letters, spans

@@ -1,5 +1,7 @@
-# Requirements: R-ASK-10, R-ASK-11, R-STEER-2, R-STEER-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-8, R-MIND-5
-"""One turn: look, remember, decide, maybe ask, act, record."""
+"""One turn: look, remember, decide, maybe ask, act, record.
+
+@relation(R-ASK-10, R-ASK-11, R-STEER-2, R-STEER-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-8, R-MIND-5, scope=file)
+"""
 from __future__ import annotations
 
 import threading

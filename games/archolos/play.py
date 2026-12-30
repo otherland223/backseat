@@ -23,7 +23,7 @@ from backseat.claude_cli import ModelError, NotInstalled
 from backseat.claude_mind import ClaudeMind
 from backseat.gate import PRESETS, Gate, seconds
 from backseat.loop import play
-from backseat.memory import Diary, DiarySearch
+from backseat.memory import Diary, DiarySearch, NoMemory
 from backseat.ports import Access, Event
 from backseat.session import Session
 from backseat.skills import SelfModification, SkillBook
@@ -46,11 +46,14 @@ or when you do not know what to do. The quests then are in your goals, with the 
 take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
 What is out of view may still be there. Names of people appear when the hero stands before them."""
 
+MEMORIES = {m.name: m for m in (NoMemory, DiarySearch)}
+
 p = argparse.ArgumentParser()
 p.add_argument("--turns", type=int, default=8)
 p.add_argument("--preset", choices=list(PRESETS), default="watch", help="how often it asks you")
 p.add_argument("--model", default="claude-haiku-5-5")
 p.add_argument("--heard", default="", help="a line of the game from before the saved start")
+p.add_argument("--memory", choices=list(MEMORIES), default="diary-search", help="which memory the player has")
 p.add_argument("--neutral", action="store_true")
 p.add_argument("--go-on", metavar="RUN", help="play this run further, with all its memories, for example archolos-20261229-151042")
 p.add_argument("--wait", type=seconds, metavar="SECONDS", help="how long it waits for an answer, or 'always' (default)")
@@ -88,8 +91,8 @@ folder = ROOT / "runs" / (a.go_on or f"archolos-{time.strftime('%Y%m%d-%H%M%S')}
 folder.mkdir(parents=True, exist_ok=bool(a.go_on))
 sensors[0].folder, sensors[0].looks = folder, len(list(folder.glob("look-*.jpg")))
 (record.go_on if a.go_on else record.write)(folder, program=record.program_version(ROOT / "src", ROOT / "games"), model=a.model, settings=vars(a),
-             memory="diary-search", skills=[], save_game=a.save_game, helped=None)
-human, memory, diary, character = Terminal(), DiarySearch(), Diary(str(folder / "diary.sqlite")), Character(on=not a.neutral)
+             memory=a.memory, skills=[], save_game=a.save_game, helped=None)
+human, memory, diary, character = Terminal(), MEMORIES[a.memory](), Diary(str(folder / "diary.sqlite")), Character(on=not a.neutral)
 for e in diary.replay():
     memory.observe(e)
 if (folder / "character.json").exists():

@@ -1,5 +1,7 @@
-# Requirements: R-MIND-2
-"""One question to Claude through the program `claude`, on the user's own plan. The answer has a fixed form."""
+"""One question to Claude through the program `claude`, on the user's own plan. The answer has a fixed form.
+
+@relation(R-MIND-2, scope=file)
+"""
 from __future__ import annotations
 
 import json

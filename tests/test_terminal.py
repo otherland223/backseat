@@ -29,7 +29,8 @@ def terminal():
 
 
 @pytest.mark.parametrize("typed, answer", [(["1"], 0), (["9", "2"], 1), ([""], 1), (["ask him why"], "ask him why")])
-def test_an_answer_is_a_number_own_words_or_enter(typed, answer):  # R-ASK-1
+def test_an_answer_is_a_number_own_words_or_enter(typed, answer):
+    """@relation(R-ASK-1, scope=function)"""
     t, _ = terminal()
     got = []
     asking = threading.Thread(target=lambda: got.append(t.ask(TWO, lambda: None)))
@@ -42,7 +43,8 @@ def test_an_answer_is_a_number_own_words_or_enter(typed, answer):  # R-ASK-1
     assert got == [answer]
 
 
-def test_a_question_shows_the_lines_of_the_dialogue():  # R-ASK-1
+def test_a_question_shows_the_lines_of_the_dialogue():
+    """@relation(R-ASK-1, scope=function)"""
     t, s = terminal()
     shown, s.last_seen = [], {"dialogue.choices": ("I will help", "Not my problem")}
     t.show = shown.append
@@ -50,14 +52,16 @@ def test_a_question_shows_the_lines_of_the_dialogue():  # R-ASK-1
     assert '1  "I will help"' in shown[1] and "its own choice" in shown[2]
 
 
-def test_no_answer_and_nobody_there():  # R-ASK-1
+def test_no_answer_and_nobody_there():
+    """@relation(R-ASK-1, scope=function)"""
     t, _ = terminal()
     assert t.ask(TWO, lambda: 0.01) is None
     t.closed = True
     assert t.ask(TWO, lambda: None) is None                 # does not wait for ever
 
 
-def test_words_count_without_a_question_and_stop_means_stop():  # R-STEER-4
+def test_words_count_without_a_question_and_stop_means_stop():
+    """@relation(R-STEER-4, scope=function)"""
     t, s = terminal()
     assert not s.helped
     t.hear("go to the farmer")
@@ -72,7 +76,8 @@ def test_words_count_without_a_question_and_stop_means_stop():  # R-STEER-4
     assert s.decisions == n + 1 and s.mind.saw[-1].human_said == ["go on"]
 
 
-def test_the_loop_tries_again_after_a_bad_answer_but_not_for_ever():  # R-MIND-2
+def test_the_loop_tries_again_after_a_bad_answer_but_not_for_ever():
+    """@relation(R-MIND-2, scope=function)"""
     _, s, _ = make(engine_adapter, preset="watch")
     good, bad = s.mind.decide, [1, 1]
 
@@ -91,7 +96,8 @@ def test_the_loop_tries_again_after_a_bad_answer_but_not_for_ever():  # R-MIND-2
     assert len(bad) == 6
 
 
-def test_a_last_direction_is_still_heard_when_the_keyboard_is_closed():  # R-STEER-4
+def test_a_last_direction_is_still_heard_when_the_keyboard_is_closed():
+    """@relation(R-STEER-4, scope=function)"""
     _, s, _ = make(engine_adapter, preset="watch")
     s.human = Terminal(show=lambda x: None)
     s.human.closed = True
@@ -107,7 +113,8 @@ def test_a_last_direction_is_still_heard_when_the_keyboard_is_closed():  # R-STE
     assert s.decisions == 3 and any("be careful" in x.human_said for x in s.mind.saw)
 
 
-def test_the_player_hears_that_its_action_broke_off():  # R-MIND-2
+def test_the_player_hears_that_its_action_broke_off():
+    """@relation(R-MIND-2, scope=function)"""
     _, s, _ = make(engine_adapter, preset="watch")
     run, broken = s.body.run, [1]
 
@@ -121,7 +128,8 @@ def test_the_player_hears_that_its_action_broke_off():  # R-MIND-2
     assert "broke off" in str(s.mind.saw[1].news) and "broke off" in str(s.diary.recent(9))
 
 
-def test_own_words_are_no_permission_but_they_are_heard():  # R-STEER-4, R-SKILL-4
+def test_own_words_are_no_permission_but_they_are_heard():
+    """@relation(R-STEER-4, R-SKILL-4, scope=function)"""
     t, s = terminal()
     got = []
     asking = threading.Thread(target=lambda: got.append(t.approve(type("R", (), {"name": "n", "about": "a"}))))
@@ -134,7 +142,8 @@ def test_own_words_are_no_permission_but_they_are_heard():  # R-STEER-4, R-SKILL
     assert got == [False] and s.mind.saw[-1].human_said == ["wait, do not attack him"]
 
 
-def test_the_human_can_speak_while_the_player_looks_up_a_name():  # R-STEER-4
+def test_the_human_can_speak_while_the_player_looks_up_a_name():
+    """@relation(R-STEER-4, scope=function)"""
     _, s, _ = make(engine_adapter)
     stop, wrong = [], []
 
@@ -153,7 +162,8 @@ def test_the_human_can_speak_while_the_player_looks_up_a_name():  # R-STEER-4
     assert not wrong
 
 
-def test_the_loop_ends_when_nobody_can_answer():  # R-ASK-1
+def test_the_loop_ends_when_nobody_can_answer():
+    """@relation(R-ASK-1, scope=function)"""
     _, s, _ = make(engine_adapter, preset="director")
     good = s.mind.decide
     s.mind.decide = lambda x: dataclasses.replace(good(x), category="moral")
@@ -163,7 +173,8 @@ def test_the_loop_ends_when_nobody_can_answer():  # R-ASK-1
     assert s.decisions == 0
 
 
-def test_a_broken_block_leaves_no_key_down():  # R-STEER-1
+def test_a_broken_block_leaves_no_key_down():
+    """@relation(R-STEER-1, scope=function)"""
     game = Game()
     _, s, keys = make(lambda _: engine_adapter(game), preset="watch")
     before = s.body.device.released
@@ -176,7 +187,8 @@ def test_a_broken_block_leaves_no_key_down():  # R-STEER-1
 
 
 @pytest.mark.parametrize("stop", [False, True])
-def test_the_program_can_end_while_it_listens_to_the_keyboard(stop):  # R-STEER-4
+def test_the_program_can_end_while_it_listens_to_the_keyboard(stop):
+    """@relation(R-STEER-4, scope=function)"""
     code = """
 import signal, sys, time, types
 from backseat.terminal import Terminal
@@ -201,7 +213,8 @@ if len(sys.argv) > 1: time.sleep(30)
         p.communicate()
 
 
-def test_what_goes_wrong_with_the_program_is_said_clearly(monkeypatch, tmp_path):  # R-MIND-2
+def test_what_goes_wrong_with_the_program_is_said_clearly(monkeypatch, tmp_path):
+    """@relation(R-MIND-2, scope=function)"""
     def ask(timeout=5):
         return claude_cli.ask("s", "p", {}, "m", "low", str(tmp_path), timeout)
     monkeypatch.setenv("PATH", str(tmp_path))
@@ -218,7 +231,8 @@ def test_what_goes_wrong_with_the_program_is_said_clearly(monkeypatch, tmp_path)
     assert ask() == ({"a": 1}, {"cost": 2, "ms": 3})
 
 
-def test_the_player_stops_at_the_cost_limit_and_says_so():  # R-QUA-2
+def test_the_player_stops_at_the_cost_limit_and_says_so():
+    """@relation(R-QUA-2, scope=function)"""
     _, s, _ = make(engine_adapter, preset="watch")
     said = []
     play(s, 10, show=said.append, rest=0, spent=lambda: s.decisions * 0.01, limit=0.03)

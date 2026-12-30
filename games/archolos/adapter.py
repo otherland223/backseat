@@ -1,5 +1,7 @@
-# Requirements: R-SEE-3, R-SEE-4, R-SEE-5, R-BODY-4, R-BODY-7, R-BODY-8
-"""Archolos through the screen and the keyboard. Nothing is read from the memory of the game."""
+"""Archolos through the screen and the keyboard. Nothing is read from the memory of the game.
+
+@relation(R-SEE-3, R-SEE-4, R-SEE-5, R-BODY-4, R-BODY-7, R-BODY-8, scope=file)
+"""
 from __future__ import annotations
 
 import json

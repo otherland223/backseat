@@ -77,7 +77,7 @@ Long games are hard on an AI's memory, which makes them useful for research. One
 
 ## One system, many games
 
-The system itself contains no code for any particular game, and a test looks for the names of the connected games in it. Everything about a game is in an adapter that you plug in: how to see the game, which keys it has, and a few building blocks such as "talk to".
+The system itself contains no code for any particular game, and a test looks for the names of the connected games in it. Everything about a game is in an adapter that you plug in: how to see the game, which keys it has, and a few action blocks such as "talk to".
 
 | Game | What it is for |
 |---|---|
@@ -159,7 +159,7 @@ What is built, and which test shows it, is in [this table](docs/requirements/TES
 2. **Filtering spoilers.** Each fact is marked when a player could know it. Facts without this mark are not passed on.
 3. **Deciding.** The language model gets the situation, the last events and what the memory brought back. It answers with one command, such as "talk to the woman in green", and a reason.
 4. **Asking you, or not.** Your setting is compared with the kind of decision. The model names the kind, so it can be wrong about it. For answers in a dialogue there is a minimum that the model cannot lower.
-5. **Acting.** "Talk to her" is a building block. It calculates the way from the picture, turns, walks, checks that the game has selected the right person, and corrects itself. The model never presses a key.
+5. **Acting.** The AI acts through action blocks. "Talk to her" is one. It calculates the way from the picture, turns, walks, checks that the game has selected the right person, and corrects itself. The model never presses a key.
 6. **Recording.** Everything goes into a diary. Each memory is made from it and can be made again.
 
 The reasons behind this are in the [architecture](docs/requirements/architecture.sdoc), with the decisions that are made and those that are still open.
@@ -168,10 +168,10 @@ The reasons behind this are in the [architecture](docs/requirements/architecture
 
 | What you want | What you write |
 |---|---|
-| Another game | One adapter: a sensor, the keys and a few building blocks. |
+| Another game | One adapter: a sensor, the keys and a few action blocks. |
 | Another memory | One class with six methods. The page shows it without any change. |
 | Another model that decides | One class with one method, `decide`. In Archolos, Claude still looks at the pictures. To replace Claude completely, that part has to be changed too. |
-| Another way to walk or fight | One building block. It can be a script, a trained model or a plugin. |
+| Another way to walk or fight | One action block. It can be a script, a trained model or a plugin. |
 
 [This guide](docs/extend.md) has a complete example for each. The examples run as tests, which keeps them correct.
 
@@ -190,7 +190,7 @@ The aim is to replace one part at a time, keep everything else the same, and mea
 | Eyes | Claude describes the picture | Picture encoders, for example to notice "this place was seen before" |
 | World model | Nothing, and no place to plug it in yet | A trained model, such as a JEPA, that predicts what an action will change |
 | Reading text | A small trained model reads a text box in about 0.03 seconds. Claude needs 2 to 4. | The same for menus, maps and signs |
-| Skills | Written building blocks, such as "go to this person" | Trained models for walking or fighting, and blocks of different sizes, from "draw a weapon" to "go to the next town" |
+| Skills | Written action blocks, such as "go to this person" | Trained models for walking or fighting, and blocks of different sizes, from "draw a weapon" to "go to the next town" |
 
 The benchmarks will be fixed tasks from the same save games, and fixed questions about the same recorded story. Each result will come with its cost, its time and the spread between equal runs, and other people will be able to test their own part in the same way. One part of the benchmarks will use the test village, so that nobody needs a commercial game for it.
 

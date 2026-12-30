@@ -53,7 +53,8 @@ def site(tmp_path):
         s.shutdown(); s.server_close()
 
 
-def test_page_trials_and_events(site):  # R-TELL-7
+def test_page_trials_and_events(site):
+    """@relation(R-TELL-7, scope=function)"""
     get, diary = site()
     assert b"Backseat" in get("/")[1]
     assert json.loads(get("/trials")[1])["trials"][0]["decisions"] == 1
@@ -66,7 +67,8 @@ def test_page_trials_and_events(site):  # R-TELL-7
     assert get(f"/picture?trial={NAME}&turn=1")[1][:2] == b"\xff\xd8"
 
 
-def test_live_picture_and_a_closed_game(site):  # R-TELL-7
+def test_live_picture_and_a_closed_game(site):
+    """@relation(R-TELL-7, scope=function)"""
     get, _ = site()
     assert b"\xff\xd8" in get("/live")[1]
     assert json.loads(get("/trials")[1])["running"] is True
@@ -75,7 +77,8 @@ def test_live_picture_and_a_closed_game(site):  # R-TELL-7
     assert json.loads(get("/trials")[1])["running"] is False
 
 
-def test_a_new_viewer_soon_gets_a_picture(tmp_path):  # R-TELL-7
+def test_a_new_viewer_soon_gets_a_picture(tmp_path):
+    """@relation(R-TELL-7, scope=function)"""
     live = Live(lambda: Eye(), tmp_path / "last.jpg")
     time.sleep(0.5)                                      # nobody watches, so it rests
     number, since = live.number, time.monotonic()
@@ -84,7 +87,8 @@ def test_a_new_viewer_soon_gets_a_picture(tmp_path):  # R-TELL-7
     live.stop()
 
 
-def test_only_shows_trials_and_changes_nothing(site):  # R-TELL-7
+def test_only_shows_trials_and_changes_nothing(site):
+    """@relation(R-TELL-7, scope=function)"""
     get, _ = site()
     for bad in ("/secret.txt", "/../secret.txt", "/picture?trial=..&turn=1", "/events?trial=../x", "/picture?trial=" + NAME + "&turn=99"):
         assert get(bad)[0] == 404
@@ -92,7 +96,8 @@ def test_only_shows_trials_and_changes_nothing(site):  # R-TELL-7
     assert get("/", method="POST")[0] == 403
 
 
-def test_sound_only_while_somebody_listens(site):  # R-TELL-7
+def test_sound_only_while_somebody_listens(site):
+    """@relation(R-TELL-7, scope=function)"""
     started = []
 
     def recorder():
@@ -109,7 +114,8 @@ def test_sound_only_while_somebody_listens(site):  # R-TELL-7
     assert get("/sound")[0] == 503
 
 
-def test_the_memory_can_be_read(site, tmp_path):  # R-MEM-8
+def test_the_memory_can_be_read(site, tmp_path):
+    """@relation(R-MEM-8, scope=function)"""
     get, _ = site()
     assert json.loads(get(f"/mind?trial={NAME}")[1]) == {"memory": None, "pages": []}      # an old trial
     (tmp_path / NAME / "mind.json").write_text(json.dumps({"memory": "x", "pages": [{"title": "Facts", "items": ["a"]}]}))
@@ -117,14 +123,16 @@ def test_the_memory_can_be_read(site, tmp_path):  # R-MEM-8
     assert get("/mind?trial=../x")[0] == 404
 
 
-def test_shows_what_the_player_is_doing(site, tmp_path):  # R-TELL-7
+def test_shows_what_the_player_is_doing(site, tmp_path):
+    """@relation(R-TELL-7, scope=function)"""
     get, _ = site()
     assert json.loads(get(f"/events?trial={NAME}")[1])["doing"] == ""
     (tmp_path / NAME / "doing.txt").write_text("walks")
     assert json.loads(get(f"/events?trial={NAME}")[1])["doing"] == "walks"
 
 
-def test_the_picture_thread_ends_with_the_program(tmp_path):  # R-TELL-7
+def test_the_picture_thread_ends_with_the_program(tmp_path):
+    """@relation(R-TELL-7, scope=function)"""
     code = ("import sys, pathlib, numpy as np, threading; from backseat.watch.server import Live\n"
             "class Eye:\n    def frame(self): return np.zeros((720, 1280, 3), np.uint8)\n"
             "import atexit; atexit.register(lambda: print(threading.active_count()))\n"

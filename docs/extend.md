@@ -4,7 +4,7 @@ The core knows only the contracts in [`ports.py`](../src/backseat/ports.py). Wha
 
 ## Another game
 
-An adapter gives three things: sensors, keys, and building blocks. Here is a complete one, for a game with one door.
+An adapter gives three things: sensors, keys, and action blocks. Here is a complete one, for a game with one door.
 
 ```python
 from backseat.ports import Access, Command, Fact, Result, Status
@@ -41,7 +41,7 @@ class DoorKeys:
 
 
 class OpenDoor:
-    """A building block: one way to carry out one verb."""
+    """An action block: one way to carry out one verb."""
     verb, name = "open", "press-e"
 
     def __init__(self, keys):

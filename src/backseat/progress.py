@@ -1,8 +1,9 @@
-# Requirements: R-MIND-8
 """Notices when the player is getting nowhere.
 
 Each single step can sound reasonable, and still nothing happens for an hour. Nobody sees this who only looks at
 the next step. So this counts the decisions since something new happened in the story.
+
+@relation(R-MIND-8, scope=file)
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ LONG, VERY_LONG = 10, 20        # decisions. In recorded runs that went well, it
 
 class Progress:
     def __init__(self, verbs=("interact", "take_all")):
-        """`verbs`: building blocks that change something in the world when they work."""
+        """`verbs`: action blocks that change something in the world when they work."""
         self.verbs, self.since, self.last = set(verbs), 0, "the beginning"
         self.tried, self._seen, self._asked = Counter(), set(), False
 

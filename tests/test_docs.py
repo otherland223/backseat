@@ -8,7 +8,8 @@ import pytest
 ROOT = pathlib.Path(__file__).parents[1]
 
 
-def test_the_examples_of_the_guide_run():  # R-GAME-1, R-MEM-2, R-MIND-2
+def test_the_examples_of_the_guide_run():
+    """@relation(R-GAME-1, R-MEM-2, R-MIND-2, scope=function)"""
     blocks = re.findall(r"```python\n(.*?)```", (ROOT / "docs" / "extend.md").read_text(), re.S)
     assert len(blocks) == 4
     names = {}
@@ -25,7 +26,8 @@ def test_the_examples_of_the_guide_run():  # R-GAME-1, R-MEM-2, R-MIND-2
     assert copy.recall("the farmer is here") == ["Farmer said: hello"] and copy.show()[0]["items"][0]["note"] == "Farmer"
 
 
-def test_the_demo_can_be_won_without_a_model(monkeypatch, tmp_path):  # R-GAME-1
+def test_the_demo_can_be_won_without_a_model(monkeypatch, tmp_path):
+    """@relation(R-GAME-1, scope=function)"""
     pytest.importorskip("cv2")
     monkeypatch.syspath_prepend(str(ROOT / "examples"))
     import village

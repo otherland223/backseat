@@ -1,5 +1,7 @@
-# Requirements: R-SEE-1, R-SEE-2
-"""Merge several sensors into one picture, and keep secrets away from the mind."""
+"""Merge several sensors into one picture, and keep secrets away from the mind.
+
+@relation(R-SEE-1, R-SEE-2, scope=file)
+"""
 from __future__ import annotations
 
 import re

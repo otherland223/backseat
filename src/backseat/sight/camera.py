@@ -1,9 +1,10 @@
-# Requirements: R-BODY-7
 """From a point on the floor in the picture to a direction and a distance, and back.
 
 The camera looks over the shoulder of the hero, and both stand on the same flat floor. One unit
 is the distance from the camera to the hero, so nothing about the game has to be known. All
 values are measured once for each game, by turning and walking a little.
+
+@relation(R-BODY-7, scope=file)
 """
 from __future__ import annotations
 

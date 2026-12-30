@@ -58,6 +58,7 @@ ELEMENTS:
     REQUIRED: True
   RELATIONS:
   - TYPE: Parent
+  - TYPE: File
 - TAG: NON_REQUIREMENT
   FIELDS:
   - TITLE: UID
@@ -188,7 +189,7 @@ SOURCE: The PI, 2026-12-29
 UID: N-12
 TITLE: Skills that develop
 STATEMENT: >>>
-The player writes its own skills, such as hunting a wolf, from building blocks. A switch sets whether it may change itself.
+The player writes its own skills, such as hunting a wolf, from action blocks. A switch sets whether it may change itself.
 <<<
 SOURCE: The PI, 2026-12-29
 
@@ -308,7 +309,7 @@ SOURCE: The PI, 2026-12-29
 UID: N-27
 TITLE: A mosaic of building blocks
 STATEMENT: >>>
-The most important thing is that everything is modular. Tools and trained models can be plugged in for different tasks and tested, like a mosaic. The model gets building blocks as its skills, knows which ones it has, and decides which one it uses. How a building block works inside is open. Building blocks can be small or large: draw a weapon, fight there, go there, or even go to a city. This can be a subject of research.
+The most important thing is that everything is modular. Tools and trained models can be plugged in for different tasks and tested, like a mosaic. The model gets action blocks as its skills, knows which ones it has, and decides which one it uses. How an action block works inside is open. Action blocks can be small or large: draw a weapon, fight there, go there, or even go to a city. This can be a subject of research.
 <<<
 SOURCE: The PI, 2026-12-29
 
@@ -599,7 +600,7 @@ PRIORITY: Must
 RELEASE: R0
 TITLE: The program decides who decides
 STATEMENT: >>>
-The mind describes a decision. The program shall choose the level from the settings. Doubt, and a step that cannot be undone, shall only add a question, never remove one. In small things doubt shall add none, and a step that cannot be undone shall be announced. An unknown kind of decision shall count as the most important one. A building block for story choices shall set the lowest level itself.
+The mind describes a decision. The program shall choose the level from the settings. Doubt, and a step that cannot be undone, shall only add a question, never remove one. In small things doubt shall add none, and a step that cannot be undone shall be announced. An unknown kind of decision shall count as the most important one. An action block for story choices shall set the lowest level itself.
 <<<
 RATIONALE: >>>
 A small thing is one that the settings allow without a word. Before 2026-12-29, doubt about small things led to 17 questions in 30 decisions.
@@ -1314,9 +1315,9 @@ UID: R-BODY-1
 STATUS: Implemented
 PRIORITY: Must
 RELEASE: R0
-TITLE: Building blocks of any kind
+TITLE: Action blocks of any kind
 STATEMENT: >>>
-A building block shall be able to use a key, a script, an engine command or a trained model. When several blocks offer a verb, the first that is ready shall run.
+An action block shall be able to use a key, a script, an engine command or a trained model. When several blocks offer a verb, the first that is ready shall run.
 <<<
 VERIFICATION: >>>
 Automated test in the test game: the second block takes over.
@@ -1468,9 +1469,9 @@ UID: R-BODY-9
 STATUS: Draft
 PRIORITY: Should
 RELEASE: R5
-TITLE: Building blocks of every size
+TITLE: Action blocks of every size
 STATEMENT: >>>
-Small and large building blocks shall stand side by side, for example 'draw a weapon', 'fight this animal', 'go to this person' and 'go to this town'. A large one shall report on its way, end when something important happens, and say why. The model shall see for each what it does, how well it has worked until now and how long it takes.
+Small and large action blocks shall stand side by side, for example 'draw a weapon', 'fight this animal', 'go to this person' and 'go to this town'. A large one shall report on its way, end when something important happens, and say why. The model shall see for each what it does, how well it has worked until now and how long it takes.
 <<<
 RATIONALE: >>>
 Partly built: blocks of different sizes work side by side, and skills made of blocks show how often they worked. Blocks themselves have no such record, and there is no block for a journey to a known place. In Archolos the hero can follow a way with one decision, with quick looks in between, until something new comes into view or the way ends.
@@ -1524,9 +1525,9 @@ UID: R-SKILL-1
 STATUS: Implemented
 PRIORITY: Must
 RELEASE: R0
-TITLE: Skills from building blocks
+TITLE: Skills from action blocks
 STATEMENT: >>>
-A skill shall consist of building blocks and other skills, with conditions for the start, for success and for giving up. It shall not contain program code.
+A skill shall consist of action blocks and other skills, with conditions for the start, for success and for giving up. It shall not contain program code.
 <<<
 VERIFICATION: >>>
 Automated test in the test game: the same skill works with both kinds of blocks.
@@ -1593,7 +1594,7 @@ PRIORITY: Must
 RELEASE: R0
 TITLE: Limits of self-modification
 STATEMENT: >>>
-The player shall not be able to change building blocks, settings of the human or the program. A skill shall see only what the player sees, and shall stop at a story choice.
+The player shall not be able to change action blocks, settings of the human or the program. A skill shall see only what the player sees, and shall stop at a story choice.
 <<<
 VERIFICATION: >>>
 Automated test in the test game.
@@ -1674,7 +1675,7 @@ PRIORITY: Must
 RELEASE: R5
 TITLE: Four kinds of change
 STATEMENT: >>>
-The human shall set for each kind whether the meta layer may change it: notes on how the game works, skills from building blocks, settings and instructions, program code. Each kind shall be off, ask or free.
+The human shall set for each kind whether the meta layer may change it: notes on how the game works, skills from action blocks, settings and instructions, program code. Each kind shall be off, ask or free.
 <<<
 RATIONALE: >>>
 The risk grows from kind to kind. A wrong note is harmless, wrong code is not.
@@ -2311,15 +2312,15 @@ UID: R-STUDY-11
 STATUS: Draft
 PRIORITY: Should
 RELEASE: R5
-TITLE: Compare building blocks and their size
+TITLE: Compare action blocks and their size
 STATEMENT: >>>
-The study shall be able to compare different insides of the same building block, for example a script and a trained model, and different sets of building blocks, from small to large, with the same model and the same tasks.
+The study shall be able to compare different insides of the same action block, for example a script and a trained model, and different sets of action blocks, from small to large, with the same model and the same tasks.
 <<<
 RATIONALE: >>>
 Large blocks need fewer decisions, so they are faster and cheaper. Small ones can react to the unexpected. Where the best size is, and if it depends on the model, is an open question.
 <<<
 VERIFICATION: >>>
-The same tasks with at least three sets of building blocks and two models: success, time, cost and number of decisions, with the spread between equal runs.
+The same tasks with at least three sets of action blocks and two models: success, time, cost and number of decisions, with the spread between equal runs.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2359,7 +2360,7 @@ STATEMENT: >>>
 There is no JEPA and no trained adapter before R3.
 <<<
 RATIONALE: >>>
-The engine has routes already. In an earlier project of the PI, 99 % of the steps were replayed routes. A model can be added later as a sensor or a building block.
+The engine has routes already. In an earlier project of the PI, 99 % of the steps were replayed routes. A model can be added later as a sensor or an action block.
 <<<
 
 [NON_REQUIREMENT]

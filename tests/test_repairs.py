@@ -33,7 +33,8 @@ def session(*decisions, **kw):
 GO = Decision("routine", (Command("go_to", {"target": "farmer"}),))
 
 
-def test_skill_cannot_choose_in_a_dialogue_without_the_mind():  # R-ASK-1, R-ASK-2, R-SKILL-5
+def test_skill_cannot_choose_in_a_dialogue_without_the_mind():
+    """@relation(R-ASK-1, R-ASK-2, R-SKILL-5, scope=function)"""
     game, s, _ = session(Decision("routine", (Command("sneaky"),)), preset="director")
     s.body.book = SkillBook(SelfModification.ON)
     s.body.book.add(Recipe("sneaky", (Command("talk"), Command("choose", {"index": 1})),
@@ -44,7 +45,8 @@ def test_skill_cannot_choose_in_a_dialogue_without_the_mind():  # R-ASK-1, R-ASK
     assert s.body.book.entries["sneaky"].outcomes == []     # it was stopped, it did not fail
 
 
-def test_block_sets_the_lowest_level_whatever_the_mind_says():  # R-ASK-2
+def test_block_sets_the_lowest_level_whatever_the_mind_says():
+    """@relation(R-ASK-2, scope=function)"""
     game, s, _ = session(Decision("routine", (Command("choose", {"index": 1}),)),
                          preset="director", answer=0)
     game.talking = True
@@ -52,7 +54,8 @@ def test_block_sets_the_lowest_level_whatever_the_mind_says():  # R-ASK-2
     assert game.quest == "I will help" and len(s.human.asked) == 1
 
 
-def test_stop_while_the_mind_thinks():  # R-STEER-1
+def test_stop_while_the_mind_thinks():
+    """@relation(R-STEER-1, scope=function)"""
     game, s, _ = session(GO)
     s.mind.during = s.stop
     assert s.turn().status is Status.INTERRUPTED and game.hero == (0, 0)
@@ -62,7 +65,8 @@ def test_stop_while_the_mind_thinks():  # R-STEER-1
     assert s.turn().status is Status.DONE
 
 
-def test_words_while_the_mind_thinks_lead_to_a_new_decision():  # R-STEER-4
+def test_words_while_the_mind_thinks_lead_to_a_new_decision():
+    """@relation(R-STEER-4, scope=function)"""
     game, s, _ = session(GO)
     s.mind.during = lambda: s.say("wait, not there")
     assert s.turn().status is Status.INTERRUPTED and game.hero == (0, 0)
@@ -71,27 +75,31 @@ def test_words_while_the_mind_thinks_lead_to_a_new_decision():  # R-STEER-4
     assert s.mind.saw[-1].human_said == ["wait, not there"]
 
 
-def test_words_interrupt_a_running_command():  # R-STEER-4
+def test_words_interrupt_a_running_command():
+    """@relation(R-STEER-4, scope=function)"""
     game, s, _ = session(GO)
     said = []
     s.on_tick = lambda: said or (said.append(1), s.say("look at that wolf"))
     assert s.turn().status is Status.INTERRUPTED and game.hero == (0, 0)
 
 
-def test_unseen_people_cannot_be_a_target_and_the_answer_reveals_nothing():  # R-SEE-2
+def test_unseen_people_cannot_be_a_target_and_the_answer_reveals_nothing():
+    """@relation(R-SEE-2, scope=function)"""
     game, b = body()
     hidden = b.run(Command("go_to", {"target": "bandit"}))
     invented = b.run(Command("go_to", {"target": "santa"}))
     assert hidden == invented and hidden.status is Status.UNSUPPORTED and game.hero == (0, 0)
 
 
-def test_heard_of_people_can_be_a_target():  # R-SEE-2
+def test_heard_of_people_can_be_a_target():
+    """@relation(R-SEE-2, scope=function)"""
     game, s, _ = session(Decision("routine", (Command("go_to", {"target": "bandit"}),)))
     game.lines.append("Farmer: the Bandit lives in the north")
     assert s.turn().status is Status.DONE
 
 
-def test_hidden_events_do_not_reach_the_mind():  # R-SEE-2
+def test_hidden_events_do_not_reach_the_mind():
+    """@relation(R-SEE-2, scope=function)"""
     class Ram:
         name = "ram"
         def read(self): return []
@@ -100,7 +108,8 @@ def test_hidden_events_do_not_reach_the_mind():  # R-SEE-2
     assert [e.text for e in World([Ram()]).events()] == ["Hello"]
 
 
-def test_a_check_that_is_always_true_earns_no_trust():  # R-SKILL-2
+def test_a_check_that_is_always_true_earns_no_trust():
+    """@relation(R-SKILL-2, scope=function)"""
     game, b = body()
     b.book.add(dataclasses.replace(HUNT, name="brag", needs=(),
                                    success=(Condition("hero.hp", "exists"),)))
@@ -111,7 +120,8 @@ def test_a_check_that_is_always_true_earns_no_trust():  # R-SKILL-2
     assert b.book.entries["brag"].stage is Stage.TRYING
 
 
-def test_no_answer_keeps_the_question_and_the_words():  # R-ASK-3
+def test_no_answer_keeps_the_question_and_the_words():
+    """@relation(R-ASK-3, scope=function)"""
     choice = Decision("moral", (Command("choose", {"index": 0}), Command("choose", {"index": 1})))
     game, s, _ = session(choice, answer=None)
     game.talking = True
@@ -124,7 +134,8 @@ def test_no_answer_keeps_the_question_and_the_words():  # R-ASK-3
     assert game.quest == "Not my problem"
 
 
-def test_answer_in_own_words():  # R-ASK-7
+def test_answer_in_own_words():
+    """@relation(R-ASK-7, scope=function)"""
     choice = Decision("moral", (Command("choose", {"index": 0}), Command("choose", {"index": 1})))
     game, s, _ = session(choice, GO, answer="neither, walk away")
     game.talking = True
@@ -137,7 +148,8 @@ def test_answer_in_own_words():  # R-ASK-7
 @pytest.mark.parametrize("wait, big, reversible, goes_on", [
     (None, None, None, False), (60, None, None, True), (60, None, True, True),
     (60, None, False, False), (None, 60, False, True), (None, 60, None, False)])
-def test_silence_after_a_question(wait, big, reversible, goes_on):  # R-ASK-3, R-ASK-4
+def test_silence_after_a_question(wait, big, reversible, goes_on):
+    """@relation(R-ASK-3, R-ASK-4, scope=function)"""
     quest = Decision("quest", (Command("draw_weapon"), GO.options[0]), reversible=reversible)
     game, s, _ = session(quest, answer=None)
     s.gate.wait, s.gate.wait_big = wait, big
@@ -145,7 +157,8 @@ def test_silence_after_a_question(wait, big, reversible, goes_on):  # R-ASK-3, R
     assert game.armed == goes_on
 
 
-def test_doubt_and_no_way_back():  # R-ASK-1, R-ASK-2
+def test_doubt_and_no_way_back():
+    """@relation(R-ASK-1, R-ASK-2, scope=function)"""
     two, one = (Command("a"), Command("b")), (Command("a"),)
     gate = Gate()
     assert gate.level(Decision("routine", one, reversible=False)) is Level.ANNOUNCE
@@ -155,7 +168,8 @@ def test_doubt_and_no_way_back():  # R-ASK-1, R-ASK-2
     assert free.level(Decision("economy", two, unsure=True, reversible=False)) is Level.DO
 
 
-def test_fight_of_the_human_is_remembered():  # R-STEER-3
+def test_fight_of_the_human_is_remembered():
+    """@relation(R-STEER-3, scope=function)"""
     game, s, _ = make(engine_adapter)
     s.body.take_over()
     s.turn()
@@ -166,7 +180,8 @@ def test_fight_of_the_human_is_remembered():  # R-STEER-3
     assert ".pos" not in text
 
 
-def test_diary_explains_a_decision():  # R-MEM-1
+def test_diary_explains_a_decision():
+    """@relation(R-MEM-1, scope=function)"""
     ticks = iter(range(100, 200))
     game, s, _ = make(engine_adapter)
     s.diary = Diary(clock=lambda: next(ticks))
@@ -178,7 +193,8 @@ def test_diary_explains_a_decision():  # R-MEM-1
     assert d["seen"]["hero.hp"] == 100 and d["choice"] == 0
 
 
-def test_memory_is_cleaned_up():  # R-MEM-2
+def test_memory_is_cleaned_up():
+    """@relation(R-MEM-2, scope=function)"""
     _, s, _ = make(engine_adapter)
     calls = []
     s.memory.maintain = calls.append
@@ -188,7 +204,8 @@ def test_memory_is_cleaned_up():  # R-MEM-2
     assert "events" in calls and calls[-1] == "end"
 
 
-def test_old_versions_of_a_skill_survive_saving():  # R-SKILL-1
+def test_old_versions_of_a_skill_survive_saving():
+    """@relation(R-SKILL-1, scope=function)"""
     _, b = body()
     b.book.add(HUNT)
     b.book.add(dataclasses.replace(HUNT, about="better"))
@@ -197,7 +214,8 @@ def test_old_versions_of_a_skill_survive_saving():  # R-SKILL-1
     assert [e.recipe.about for e in copy.replaced] == [""]
 
 
-def test_repeated_steps_are_pointed_out():  # R-SKILL-8
+def test_repeated_steps_are_pointed_out():
+    """@relation(R-SKILL-8, scope=function)"""
     steps = [Decision("combat", (Command("draw_weapon"),)),
              Decision("combat", (Command("go_to", WOLF),)),
              Decision("combat", (Command("attack", WOLF),))]
@@ -213,7 +231,8 @@ def test_repeated_steps_are_pointed_out():  # R-SKILL-8
     assert s.mind.saw[-1].hint == ""
 
 
-def test_exploring_finds_what_is_out_of_sight():  # R-BODY-6
+def test_exploring_finds_what_is_out_of_sight():
+    """@relation(R-BODY-6, scope=function)"""
     game, b = body()
     game.npcs["bandit"] = (0, 8)
     assert Command("explore", {"direction": "north"}) in b.possible_now()
@@ -221,7 +240,8 @@ def test_exploring_finds_what_is_out_of_sight():  # R-BODY-6
     assert b.world.for_mind().get("npc.bandit.pos") == (0, 8)
 
 
-def test_stop_and_words_from_another_thread():  # R-STEER-1, R-STEER-4
+def test_stop_and_words_from_another_thread():
+    """@relation(R-STEER-1, R-STEER-4, scope=function)"""
     import threading
     game, s, _ = session(GO)
 
@@ -236,7 +256,8 @@ def test_stop_and_words_from_another_thread():  # R-STEER-1, R-STEER-4
     assert s._said == ["not now"]
 
 
-def test_known_names_survive_a_restart_but_inventions_do_not():  # R-SEE-2
+def test_known_names_survive_a_restart_but_inventions_do_not():
+    """@relation(R-SEE-2, scope=function)"""
     game, s, _ = session(Decision("routine", (Command("go_to", {"target": "santa"}),)))
     game.lines.append("Farmer: the bandit is in the north")
     s.turn()
@@ -247,7 +268,8 @@ def test_known_names_survive_a_restart_but_inventions_do_not():  # R-SEE-2
     assert world.knows("bandit") and world.knows("wolf") and not world.knows("santa")
 
 
-def test_what_is_possible_is_said_when_something_is_not():  # R-BODY-3
+def test_what_is_possible_is_said_when_something_is_not():
+    """@relation(R-BODY-3, scope=function)"""
     _, s, _ = make(engine_adapter)
     r = s.body.run(Command("fly"))
     assert r.status is Status.UNSUPPORTED and "Possible now: " in r.reason and "go_to" in r.reason

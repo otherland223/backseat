@@ -1,5 +1,7 @@
-# Requirements: R-MEM-1, R-MEM-2, R-MEM-3, R-MEM-8
-"""The permanent diary, and the first two memories to compare."""
+"""The permanent diary, and the first two memories to compare.
+
+@relation(R-MEM-1, R-MEM-2, R-MEM-3, R-MEM-8, scope=file)
+"""
 from __future__ import annotations
 
 import json

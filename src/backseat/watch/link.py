@@ -1,8 +1,9 @@
-# Requirements: R-TELL-6, R-TELL-10, R-ASK-4, R-STEER-4
 """Connects a running player with the page, through two files in the folder of the run.
 
 `player.json` says what the player asks and how it is set. The page appends what the human wants
 to `inbox.jsonl`. So the page can be another program, and nothing of it touches the game.
+
+@relation(R-TELL-6, R-TELL-10, R-ASK-4, R-STEER-4, scope=file)
 """
 from __future__ import annotations
 

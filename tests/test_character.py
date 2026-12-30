@@ -20,7 +20,8 @@ def play(change=None, on=True, words=()):
     return s
 
 
-def test_values_develop_from_experience():  # R-CHAR-1
+def test_values_develop_from_experience():
+    """@relation(R-CHAR-1, scope=function)"""
     s = play(KIND)
     assert s.character.traits["kind"].strength == 1          # grows slowly
     s.turn(); s.turn()
@@ -29,11 +30,13 @@ def test_values_develop_from_experience():  # R-CHAR-1
     assert any("kind" in e.text for e in s.diary.replay() if e.kind == "character")
 
 
-def test_no_change_without_a_reason():  # R-CHAR-1
+def test_no_change_without_a_reason():
+    """@relation(R-CHAR-1, scope=function)"""
     assert play(dataclasses.replace(KIND, because=" ")).character.traits == {}
 
 
-def test_human_changes_values_in_conversation():  # R-CHAR-2
+def test_human_changes_values_in_conversation():
+    """@relation(R-CHAR-2, scope=function)"""
     wish = dataclasses.replace(KIND, strength=5, for_human=True)
     s = play(wish, words=["be kinder"])
     assert s.character.traits["kind"].strength == 5 and s.character.traits["kind"].by == "human"
@@ -42,12 +45,14 @@ def test_human_changes_values_in_conversation():  # R-CHAR-2
     assert s.character.traits["kind"].strength == 5          # the AI cannot undo it
 
 
-def test_ai_cannot_pretend_that_the_human_asked():  # R-CHAR-2
+def test_ai_cannot_pretend_that_the_human_asked():
+    """@relation(R-CHAR-2, scope=function)"""
     s = play(dataclasses.replace(KIND, strength=5, for_human=True))
     assert s.character.traits["kind"].strength == 1 and s.character.traits["kind"].by == "ai"
 
 
-def test_neutral_switch():  # R-CHAR-3
+def test_neutral_switch():
+    """@relation(R-CHAR-3, scope=function)"""
     s = play(KIND)
     s.character.on = False
     s.turn()
@@ -58,7 +63,8 @@ def test_neutral_switch():  # R-CHAR-3
     assert "kind" in s.mind.saw[-1].me["character"] and "neutral" not in s.mind.saw[-1].primer
 
 
-def test_character_survives_saving():  # R-CHAR-1
+def test_character_survives_saving():
+    """@relation(R-CHAR-1, scope=function)"""
     c = play(KIND).character
     copy = Character()
     copy.load(c.dump())
@@ -66,7 +72,8 @@ def test_character_survives_saving():  # R-CHAR-1
 
 
 @pytest.mark.parametrize("on", [True, False])
-def test_character_never_changes_who_is_asked(on):  # R-CHAR-4
+def test_character_never_changes_who_is_asked(on):
+    """@relation(R-CHAR-4, scope=function)"""
     _, s, _ = make(engine_adapter)
     s.character = Character(on=on)
     for _ in range(3):

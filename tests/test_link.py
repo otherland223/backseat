@@ -60,7 +60,8 @@ def ask(s, patience=lambda: None):
     return got, t
 
 
-def test_a_question_is_answered_on_the_page(page):  # R-TELL-10, R-ASK-7
+def test_a_question_is_answered_on_the_page(page):
+    """@relation(R-TELL-10, R-ASK-7, scope=function)"""
     s, tell, state, *_ = page
     for text, answer in (("1", 0), ("", 1), ("ask him why", "ask him why")):
         got, t = ask(s)
@@ -73,7 +74,8 @@ def test_a_question_is_answered_on_the_page(page):  # R-TELL-10, R-ASK-7
         until(lambda: not state()["question"])
 
 
-def test_the_time_to_wait_can_change_while_it_asks(page):  # R-ASK-4
+def test_the_time_to_wait_can_change_while_it_asks(page):
+    """@relation(R-ASK-4, scope=function)"""
     s, tell, state, *_ = page
     got, t = ask(s, lambda: s.gate.wait)
     until(lambda: state()["question"])
@@ -89,7 +91,8 @@ def test_the_time_to_wait_can_change_while_it_asks(page):  # R-ASK-4
     assert (s.gate.wait, s.gate.wait_big) == (None, 60)
 
 
-def test_the_time_stops_while_somebody_writes(page):  # R-ASK-4
+def test_the_time_stops_while_somebody_writes(page):
+    """@relation(R-ASK-4, scope=function)"""
     s, tell, state, *_ = page
     got, t = ask(s, lambda: 1)
     q = until(lambda: state()["question"])
@@ -102,7 +105,8 @@ def test_the_time_stops_while_somebody_writes(page):  # R-ASK-4
     assert got == [1]
 
 
-def test_directions_and_stop_from_the_page(page):  # R-TELL-6, R-STEER-4
+def test_directions_and_stop_from_the_page(page):
+    """@relation(R-TELL-6, R-STEER-4, scope=function)"""
     s, tell, state, *_ = page
     tell({"text": "go to the farmer"})
     until(lambda: s.helped)
@@ -114,7 +118,8 @@ def test_directions_and_stop_from_the_page(page):  # R-TELL-6, R-STEER-4
     until(lambda: not state()["paused"])
 
 
-def test_only_the_page_itself_can_speak_and_only_to_a_running_player(page):  # R-TELL-6
+def test_only_the_page_itself_can_speak_and_only_to_a_running_player(page):
+    """@relation(R-TELL-6, scope=function)"""
     s, tell, state, folder, player = page
     for origin in (None, "http://evil.example", "null"):
         assert tell({"text": "stop"}, origin) == 403
@@ -131,7 +136,8 @@ def test_only_the_page_itself_can_speak_and_only_to_a_running_player(page):  # R
     assert state() is None and s.human.gone and tell({"text": "x"}) == 409
 
 
-def test_a_player_that_broke_off_is_not_shown_and_old_words_are_not_heard_again(page):  # R-TELL-6
+def test_a_player_that_broke_off_is_not_shown_and_old_words_are_not_heard_again(page):
+    """@relation(R-TELL-6, scope=function)"""
     s, _, state, folder, player = page
     link.tell(folder, {"text": "an old direction"})
     until(lambda: s.helped)
@@ -146,10 +152,12 @@ def test_a_player_that_broke_off_is_not_shown_and_old_words_are_not_heard_again(
 
 
 @pytest.mark.parametrize("text", ["0", "-5", "nan", "inf", "soon", "90000"])
-def test_a_time_to_wait_must_make_sense(text):  # R-ASK-4
+def test_a_time_to_wait_must_make_sense(text):
+    """@relation(R-ASK-4, scope=function)"""
     with pytest.raises(ValueError):
         seconds(text)
 
 
-def test_always_and_a_number():  # R-ASK-4
+def test_always_and_a_number():
+    """@relation(R-ASK-4, scope=function)"""
     assert seconds("always") is None and seconds("60") == 60

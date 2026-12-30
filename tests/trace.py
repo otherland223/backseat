@@ -1,16 +1,22 @@
-"""From each requirement to its tests and its code (R-QUA-3). Fails when something that is built has no code, or no test and no written manual check.
-A test names its requirements: in Python behind "def test_...".
-A source file names them in a line near its top: "Requirements: R-..., R-...".
+"""From each requirement to its tests and its code. Fails when something that is built has no code, or no test and no written manual check.
+
+The links are the markers of StrictDoc, "@relation" with the IDs and a scope. StrictDoc makes the links on the pages from them.
+In Python it reads them only in a docstring: of the file (scope=file) or of the function (scope=function). In shell and CSS: a comment
+at the start of a line, scope=file. It ignores all others without a word, so this check looks for them.
 python3 tests/trace.py               check
 python3 tests/trace.py write         check, and write docs/requirements/TESTS.md
-python3 tests/trace.py links FILE    write a copy of the requirements with links to tests and code, for the pages of StrictDoc"""
-# Requirements: R-QUA-3
+
+@relation(R-QUA-3, scope=file)
+"""
+import ast
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs" / "requirements"
+MARK = r"@relation\((R-[A-Z]+-\d+(?:, R-[A-Z]+-\d+)*), scope=(\w+)\)"
+SCOPES = {ast.Module: "file", ast.FunctionDef: "function"}
 IDS = r"R-[A-Z]+-\d+(?:, (?:R-[A-Z]+-)?\d+)*"
 
 
@@ -26,25 +32,36 @@ def requirements():
     for block in re.split(r"\n(?=\[\[?/?[A-Z_]+\]\]?\n)", (DOCS / "requirements.sdoc").read_text()):
         if block.startswith("[REQUIREMENT]"):
             f = dict(re.findall(r"^(UID|STATUS|RELEASE|TITLE): (.*)$", block, re.M))
-            out[f["UID"]] = f | {"PARTLY": "\nPartly built" in block, "tests": [], "manual": [], "code": [], "places": []}
+            out[f["UID"]] = f | {"PARTLY": "\nPartly built" in block, "tests": [], "manual": [], "code": []}
     return out
 
 
-def tests():
-    """File, name of the test, its requirements, and its first and last line."""
-    for f in sorted((ROOT / "tests").glob("test_*.py")):
-        t = f.read_text()
-        for m in re.finditer(rf"^def (test_\w+)\(.*?#.*?({IDS}).*\n(?:(?:[ \t].*)?\n)*", t, re.M):
-            first = t.count("\n", 0, m.start()) + 1
-            yield f.name, m[1][5:].replace("_", " "), ids(m[2]), (first, first + m[0].rstrip().count("\n"))
+def markers(path, text):
+    """What StrictDoc sees in a file: the requirements, and the name of the test or function, "" for the whole file."""
+    if path.suffix == ".py":
+        for node in ast.walk(ast.parse(text)):
+            if type(node) in SCOPES:
+                for names, scope in re.findall(rf"^\s*{MARK}$", ast.get_docstring(node) or "", re.M):
+                    if scope == SCOPES[type(node)]:
+                        yield names.split(", "), getattr(node, "name", "")
+    else:
+        for names, scope in re.findall(rf"^(?:#|//|/\*) {MARK}(?: \*/)?$", text, re.M):
+            if scope == "file":
+                yield names.split(", "), ""
 
 
-def code():
-    """Source files and the requirements that they name."""
-    for d in ("src/backseat", "games", "docs", "tests"):
+def files():
+    """Each file with markers, what they say, and what is wrong with them."""
+    for d in ("src/backseat", "games", "docs", "tests", "tools"):
         for f in sorted((ROOT / d).rglob("*")):
-            if f.suffix in (".py", ".js", ".css", ".sh", ".yaml", ".toml") and "__pycache__" not in f.parts and (m := re.search(rf"^(?:#|/\*) Requirements: ({IDS})", f.read_text(), re.M)):
-                yield str(f.relative_to(ROOT)), ids(m[1])
+            if f.suffix in (".py", ".js", ".css", ".sh") and "__pycache__" not in f.parts:
+                text, name = f.read_text(), str(f.relative_to(ROOT))
+                found, written = list(markers(f, text)), len(re.findall(r"@relation\(R-", text))
+                wrong = [f"{name}: StrictDoc ignores {written - len(found)} of the markers"] if written != len(found) else []
+                if re.search(r"^(?:#|/\*) Requirements: R-|^def test_.*#.*R-[A-Z]+-\d", text, re.M):
+                    wrong.append(f"{name} names a requirement in an ordinary comment, and not with @relation")
+                if found or wrong:
+                    yield name, found, wrong
 
 
 def without_component():
@@ -58,35 +75,18 @@ def without_component():
                 yield path
 
 
-def linked(need):
-    """The requirements with a relation to each place. Only for the pages: written by hand they would soon be wrong."""
-    out = []
-    for block in re.split(r"\n(?=\[)", (DOCS / "requirements.sdoc").read_text()):
-        if block.startswith("[REQUIREMENT]") and (f := need.get(re.search(r"^UID: (.*)$", block, re.M)[1])):
-            block = block.rstrip("\n") + ("" if "\nRELATIONS:" in block else "\nRELATIONS:")
-            for path, lines in dict.fromkeys(f["places"]):
-                block += f"\n- TYPE: File\n  VALUE: {path}" + (f"\n  LINE_RANGE: {lines[0]}, {lines[1]}" if lines else "")
-            block += "\n"
-        out.append(block)
-    return re.sub(r"(- TAG: REQUIREMENT\n(?:.*\n)*?  RELATIONS:\n)", r"\1  - TYPE: File\n", "\n".join(out), count=1)
-
-
-def main(write, copy):
+def main(write):
     need, wrong = requirements(), []
-    for file, name, tags, lines in tests():
-        for r in tags:
-            if r in need:
-                need[r]["tests"].append(f"[{file}](../../tests/{file}) {name}")
-                need[r]["places"].append((f"tests/{file}", lines))
-            else:
-                wrong.append(f"{r} in {file} ({name}) does not exist")
-    for file, tags in code():
-        for r in tags:
-            if r in need:
-                need[r]["code"].append(f"[{file.removeprefix('src/backseat/')}](../../{file})")
-                need[r]["places"].append((file, None))
-            else:
-                wrong.append(f"{r} in {file} does not exist")
+    for file, found, mistakes in files():
+        wrong += mistakes
+        for tags, name in found:
+            for r in tags:
+                if r not in need:
+                    wrong.append(f"{r} in {file} does not exist")
+                elif Path(file).name.startswith("test_"):
+                    need[r]["tests"].append(f"[{Path(file).name}](../../{file}) {name[5:].replace('_', ' ')}")
+                else:
+                    need[r]["code"].append(f"[{file.removeprefix('src/backseat/')}](../../{file})")
     for names, what, when, result in re.findall(rf"^\| ({IDS}) \| (.+?) \| (.+?) \| (.+?) \|$", (DOCS / "manual-checks.md").read_text(), re.M):
         for r in ids(names):
             if r in need:
@@ -107,10 +107,8 @@ def main(write, copy):
         (DOCS / "TESTS.md").write_text(page)
     elif (DOCS / "TESTS.md").read_text() != page:
         wrong.append("TESTS.md is old: run python3 tests/trace.py write")
-    if copy:
-        Path(copy).write_text(linked(need))
     print(line, *wrong, sep="\n")
     return bool(wrong)
 
 
-sys.exit(main("write" in sys.argv[1:], sys.argv[2] if sys.argv[1:2] == ["links"] else None))
+sys.exit(main("write" in sys.argv[1:]))

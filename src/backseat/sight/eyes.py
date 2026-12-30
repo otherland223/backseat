@@ -1,5 +1,7 @@
-# Requirements: R-SEE-3
-"""Claude looks at one picture and answers in a fixed form, through `claude -p`."""
+"""Claude looks at one picture and answers in a fixed form, through `claude -p`.
+
+@relation(R-SEE-3, scope=file)
+"""
 from __future__ import annotations
 
 import base64

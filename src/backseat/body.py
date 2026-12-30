@@ -1,5 +1,7 @@
-# Requirements: R-BODY-1, R-BODY-2, R-BODY-3, R-STEER-1, R-STEER-2, R-STEER-4
-"""Carries out commands, and makes sure that only one player holds the controls."""
+"""Carries out commands, and makes sure that only one player holds the controls.
+
+@relation(R-BODY-1, R-BODY-2, R-BODY-3, R-STEER-1, R-STEER-2, R-STEER-4, scope=file)
+"""
 from __future__ import annotations
 
 from .ports import Command, InputDevice, Result, Skill, SkillRun, Status

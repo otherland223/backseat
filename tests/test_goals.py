@@ -17,7 +17,8 @@ def wants(s, *changes, for_goal=0):
     s.mind.decide = lambda x: dataclasses.replace(decide(x), goals=changes, for_goal=for_goal)
 
 
-def test_goals_survive_a_restart(tmp_path):  # R-MIND-5
+def test_goals_survive_a_restart(tmp_path):
+    """@relation(R-MIND-5, scope=function)"""
     path = str(tmp_path / "diary.sqlite")
     _, s, said = make(engine_adapter, preset="watch")
     s.diary = Diary(path)
@@ -33,14 +34,16 @@ def test_goals_survive_a_restart(tmp_path):  # R-MIND-5
     assert [e["for_goal"] for e in events(tmp_path) if e["kind"] == "decision"] == ["Find out who killed the sheep", ""]
 
 
-def test_goals_are_no_part_of_the_memory():  # R-MIND-5
+def test_goals_are_no_part_of_the_memory():
+    """@relation(R-MIND-5, scope=function)"""
     _, s, _ = make(engine_adapter, preset="watch")
     wants(s, GoalChange(0, "Buy a violin"))
     s.turn()
     assert "violin" not in s.memory.snapshot().decode() and s.goals.open()
 
 
-def test_only_the_human_gives_up_what_the_human_wants():  # R-MIND-5
+def test_only_the_human_gives_up_what_the_human_wants():
+    """@relation(R-MIND-5, scope=function)"""
     _, s, _ = make(engine_adapter, preset="watch")
     assert s.set_goal(GoalChange(text="Never steal", source="human")) == "new goal: Never steal" and s.helped
     wants(s, GoalChange(1, "", "dropped"), GoalChange(1, "Steal a little"), GoalChange(0, "Get rich", source="human"))
@@ -50,7 +53,8 @@ def test_only_the_human_gives_up_what_the_human_wants():  # R-MIND-5
     assert s.set_goal(GoalChange(1, state="dropped")) == "goal dropped: Never steal"
 
 
-def test_no_double_no_empty_and_not_too_many_goals():  # R-MIND-5
+def test_no_double_no_empty_and_not_too_many_goals():
+    """@relation(R-MIND-5, scope=function)"""
     g = Goals()
     assert g.change(GoalChange(text="Find Jorn"))[0]
     for useless in (GoalChange(text="find  jorn."), GoalChange(text=" "), GoalChange(9, "x"), GoalChange(text="y", state="lost")):
@@ -62,12 +66,14 @@ def test_no_double_no_empty_and_not_too_many_goals():  # R-MIND-5
     assert g.show()["items"][0]["text"] == "Find Jorn (done)"
 
 
-def test_parse_reads_goals():  # R-MIND-5
+def test_parse_reads_goals():
+    """@relation(R-MIND-5, scope=function)"""
     d = parse({**BASE, "for_goal": 2, "goals": [{"id": 0, "text": "a", "state": "open", "source": "self", "why": "b"}]})
     assert d.goals == (GoalChange(0, "a", why="b"),) and d.for_goal == 2 and parse(BASE).goals == ()
 
 
-def test_quests_of_the_game_become_goals_and_the_log_decides_their_state():  # R-MIND-6
+def test_quests_of_the_game_become_goals_and_the_log_decides_their_state():
+    """@relation(R-MIND-6, scope=function)"""
     _, s, _ = make(engine_adapter, preset="watch")
     log = [Event("quest", "quest log, Wolf (open): Kill it.", "log", {"quest": "Wolf", "state": "open", "text": "Kill it."}, Access.PLAYER)]
     s.world.sensors[0].events = lambda: list(log)
@@ -85,7 +91,8 @@ def test_quests_of_the_game_become_goals_and_the_log_decides_their_state():  # R
     assert again.all == s.goals.all
 
 
-def test_a_quest_that_was_given_up_comes_back_only_with_news():  # R-MIND-6
+def test_a_quest_that_was_given_up_comes_back_only_with_news():
+    """@relation(R-MIND-6, scope=function)"""
     g = Goals()
     g.from_log("Wolf", "open", "Kill it.")
     g.change(GoalChange(1, state="dropped"))
@@ -93,7 +100,8 @@ def test_a_quest_that_was_given_up_comes_back_only_with_news():  # R-MIND-6
     assert g.from_log("Wolf", "open", "It only wanted food.")[0] and g.open()
 
 
-def test_a_goal_keeps_its_first_words():  # R-MIND-5
+def test_a_goal_keeps_its_first_words():
+    """@relation(R-MIND-5, scope=function)"""
     g, again = Goals(), Goals()
     for text in ("Jorn wants us to fetch the old man", "Find the old man Jorn mentioned", "Find the old man Jorn"):
         again.restore({k: v for k, v in g.change(GoalChange(bool(g.all), text))[1].items() if k != "first"})     # as in older diaries

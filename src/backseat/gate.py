@@ -1,5 +1,7 @@
-# Requirements: R-ASK-1, R-ASK-2, R-ASK-4
-"""Decides whether the human is asked. The mind describes, this code decides."""
+"""Decides whether the human is asked. The mind describes, this code decides.
+
+@relation(R-ASK-1, R-ASK-2, R-ASK-4, scope=file)
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -54,7 +56,7 @@ class Gate:
     wait_big: float | None = None
 
     def level(self, d: Decision, at_least: str | None = None) -> Level:
-        """`at_least`: the category that the building block itself has, if it has one."""
+        """`at_least`: the category that the action block itself has, if it has one."""
         return max(self._level(c, d) for c in (d.category, at_least) if c is not None)
 
     def _level(self, category: str, d: Decision) -> Level:

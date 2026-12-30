@@ -1,5 +1,7 @@
-# Requirements: R-MIND-3
-"""What the player knows before the first minute: how games work, not this story."""
+"""What the player knows before the first minute: how games work, not this story.
+
+@relation(R-MIND-3, scope=file)
+"""
 
 GENERAL = """\
 You are the player of a video game. A human sits beside you and discovers it with you.

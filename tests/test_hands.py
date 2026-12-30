@@ -22,7 +22,8 @@ def player():
     return s, told
 
 
-def test_own_keys_are_not_the_human():  # R-STEER-11
+def test_own_keys_are_not_the_human():
+    """@relation(R-STEER-11, scope=function)"""
     now = [0.0]
     own = Own(lambda: now[0])
     own.press(38, True)
@@ -37,7 +38,8 @@ def test_own_keys_are_not_the_human():  # R-STEER-11
     assert not own.is_mine(38)
 
 
-def test_a_key_takes_over_and_another_one_gives_back(player):  # R-STEER-1, R-STEER-2, R-STEER-11
+def test_a_key_takes_over_and_another_one_gives_back(player):
+    """@relation(R-STEER-1, R-STEER-2, R-STEER-11, scope=function)"""
     s, told = player
     hands = Hands(s, lambda: False)
     for name in ("Alt_L", "Control_L", "Shift_L", "Super_L", "XF86AudioMute"):
@@ -55,7 +57,8 @@ def test_a_key_takes_over_and_another_one_gives_back(player):  # R-STEER-1, R-ST
     assert "gave the controls back" in str(s.diary.recent(9))
 
 
-def test_a_line_chosen_in_the_game_is_only_an_answer(player):  # R-ASK-10
+def test_a_line_chosen_in_the_game_is_only_an_answer(player):
+    """@relation(R-ASK-10, scope=function)"""
     s, told = player
     hands = Hands(s, lambda: True)
     hands.pressed("Down"), hands.pressed("Return")
@@ -66,7 +69,8 @@ def test_a_line_chosen_in_the_game_is_only_an_answer(player):  # R-ASK-10
     assert not s.answering and s.body.owner == "human" and told[-1] == "human"
 
 
-def test_taking_over_closes_an_open_question(player):  # R-STEER-11, R-ASK-10
+def test_taking_over_closes_an_open_question(player):
+    """@relation(R-STEER-11, R-ASK-10, scope=function)"""
     s, _ = player
     s.turn(), s.turn()                                  # walks to the farmer and talks, now there is a choice
     s.gate.preset = "director"
@@ -81,7 +85,8 @@ def test_taking_over_closes_an_open_question(player):  # R-STEER-11, R-ASK-10
     assert not t.is_alive() and s.human.question is None and s.body.owner == "human"
 
 
-def test_my_turn_and_your_turn_by_words(player):  # R-STEER-2, R-STEER-11
+def test_my_turn_and_your_turn_by_words(player):
+    """@relation(R-STEER-2, R-STEER-11, scope=function)"""
     s, _ = player
     s.human.hear("My turn")
     assert s.body.owner == "human"
@@ -91,7 +96,8 @@ def test_my_turn_and_your_turn_by_words(player):  # R-STEER-2, R-STEER-11
     assert s.body.owner == "ai" and not s.paused
 
 
-def test_words_written_in_the_game(player):  # R-STEER-4, R-TELL-12
+def test_words_written_in_the_game(player):
+    """@relation(R-STEER-4, R-TELL-12, scope=function)"""
     s, _ = player
     hands = Hands(s, lambda: False)
     hands.pressed("F2")
@@ -109,7 +115,8 @@ def test_words_written_in_the_game(player):  # R-STEER-4, R-TELL-12
     assert hands.text is None and not s.writing and s.body.owner == "ai"
 
 
-def test_a_number_answers_a_question_and_does_not_take_over(player):  # R-ASK-9, R-TELL-12
+def test_a_number_answers_a_question_and_does_not_take_over(player):
+    """@relation(R-ASK-9, R-TELL-12, scope=function)"""
     s, _ = player
     told, in_talk = [], [False]
     hands = Hands(s, lambda: in_talk[0])
@@ -126,7 +133,8 @@ def test_a_number_answers_a_question_and_does_not_take_over(player):  # R-ASK-9,
     assert s.body.owner == "human"
 
 
-def test_boxes_stay_inside_the_picture():  # R-TELL-12
+def test_boxes_stay_inside_the_picture():
+    """@relation(R-TELL-12, scope=function)"""
     from overlay import draw
     long = "Shall the hero go into the dark cave although he has no weapon and nobody knows what lives there? " * 2
     q = {"why": long, "options": ["Go in", long, "Wait"], "own": 0, "left": 12}

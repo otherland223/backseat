@@ -1,7 +1,8 @@
-# Requirements: R-TELL-12, R-ASK-4, R-ASK-9
 """Shows questions and short notes on top of the picture of the game, in the same window.
 
 gamescope has a layer above the game for this, see layer.py. The picture that the AI looks at comes from the window of the game alone, so it never sees these boxes.
+
+@relation(R-TELL-12, R-ASK-4, R-ASK-9, scope=file)
 """
 import functools
 import os
