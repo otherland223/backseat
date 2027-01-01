@@ -7,10 +7,10 @@ Two hits, then a jump back before the next bite: measured with bare hands agains
 """
 from __future__ import annotations
 
+import re
 import threading
 import time
 
-import cv2
 
 from backseat.ports import Event, Result, Status
 
@@ -26,13 +26,14 @@ def foe(f) -> float:
 
 
 def is_beast(name: str) -> bool:
+    if re.search(r"\b(arms?|bones?|skin|fur|hide|claws?|teeth|tooth|meat|skull|wings?|tongue|heart)\b", name.lower()):
+        return False                     # a part of one, which lies on the ground
     return any(w.startswith(b) or w.endswith(b) for w in name.lower().split() for b in BEASTS)
 
 
 def name_over(f, reader, bottom=470) -> str:
     """The name that the game shows over whoever the hero looks at. Needs about 0.2 s. For things on the ground it is lower."""
-    r = reader._model(cv2.resize(f[180:bottom, 420:860], None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_cls=False)
-    sure = [t for t, s in zip(r.txts or (), r.scores or ()) if s > 0.8 and len(t) > 2]
+    sure = [t for t, s in zip(*reader.find(f[180:bottom, 420:860])) if s > 0.8 and len(t) > 2]
     return sure[0].strip() if sure else ""
 
 

@@ -286,3 +286,16 @@ def test_a_target_named_a_little_differently_is_understood():
     assert nearest(Command("follow", {"target": "woman, pale dress"}), can) is None                               # another kind of command
     twins = [Command("interact", {"target": "man, dark coat"}), Command("interact", {"target": "man, dark boat"})]
     assert nearest(Command("interact", {"target": "man, dark goat"}), twins) is None                              # two are as near
+
+
+def test_a_command_can_hold_words_of_the_player():
+    """@relation(R-BODY-6, scope=function)"""
+    from backseat.body import fits, nearest
+    offer = Command("search", {"look_for": "<what you look for>", "along": "path, along the cliff"})
+    mine = Command("search", {"look_for": "a cave", "along": "path, along the cliff"})
+    assert fits(offer, mine) and not fits(offer, offer)
+    assert not fits(offer, Command("search", {"look_for": " ", "along": "path, along the cliff"}))
+    assert not fits(offer, Command("search", {"look_for": "a cave", "along": "the sea"}))
+    near = nearest(Command("search", {"look_for": "a cave", "along": "path along cliff"}), [offer])
+    assert near == mine                                           # his words stay, only the way is understood
+    assert nearest(Command("search", {"look_for": "a cave", "along": "the sea"}), [offer]) is None

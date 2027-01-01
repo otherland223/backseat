@@ -65,9 +65,11 @@ class Bag:
         return None
 
     def _close(self):
-        if things_in(self.frame(), RIGHT) is not None:
+        for _ in range(8):                           # while he still drinks, the key does nothing
+            if things_in(self.frame(), RIGHT) is None:
+                return
             self.keys.press("Tab")
-            yield from self.pause(0.5)
+            yield from self.pause(0.7)
 
     def look(self):
         for _ in range(2):

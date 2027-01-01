@@ -21,16 +21,20 @@ def direction(right: float, forward: float) -> str:
 class Trail:
     """Places are kept as (to the right, forward) of the hero, and move when he turns or walks."""
 
+    KEPT = 12       # ways
+
     def __init__(self, marks: int = 10, near: float = 4.0, ago: float = 15.0):
         self.places: dict[str, tuple[float, float]] = {}
         self.path: list[tuple[float, float, float]] = [(0.0, 0.0, 0.0)]      # where he was, and how far he had walked then
         self.far, self.limit, self.near, self.ago = 0.0, marks, near, ago
+        self.ways: list[dict] = []                            # the ways he took: where from, where to, what came of it
         self.saves: dict[str, list] = {}                      # where he stood at a save, a point before him then, and how far he had walked
 
     def _move(self, f) -> None:
         self.places = {k: f(*p) for k, p in self.places.items()}
         self.path = [(*f(r, fw), far) for r, fw, far in self.path][-300:]
         self.saves = {k: [f(*a), f(*b), far] for k, (a, b, far) in self.saves.items()}
+        self.ways = [w | {"start": f(*w["start"]), "end": f(*w["end"])} for w in self.ways]
 
     def turned(self, camera, steps: float) -> None:
         self._move(lambda r, f: camera.after_turn(r, f, steps))
@@ -53,6 +57,25 @@ class Trail:
         while len(self.places) > self.limit:
             self.places.pop(next(iter(self.places)))
 
+    def sets_out(self, name: str) -> None:
+        """He takes a way from here."""
+        self.ways = [*self.ways, {"name": name, "start": (0.0, 0.0), "end": (0.0, 0.0), "far": self.far, "steps": 0, "end_was": "", "saw": []}][-self.KEPT:]
+
+    def arrived(self, end_was: str, saw=()) -> None:
+        """The way is over here. `end_was`: what came of it, `saw`: what he saw on it."""
+        if self.ways:
+            w = self.ways[-1]
+            self.ways[-1] = w | {"end": (0.0, 0.0), "steps": round((self.far - w["far"]) * STEPS), "end_was": end_was, "saw": list(saw)}
+
+    def _where(self, p) -> str:
+        d = math.hypot(*p)
+        return "here" if d < self.near else f"about {round(d * STEPS, -1):.0f} steps {direction(*p)}"
+
+    def _way(self, w: dict) -> str:
+        """One way as a walker remembers it. Where it led is a fact, what follows from it is for the player."""
+        saw = f" Seen there: {', '.join(w['saw'])}." if w["saw"] else ""
+        return f"{w['name']}: from {self._where(w['start'])}, {w['steps']} steps to {self._where(w['end'])}. End: {w['end_was']}.{saw}"
+
     def before(self) -> float | None:
         """How far ago he was at this spot, when he was."""
         old = [self.far - far for r, f, far in self.path if self.far - far > self.ago and math.hypot(r, f) < self.near]
@@ -61,8 +84,9 @@ class Trail:
     def facts(self) -> list[tuple[str, object]]:
         out: list[tuple[str, object]] = [("trail.steps_walked", round(self.far * STEPS))]
         for name, (r, f) in self.places.items():
-            d = math.hypot(r, f)
-            out.append((f"trail.{name}", "here" if d < self.near else f"about {round(d * STEPS, -1):.0f} steps {direction(r, f)}"))
+            out.append((f"trail.{name}", self._where((r, f))))
+        if gone := [self._way(w) for w in self.ways if w["end_was"]]:
+            out.append(("trail.ways_taken", gone))
         if (ago := self.before()) is not None:
             out.append(("trail.been_here_before", f"yes, about {round(ago * STEPS, -1):.0f} steps of walking ago. He walks in a circle or back"))
         return out
@@ -79,12 +103,14 @@ class Trail:
         s, c = ahead_x - x, ahead_y - y
         self._move(lambda r, f: ((r - x) * c - (f - y) * s, (r - x) * s + (f - y) * c))
         self.path, self.far = [p for p in self.path if p[2] <= far] or [(0.0, 0.0, far)], far
+        self.ways = [w | {"far": min(w["far"], far)} for w in self.ways]
         return True
 
     def snapshot(self) -> dict:
-        return {"places": self.places, "path": self.path, "far": self.far, "saves": self.saves}
+        return {"places": self.places, "path": self.path, "far": self.far, "saves": self.saves, "ways": self.ways}
 
     def restore(self, kept: dict) -> None:
         self.places = {k: tuple(p) for k, p in kept["places"].items()}
         self.path, self.far = [tuple(p) for p in kept["path"]], kept["far"]
         self.saves = {k: [tuple(a), tuple(b), far] for k, (a, b, far) in kept["saves"].items()}
+        self.ways = [w | {"start": tuple(w["start"]), "end": tuple(w["end"])} for w in kept.get("ways", [])]

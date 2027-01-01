@@ -148,3 +148,22 @@ def test_lines_of_text_are_read_on_this_computer():
     noise = np.random.default_rng(1).integers(0, 255, picture.shape, np.uint8)
     assert reader.lines(noise, [(5, 25)]) is None       # doubtful, so Claude is asked
     assert reader.line(picture[:5]) == ("", 0.0)
+
+
+def test_reading_a_line_does_not_change_how_the_next_text_is_found():
+    """@relation(R-GAME-3, R-BODY-8, scope=function)"""
+    import cv2
+    import numpy as np
+
+    from backseat.sight.letters import letters
+    reader = letters()
+    if reader is None:
+        import pytest
+        pytest.skip("rapidocr is not installed")
+    page = np.zeros((190, 740, 3), np.uint8)
+    for i, words in enumerate(("Skeleton arm", "Torn from the dead.", "Edge damage: 5")):
+        cv2.putText(page, words, (30, 40 + 55 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (230, 230, 230), 2)
+    first = reader.find(page)[0]
+    assert len(first) == 3
+    reader.line(page[10:55])
+    assert reader.find(page)[0] == first

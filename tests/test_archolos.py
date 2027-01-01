@@ -199,3 +199,60 @@ def test_bright_leaves_are_nobody_who_speaks():
     f[40:52, 400:700:4] = 200                                   # white letters, or leaves
     assert speech(f) is not None
     assert speaks(f, Reader("Come on, sit down!")) and speaks(f, None) and not speaks(f, Reader())
+
+
+def test_pale_water_is_water_and_ground_is_not():
+    """@relation(R-BODY-7, scope=function)"""
+    from adapter import in_water
+    f = np.full((720, 1280, 3), 6, np.uint8)
+    assert not in_water(f)                                      # dark ground at night
+    f[430:] = (46, 43, 34)                                      # the lake, as measured toward morning
+    assert in_water(f)
+    f[:430] = 60
+    assert not in_water(f)                                      # by day bright ground is only ground
+
+
+def test_a_name_is_never_given_to_somebody_else():
+    """@relation(R-BODY-8, scope=function)"""
+    from adapter import another, met
+    assert another("Lea, woman, light top", "Ezekiel") and not another("Lea, woman, light top", "Lea")
+    assert not another("Ezekie1, man".replace("1", "l"), "Ezekiel") and not another("man, dark jacket", "Lea") and not another("Person, far away", "Lea")
+    assert met("Lea, woman", "Lea") == "" and "or somebody beside" in met("man, dark gray shirt", "Lea")
+
+
+def test_who_is_called_by_name_is_known_by_name():
+    """@relation(R-BODY-8, scope=function)"""
+    import adapter as A
+    assert A.same_name("Lea, young woman, light hair, grey top", "Lea") and A.same_name("Ezekiel, figure far ahead", "Ezekie1")
+    assert not A.same_name("Lea, young woman", "Ezekiel") and not A.same_name("man, dark clothes", "Darryl") and not A.same_name("Lea", "")
+
+
+def test_a_named_save_is_never_cleaned_up(tmp_path, monkeypatch):
+    """@relation(R-GAME-3, scope=function)"""
+    import saves
+    monkeypatch.setattr(saves, "ROOT", tmp_path)
+    monkeypatch.setattr(saves, "SAVES", tmp_path)
+    for name in ("quicksave", "runs/saves/20261230-ezekiel", "runs/saves/camp", *(f"runs/saves/20261231-00000{i}" for i in range(4))):
+        (tmp_path / name).mkdir(parents=True)
+    saves.keep_old_save(2)
+    left = sorted(f.name for f in (tmp_path / "runs/saves").iterdir())
+    assert len(left) == 4 and {"20261230-ezekiel", "camp", "20261231-000003"} <= set(left)
+
+
+def test_the_bag_is_closed_also_when_the_first_keys_do_nothing(monkeypatch):
+    """@relation(R-GAME-3, scope=function)"""
+    import types
+
+    import bag
+    pressed = []
+    monkeypatch.setattr(bag, "things_in", lambda f, x: [True] if len(pressed) < 3 else None)      # he drinks for two presses
+    keys = types.SimpleNamespace(press=pressed.append)
+    b = bag.Bag(lambda: None, keys, lambda s: iter(()), None, None)
+    list(b._close())
+    assert pressed == ["Tab"] * 3
+
+
+def test_the_hero_is_nobody_beside_the_way():
+    """@relation(R-SEE-4, scope=function)"""
+    import adapter as A
+    assert not A.worth_a_stop({}, "Marvin", 0.0) and A.worth_a_stop({}, "Rupert", 0.0)

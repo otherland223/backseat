@@ -22,6 +22,10 @@ METHODS = {
     "own": "What you note, and how, is up to you.",
     "one-thing": "One note holds one thing: a person, a place, a promise, something you decided, or a lesson. "
                  "To change one thing, change only its note, and leave the others as they are.",
+    "curious": "Be curious about how this game works, not only about the story. When you do not understand something, note it as an open "
+               "question. When you believe something, note it as a guess, with what would show that it is right or wrong. Look for the "
+               "chance to try it. When you have seen the answer, change the note: now it is known, or it was wrong. What does not fit "
+               "together, for example two notes about the same person, is a question too.",
 }
 
 

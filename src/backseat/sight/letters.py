@@ -42,8 +42,14 @@ class Letters:
             return "", 0.0
         cut = picture[:, max(ink[0] - 8, 0):ink[-1] + 10]
         with self._lock:
-            r = self._model(cv2.resize(cut, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_det=False, use_cls=False)
+            r = self._model(cv2.resize(cut, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_det=False, use_cls=False, use_rec=True)
         return (r.txts[0].strip(), float(r.scores[0])) if r.txts else ("", 0.0)
+
+    def find(self, picture) -> tuple[list[str], list[float]]:
+        """Looks itself where text is, and reads it. Returns the texts, and how sure each is."""
+        with self._lock:                        # the package keeps its last mode, so each call names all of it
+            r = self._model(cv2.resize(picture, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_det=True, use_cls=False, use_rec=True)
+        return [str(t) for t in r.txts or ()], [float(s) for s in r.scores or ()]
 
     def lines(self, picture, places: list[tuple[int, int]], edge: int = 4) -> list[str] | None:
         """The text of each line, or None when one of them is doubtful."""

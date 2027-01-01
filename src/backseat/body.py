@@ -11,22 +11,38 @@ from .skills import RecipeRun, SkillBook
 from .world import World
 
 
+def free(value) -> bool:
+    """An offered value in angle brackets, like "<what you look for>", stands for the player's own words."""
+    return isinstance(value, str) and value.startswith("<") and value.endswith(">")
+
+
+def fits(offer: Command, command: Command) -> bool:
+    """Is this command one of the offered ones? Free words have to be said, and not left as they were offered."""
+    return offer.verb == command.verb and offer.args.keys() == command.args.keys() and all(
+        (isinstance(mine, str) and bool(mine.strip()) and not free(mine)) if free(offer.args[k]) else mine == offer.args[k]
+        for k, mine in command.args.items())
+
+
 def nearest(command: Command, possible: list[Command], enough: float = 0.6) -> Command | None:
     """The possible command that is meant, when the player named its target a little differently: other words in
     another order, or only the name. None when no one is clearly the nearest."""
     def score(c: Command) -> float:
         if c.verb != command.verb or c.args.keys() != command.args.keys() or not c.args:
             return 0.0
+        fixed = {k: mine for k, mine in command.args.items() if not free(c.args[k])}
+        if not fixed or any(free(mine) for mine in command.args.values()):
+            return 0.0
         total = 0.0
-        for k, mine in command.args.items():
+        for k, mine in fixed.items():
             a, b = str(mine).lower(), str(c.args[k]).lower()
             head = a.split(",")[0].strip() == b.split(",")[0].strip() and len(a.split(",")[0].strip()) >= 3
             total += 1.0 if a == b else max(0.9 if head else 0.0, difflib.SequenceMatcher(None, a, b).ratio())
-        return total / len(c.args)
+        return total / len(fixed)
     best = sorted(possible, key=score, reverse=True)[:2]
     if not best or score(best[0]) < enough or (len(best) > 1 and score(best[1]) >= score(best[0])):
         return None
-    return best[0]
+    said = {k: command.args[k] for k, v in best[0].args.items() if free(v)}
+    return Command(best[0].verb, {**best[0].args, **said}) if said else best[0]
 
 
 class Body:
@@ -95,7 +111,7 @@ class Body:
         view = self.world.for_mind()
         names = [v for v in command.args.values() if isinstance(v, str)]
         return all(map(self.world.knows, names)) or any(
-            c.args == command.args for c in self.offers(command.verb, view))
+            fits(c, command) for c in self.offers(command.verb, view))
 
     def _start_step(self, command: Command) -> SkillRun | Result | None:
         if self.category(command.verb):

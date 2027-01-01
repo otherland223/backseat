@@ -72,6 +72,7 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
     nothing happened, `search()` turns a little when the target is out of view. `patience`: how often
     the hero may stand at the target without the game selecting it. Many things are only decoration."""
     there = silent = 0
+    chosen = ""                                            # the name that the game had selected when nothing happened
     why = "it was not reached"
     for n in range(tries):
         spot = yield from find()
@@ -80,6 +81,7 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
             if r is not None:
                 return r
             why = f"{spot.label or 'it'} does not react" + (f", the game says: {spot.message}" if spot.message else "")
+            chosen = spot.label or "it"
             if (silent := silent + 1) >= 2:                # the game has selected it, and twice nothing happened
                 return Result(Status.FAILED, f"{why}, tried twice. It has nothing for the hero now")
         elif not spot.visible:
@@ -95,6 +97,8 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
         if r.status is not Status.DONE:
             why = r.reason
         elif act and not spot.first and "look again" not in r.reason and (there := there + 1) >= patience:
+            if chosen:                                     # it was the right one, and it did not react
+                return Result(Status.FAILED, f"stood at it: the game had selected {chosen}, and nothing happened. It has nothing for the hero now")
             why = why if spot.label else "the game does not select it"
             return Result(Status.FAILED, f"stood at it {there} times: {why}. Perhaps it is only decoration, or closed")
         elif act is None and not spot.first and "look again" not in r.reason:

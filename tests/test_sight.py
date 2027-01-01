@@ -244,3 +244,31 @@ def test_after_loading_he_still_knows_where_he_found_somebody():
     t.turned(cam, cam.circle / 4)
     assert dict(t.facts())["trail.where he met Fabio"] == "about 60 steps ahead"
     assert not t.loaded("another")
+
+
+def test_the_trail_tells_where_each_way_led():
+    """@relation(R-SEE-7, scope=function)"""
+    import json
+
+    from backseat.sight.camera import Camera
+    from backseat.sight.trail import Trail
+    cam, t = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068), Trail()
+    straight = lambda d: (lambda r, f: (r, f - d))
+    t.saved()
+    assert "trail.ways_taken" not in dict(t.facts())
+    t.sets_out("dark path")
+    t.walked(straight(20), 20)
+    t.arrived("water ends the way", ["reeds", "a lake"])
+    told = dict(t.facts())["trail.ways_taken"]
+    assert told == ["dark path: from about 60 steps behind, 60 steps to here. End: water ends the way. Seen there: reeds, a lake."]
+    again = Trail()
+    again.restore(json.loads(json.dumps(t.snapshot())))
+    assert again.facts() == t.facts()
+    t.turned(cam, cam.circle / 2)
+    assert dict(t.facts())["trail.ways_taken"][0].startswith("dark path: from about 60 steps ahead, 60 steps to here")
+    t.loaded()                                                     # back at the save he still knows where this way led
+    assert dict(t.facts())["trail.ways_taken"][0].startswith("dark path: from here, 60 steps to about 60 steps ahead")
+    for i in range(20):
+        t.sets_out(f"way {i}")
+        t.arrived("it does not go on")
+    assert len(dict(t.facts())["trail.ways_taken"]) == Trail.KEPT

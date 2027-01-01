@@ -71,7 +71,7 @@ A memory has three layers, and they are kept apart:
 | **Method** | how to use the store well: what is worth a note, when to change or delete one | a text. The lab compares methods. With self-modification on, the player rewrites its own |
 | **Content** | what was written | only the player |
 
-Store and method are chosen in the setup, each alone: `memory.store` and `memory.method`. There are the stores `notebook`, `cards` and `logbook`, and the methods `own` (no advice, the player finds its own way) and `one-thing`.
+Store and method are chosen in the setup, each alone: `memory.store` and `memory.method`. There are the stores `notebook`, `cards` and `logbook`, and the methods `own` (no advice, the player finds its own way), `one-thing` and `curious`.
 
 - **Fresh or grown:** a fresh player starts with the action blocks of the game and a little general knowledge of how games work, but with empty drawers. It is clumsy. A grown player brings "how to play" and "who I am". The story is always new, so both discover it together.
 - **When it learns:** before a run and then frozen, during the run, or never.
@@ -137,6 +137,8 @@ Measured are success, cost, time, and what the player believes. For beliefs: wha
 | N-35 | The three boundaries. Encoders are parts with a name, and `encoder.names` in the setup takes any number of them |
 | N-36 | One system, two uses: a setup is a file that names every value of every part, and each run records its setup |
 | N-37 | The player is a part behind a boundary, so it can be a model of another kind. A setup is one file, so a good combination can be given to others. The playing harness is all that stands around the player: encoders, action blocks, memory and instructions. Not built: a player that is no language model, and a place to share setups |
+| N-38 | The method of the memory: `curious` asks for open questions and guesses that are tried. The encoder must not claim more than it knows, or the player learns wrong things |
+| N-39 | A store of the memory, chosen in the setup like the others. Not built. To be decided: Letta only as the store, or with its own agent, which would be a player too |
 | N-29 | This list, and a check that no wish is missing |
 | N-23 | The human reads the experience |
 | N-15, N-21, N-25, N-30 | One system, two uses, and what the lab can ask |

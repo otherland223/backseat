@@ -1,6 +1,6 @@
 """Archolos through the screen and the keyboard. Nothing is read from the memory of the game.
 
-@relation(R-SEE-3, R-SEE-4, R-SEE-5, R-BODY-4, R-BODY-7, R-BODY-8, R-BODY-12, R-BODY-13, scope=file)
+@relation(R-SEE-3, R-SEE-4, R-SEE-5, R-SEE-7, R-BODY-4, R-BODY-6, R-BODY-7, R-BODY-8, R-BODY-12, R-BODY-13, scope=file)
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ from bag import LEFT, Bag, things_in  # noqa: E402
 from fight import fight as brawl  # noqa: E402
 from fight import foe, is_beast, name_over  # noqa: E402
 
+from backseat.body import fits  # noqa: E402
 from backseat.ports import Access, Command, Event, Fact, ModelError, Result, Status  # noqa: E402
 from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
 from backseat.sight.camera import Camera  # noqa: E402
@@ -61,14 +62,20 @@ FIND = {"type": "object", "additionalProperties": False,
                        "first_x": INT, "first_y": INT}}
 NEXT = {"type": "object", "additionalProperties": False, "required": ["goes_on", "x", "y", "new"],
         "properties": {"goes_on": {"type": "boolean"}, "x": INT, "y": INT, "new": TEXT}}
+NEXT_SEARCH = {"type": "object", "additionalProperties": False, "required": ["goes_on", "x", "y", "found", "new"],
+               "properties": {"found": {"type": "boolean"}, **NEXT["properties"]}}
+LOOKS_FOR = """
+He is looking for: {look_for}. found: true only when exactly this is in the picture, also far away. Be strict: something like
+it is not enough. new: when it is found, what and where it is. Else one thing or place that tells where he is, in up to eight words."""
+FAR_SEARCH = 120.0      # a search goes on for so long, past all that is not looked for
 ONWARD = """\
 Picture of a video game, 1280 x 720 pixels, x to the right and y down. The camera is behind the hero, who stands
 in the middle at the bottom. He follows this way: {target}. He wants to get far, not to look at each stone.
 {point}
 new: a person, an animal, a building, an entrance or an object to take that is worth a stop, in up to eight words.
-Empty when there is none, or when it is one of these, which he knows already: {known}."""
+Never the hero himself, Marvin. Empty when there is none, or when it is one of these, which he knows already: {known}."""
 ON_LAND = """x, y: the farthest point on the ground that he can walk to from here in a straight line, along this way or where it
-leads on. On dry ground, not in water, not on a wall, with nothing big in between. Not right at his feet: y is less
+leads on. On dry ground, not in water (at night water is a wide flat surface, pale or blue, with ripples or specks), not on a wall, with nothing big in between. Not right at his feet: y is less
 than 560 when the ground is free. goes_on: false when there is no such point, because a wall, water or a drop ends the way."""
 SWIMS = """He swims, and has to get out of the water. x, y: the nearest place at the edge of the water where the ground is flat
 and he can climb out, not a steep rock. goes_on: false when no such place is in the picture."""
@@ -92,6 +99,21 @@ doorway, a little behind it. Else both 0."""
 # --- What the picture shows, without a model. Boxes are for 1280 x 720.
 def in_water(f) -> bool:
     """Is there water at both sides of the hero? Measured in pictures of one night. By day it is not tried."""
+    return blue_water(f) or pale_water(f)
+
+
+def pale_water(f) -> bool:
+    """Toward morning the water shines pale with the sky, much brighter than all above it. No ground does that at night."""
+    h, w = f.shape[:2]
+    above = np.median(f[int(0.1 * h):int(0.6 * h)])
+    for left, right in ((0.26, 0.41), (0.59, 0.74)):
+        blue, green, red = np.median(f[int(0.78 * h):int(0.92 * h), int(left * w):int(right * w)].reshape(-1, 3), 0)
+        if green < max(30, 2 * above) or not 0 <= blue - green < 8 or not 0.1 * blue < blue - red < 0.4 * blue:
+            return False
+    return True
+
+
+def blue_water(f) -> bool:
     h, w = f.shape[:2]
     for left, right in ((0.26, 0.41), (0.59, 0.74)):
         blue, _, red = np.median(f[int(0.78 * h):int(0.92 * h), int(left * w):int(right * w)].reshape(-1, 3), 0)
@@ -275,7 +297,7 @@ class Watcher:
         self.reader = letters()               # None when it is not installed, then Claude reads everything
         self.pool = ThreadPoolExecutor(4)     # Claude reads and looks while the game goes on
         self.journal: dict[str, str] = {}     # of each open quest the newest entry, as the player has read it
-        self.keeps_journal = True
+        self.keeps_journal = self.keeps_trail = True
         self.can_bring_back = lambda: False   # is there a save to go back to
         self.quests: set[bytes] = set()       # pages of the quest log that were read already
         self.reading: list = []               # what people said, on its way, in the right order
@@ -460,7 +482,7 @@ class Watcher:
             if (left := air(f)) is not None:
                 hp.append(("hero.air_percent", round(100 * left)))
             jobs = [self.pool.submit(e.encode, f) for e in self.encoders]
-            return lambda: self._know(hp + self.trail.facts() + self._place([j.result() for j in jobs], h))
+            return lambda: self._know(hp + (self.trail.facts() if self.keeps_trail else []) + self._place([j.result() for j in jobs], h))
         return lambda: self._know([("place.looks_like", "Somebody is speaking, or a film is running.")])
 
     def shown(self) -> list:
@@ -552,7 +574,7 @@ class Block:
         return [Command(self.verb, a) for a in self._offers(world)]
 
     def ready(self, command, world):
-        return any(c.args == command.args for c in self.offers(world))
+        return any(fits(c, command) for c in self.offers(world))
 
     def start(self, command, world):
         def steps():
@@ -567,10 +589,36 @@ def worth_a_stop(passed: dict, name: str, now: float, again: float = 600) -> boo
     """A name that the game shows beside the way stops the hero once, not each time he comes by. The same name is
     seldom read letter for letter the same, and a few signs without letters are no name."""
     key = "".join(c for c in name.lower() if c.isalpha())
-    if len(key) < 4 or now - passed.get(key, -again) < again:
+    if len(key) < 4 or key.startswith("marvin") or now - passed.get(key, -again) < again:
         return False
     passed[key] = now
     return True
+
+
+def name_in(target: str) -> str:
+    """The name of a person, when the player calls a target by one: "Lea, woman, light top". Else empty."""
+    head = target.split(",")[0].strip()
+    kinds = {"person", "man", "woman", "figure", "boy", "girl", "people", "somebody", "hero", "animal"}
+    return head if re.fullmatch(r"[A-Z][a-z]+", head) and head.lower() not in kinds else ""
+
+
+def same_name(target: str, label: str) -> bool:
+    """The game shows the very name by which the player called somebody."""
+    name = name_in(target)
+    return bool(name and label) and SequenceMatcher(None, name.lower(), label.lower()).ratio() >= 0.8
+
+
+def another(target: str, label: str) -> bool:
+    """The game shows a name that is not the one the player asked for, so this is somebody else."""
+    name = name_in(target)
+    return bool(name and label) and SequenceMatcher(None, name.lower(), label.lower()).ratio() < 0.6
+
+
+def met(target: str, label: str) -> str:
+    """Who it was that he spoke with. It says no more than what is known: near him stand others, who look alike."""
+    if label.lower() in target.lower():
+        return ""
+    return f" (he was looking for {target!r}. The one he spoke with has the name {label} above the head: the same one, or somebody beside)"
 
 
 def quest_news(told: dict, title: str, state: str, notes: list) -> str:
@@ -592,20 +640,22 @@ def quest_news(told: dict, title: str, state: str, notes: list) -> str:
 
 NAMES = (" When the game shows a name above somebody, begin `name` with this name. scene: one or two sentences, "
          "also with any message or name on the screen. Say only what you see: a person is armed only when a weapon is "
-         "clearly in the hand, and a dark shape far away is a figure, not an enemy.")
+         "clearly in the hand, and a dark shape far away is a figure, not an enemy. A wide flat surface that is pale or blue, with ripples "
+         "or bright specks, is water, not snow, sand or open ground: call it water. Marvin is the hero himself, so never list him.")
 
 
-def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), journal=True):
+def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), journal=True, trail=True):
     """`without`: ways of telling that are left out, for comparisons. chosen_words, quest_news.
     `encoders`: the names of the encoders that show the place to the mind, any number of them.
-    `journal`: the newest entry of each open quest stays in view, once the player has read it."""
+    `journal`: the newest entry of each open quest stays in view, once the player has read it.
+    `trail`: the player is told where known places lie, and where the ways led that he took."""
     screen, eyes = Screen(), Eyes(model)
     encoders = build(encoders, eyes=eyes, camera=CAMERA, prepare=brighter, more=NAMES)
     if not any(e.names_targets for e in encoders):
         raise ValueError("The action blocks of this game go to a target by its name. So one of the encoders has to name "
                          f"targets: {', '.join(n for n, e in ENCODERS.items() if e.names_targets)}")
     eye, keys = Watcher(screen, eyes, encoders), Keys(screen)
-    eye.keeps_journal = journal
+    eye.keeps_journal, eye.keeps_trail = journal, trail
 
     def pause(seconds):
         end = time.monotonic() + seconds
@@ -687,7 +737,9 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         # The game shows the name of what the key would take. For a thing this is enough, when it has the right name.
         named = (a["label_kind"] == kind == "thing" and label and target.lower().startswith(label.lower())
                  and not any(k.lower().startswith(label.lower()) for k in eye.things if k != target))
-        if label and fits and not other and (label == name if name else named or selected(
+        # He was called by his name, and the game shows this name: it is he, whatever he looks like in the dark.
+        called = a["label_kind"] == kind == "person" and same_name(target, label)
+        if called or label and fits and not other and (label == name if name else named or selected(
                 expected, spots[best] if best is not None else None, rated[best][1] if best is not None else 0,
                 best is not None and a["candidates"].index(found[best]) == a["label_over"])):
             spot = replace(spot, visible=True, on_target=True)      # the place stays the calculated one
@@ -698,6 +750,8 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             cv2.circle(f, (spot.x, spot.y), 12, (0, 255, 0), 3)
             eye.trace.append((spot, f))
         eye.log(frame, target=target, spot=vars(spot), answer=a, expected=expected, now=places.get(target))
+        if spot.on_target and another(target, spot.label):
+            spot.on_target = False                         # the right looks, but the game shows another name
         if spot.on_target:
             names[target] = spot.label
         return spot
@@ -840,19 +894,46 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             yield from pause(1.5)
         return Result(Status.DONE, f"{steps()}, and he still walks on")
 
+    hunt = {"for": "", "saw": []}                          # what he looks for on his way, and what he saw there
     labels, passed = ThreadPoolExecutor(1), {}             # names that he has seen on his way, and when
 
     def onward(f, target, known, swims):
-        return helper.submit(eye.eyes.ask, brighter(f), ONWARD.format(target=target, known=known, point=SWIMS if swims else ON_LAND), NEXT)
+        text = ONWARD.format(target=target, known=known, point=SWIMS if swims else ON_LAND)
+        if hunt["for"]:
+            return helper.submit(eye.eyes.ask, brighter(f), text + LOOKS_FOR.format(look_for=hunt["for"]), NEXT_SEARCH)
+        return helper.submit(eye.eyes.ask, brighter(f), text, NEXT)
 
     def follow(target):
+        return (yield from travel(target))
+
+    def search_for(look_for, along):
+        """Look for something along a way, for a long time, past all that it is not. Where to look is for the player to decide."""
+        return (yield from travel(along, look_for))
+
+    def travel(target, look_for=""):
+        """Take a way, and remember where it led and what was there."""
+        hunt.update({"for": look_for, "saw": []})
+        eye.trail.sets_out(target)
+        r = Result(Status.INTERRUPTED, "he was stopped")
+        try:
+            r = yield from go_along(target)
+            if look_for:
+                seen = f". On the way he saw: {', '.join(hunt['saw'])}" if hunt["saw"] else ""
+                r = Result(r.status, r.reason + ("" if "FOUND" in r.reason else f". Not found: {look_for}") + seen)
+        finally:
+            eye.trail.arrived(re.sub(r"^\d+ steps along it,? ?(then:? )?", "", r.reason).split(". On the way he saw")[0], hunt["saw"][-5:])
+            hunt.update({"for": "", "saw": []})
+        return r
+
+    def go_along(target):
         """Go on and on along a way. One decision of the mind. He looks ahead while he walks, so that he seldom has to stop."""
         start(target)
         first, known, far, dips = eye.things[target], ", ".join(k for k in eye.things if k != target) or "nothing", 0.0, 0
         near[0] = 0.35
         yield from spin(angle(first))
-        for leg in range(LEGS):
-            eye.doing("follows the way")
+        limit, turns_left = (FAR_SEARCH, 2) if hunt["for"] else (FAR, 0)
+        for leg in range(3 * LEGS if hunt["for"] else LEGS):
+            eye.doing(f"looks for {hunt['for']}"[:60] if hunt["for"] else "follows the way")
             for _ in range(4):                             # who swims looks around until he sees land
                 f = yield from still()
                 swims = in_water(f)
@@ -864,26 +945,67 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                 yield from spin(CAMERA.circle / 4)
             eye.log(f, follow=target, answer=a, far=round(far, 1), swims=swims)
             steps = f"{round(far * 3)} steps along it"
-            if is_new(a) and leg and not swims:
-                return Result(Status.DONE, f"{steps}, then something new came into view: {a['new']}")
+            if (fresh := news(a)) and (leg or hunt["for"]) and not swims:
+                return Result(Status.DONE, came(steps, fresh))
+            if not a["goes_on"] and turns_left and not swims:   # who searches does not give up at the first bend
+                turns_left -= 1
+                yield from spin(CAMERA.circle / 4 * (1 if turns_left else -2))
+                continue
             if not a["goes_on"]:
                 return Result(Status.DONE if far > 1 else Status.FAILED, f"{steps}, it does not go on from here")
             r, seen = yield from stride(target, known, a, swims, far)
             far += eye.gone
             steps = f"{round(far * 3)} steps along it"
             if seen:
-                return Result(Status.DONE, f"{steps}, then something new came into view: {seen}")
-            if "into water" in r.reason and dips < 2:       # one wet foot: look for the land, and go on
+                return Result(Status.DONE, came(steps, seen))
+            if "into water" in r.reason and dips < 2:       # one wet foot: back to the land he came from, never on across a lake
                 dips += 1
-                continue
+                yield from back_to_land()
+                if hunt["for"] and turns_left and not in_water(screen.frame()):
+                    turns_left -= 1                        # he faces where he came from: look to one side of it, then to the other
+                    yield from spin(CAMERA.circle / 4 * (1 if turns_left else -2))
+                    continue
+                dry = "He went back to the land" if not in_water(screen.frame()) else "He still stands in it"
+                return Result(Status.DONE if far > 1 else Status.FAILED, f"{steps}, then water ends the way. {dry}")
             if r.status is not Status.DONE:
                 return Result(r.status if r.status is Status.INTERRUPTED or far < 1 else Status.DONE, f"{steps}, then: {r.reason}")
             if not in_world(screen.frame()):
                 r = yield from conversation()
                 return Result(Status.INTERRUPTED, f"somebody spoke to the hero, {r.reason}")
-            if far > FAR:
+            if far > limit:
                 break
         return Result(Status.DONE, f"{round(far * 3)} steps along it, and it still goes on")
+
+    def back_to_land():
+        """Turn around and walk the last steps back, until he stands on dry ground."""
+        eye.doing("goes back to the land")
+        yield from spin(CAMERA.circle / 2)
+        for _ in range(3):
+            x, y = CAMERA.picture(0.0, 2.5)
+            step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, float(x), float(y),
+                        sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
+            try:
+                r = yield from guarded(step)
+            finally:
+                step.cancel()
+            eye.gone = math.hypot(*step.at)
+            eye.trail.walked(step.now, eye.gone)
+            eye.log(None, back_to_land=round(eye.gone, 1), result=r.reason)
+            if r.status is Status.INTERRUPTED or not in_water(screen.frame()):
+                return
+
+    def came(steps, what):
+        return f"{steps}, then he FOUND it: {what}" if hunt["for"] else f"{steps}, then something new came into view: {what}"
+
+    def news(a):
+        """For what he stops. Who looks for something keeps the rest in mind and walks on."""
+        if not hunt["for"]:
+            return a["new"] if is_new(a) else ""
+        if a["found"]:
+            return a["new"] or hunt["for"]
+        if is_new(a) and not any(SequenceMatcher(None, a["new"].lower(), s.lower()).ratio() > 0.6 for s in hunt["saw"]):
+            hunt["saw"] = [*hunt["saw"], a["new"]][-10:]
+        return ""
 
     def is_new(a):
         return a["new"].strip("\"' .").lower() not in ("", "nothing", "none")
@@ -908,22 +1030,25 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                 if job is not None and job.done():
                     a = job.result()
                     eye.log(f, follow=target, answer=a, far=round(far + math.hypot(*step.at), 1), swims=False, walking=True)
-                    job, seen = None, a["new"] if is_new(a) else ""
+                    job, seen = None, news(a)
                     if seen:
                         r = Result(Status.DONE)
                         break
                     if a["goes_on"]:
                         step.steer(*low(a), mark)          # a point that is behind him already changes nothing
-                    stop = not a["goes_on"] or looks >= 12 or far + math.hypot(*step.at) > FAR
+                    stop = not a["goes_on"] or looks >= (40 if hunt["for"] else 12) or far + math.hypot(*step.at) > (FAR_SEARCH if hunt["for"] else FAR)
                     if not a["goes_on"]:
                         r = Result(Status.DONE)            # stop here, and look calmly before he believes it
                         break
                 if eye.reader and label is None:           # the game shows the name of what is right in front of him
-                    label = labels.submit(lambda f: "" if foe(f) else name_over(f, eye.reader, GROUND), screen.frame())
+                    label = labels.submit(lambda f: "" if foe(f) or speech(f) is not None else name_over(f, eye.reader, GROUND), screen.frame())
                     there = step.at[0] + 0.6 * math.sin(step.heading), step.at[1] + 0.6 * math.cos(step.heading)
                 elif label is not None and label.done():
                     name, label = label.result(), None
-                    if worth_a_stop(passed, name, time.monotonic()):
+                    if hunt["for"] and name and name.lower() not in hunt["for"].lower():
+                        if worth_a_stop(passed, name, time.monotonic()):
+                            hunt["saw"] = [*hunt["saw"], name][-10:]
+                    elif worth_a_stop(passed, name, time.monotonic()):
                         r, seen = Result(Status.DONE), f"{name}, close to him"
                         eye.spotted = (name, *step.now(*there))
                         break
@@ -1022,7 +1147,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             while time.monotonic() < end:
                 if not in_world(screen.frame()):
                     r = yield from conversation()
-                    who = "" if spot.label.lower() in target.lower() else f" ({target!r} is called {spot.label})"
+                    who = met(target, spot.label)
                     eye.trail.mark(f"where he met {spot.label}")
                     return Result(r.status, f"with {spot.label}{who}, {r.reason}")
                 yield
@@ -1216,6 +1341,9 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
     def ways_on(world):
         return [a for a in things(world) if world.get(f"thing.{a['target']}")["kind"] == "way"]
 
+    def places_to_search(world):
+        return [{"look_for": "<what you look for, in your own words>", "along": a["target"]} for a in ways_on(world)]
+
     def alarm():
         """A living animal that is near: the game shows its name, or the last look has found it. The player is still thinking about it."""
         if eye.reader and foe(f := screen.frame()) and time.monotonic() - read_at[0] > 0.7:
@@ -1262,10 +1390,10 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
     def under_water(world):
         return [{}] if world.get("hero.air_percent") is not None and not world.get("hero.dead") else []
     eye.defend, eye.alarm = defend, alarm
-    bag = Bag(screen.frame, keys, pause, health, lambda f: eye.reader._model(
-        cv2.resize(f, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), use_cls=False).txts)
+    bag = Bag(screen.frame, keys, pause, health, lambda f: eye.reader.find(f)[0])
     make = lambda *a, **k: Block(*a, eye, keys, **k)
-    return [eye], keys, [make("follow", follow, ways_on), make("go_to", go_to, places_to_go), make("go_with", go_with, people), make("interact", interact, living), make("fight", fight, animals),
+    hunts = [] if "search" in without else [make("search", search_for, places_to_search)]
+    return [eye], keys, hunts + [make("follow", follow, ways_on), make("go_to", go_to, places_to_go), make("go_with", go_with, people), make("interact", interact, living), make("fight", fight, animals),
                          make("choose", choose, answers, category="relationship"), make("turn", turn, ways),
                          make("load_game", load_game, can_load),
                          make("go_back", go_back, can_go_back),

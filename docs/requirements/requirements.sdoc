@@ -393,6 +393,22 @@ Later the player may be another kind of model than a language model, one that ca
 <<<
 SOURCE: The PI, 2026-12-30
 
+[NEED]
+UID: N-38
+TITLE: Curious about the rules of the game
+STATEMENT: >>>
+The player should be curious about the rules of the game and write down what it finds out. It should assume something, for example that a label above a person is the name of this person, keep it as an open question, and confirm it later.
+<<<
+SOURCE: The PI, 2026-12-31
+
+[NEED]
+UID: N-39
+TITLE: A memory based on Letta
+STATEMENT: >>>
+One of the memory modules shall be based on Letta.
+<<<
+SOURCE: The PI, 2026-12-31
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -523,7 +539,7 @@ PRIORITY: Must
 RELEASE: R4
 TITLE: A sense of place from his own steps
 STATEMENT: >>>
-The program shall count the steps and turns of the hero and tell the player how far he walked, where places lie at which he was, and when he stands where he stood before. It shall say that this is only about right.
+The program shall count the steps and turns of the hero and tell the player how far he walked, where places lie at which he was, which ways he took, where they led and what was there, and when he stands where he stood before. It shall not say what follows from this. It shall say that this is only about right.
 <<<
 RATIONALE: >>>
 A player without a sense of place walked in circles and did not notice it, with the small model and with the bigger one. A human counts his steps without thinking. It knows no map of the game.
@@ -1531,7 +1547,7 @@ STATEMENT: >>>
 The player shall be able to explore a direction or an area with a limit, and to look around.
 <<<
 RATIONALE: >>>
-Partly built: works in the test game, not in Archolos yet. In the first test, Claude was stuck for the last ten decisions, because it could only walk to things in sight.
+Partly built: `search` in Archolos looks for something along a way that the player chose, past all that is not it. It was not proven yet that it finds something. In the first test, Claude was stuck for the last ten decisions, because it could only walk to things in sight.
 <<<
 VERIFICATION: >>>
 In the test game and in Archolos: find something that is out of sight.
@@ -2135,10 +2151,33 @@ STATEMENT: >>>
 A memory that the player writes shall have a store and a method. The store keeps and orders the notes, limits the space, and describes itself to the player with facts only. The method is advice on how to use a store, a text with a name. Both shall be chosen in the setup, each alone. One method shall give no advice, so that the player finds its own way.
 <<<
 RATIONALE: >>>
-Before, the description and the advice stood in one text among the instructions of the player, so a way of taking notes could not be compared with another one. There are three stores: `notebook` (notes that are replaced), `cards` (small notes with their age) and `logbook` (only added to, a wrong note is struck out). There are two methods: `own` and `one-thing`. Not built: a method that the player rewrites itself.
+Before, the description and the advice stood in one text among the instructions of the player, so a way of taking notes could not be compared with another one. There are three stores: `notebook` (notes that are replaced), `cards` (small notes with their age) and `logbook` (only added to, a wrong note is struck out). There are three methods: `own`, `one-thing` and `curious` (open questions and guesses, which the player tries and then confirms or drops).
 <<<
 VERIFICATION: >>>
 Automated tests for each store and for the instructions that the player gets.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-38
+- TYPE: Parent
+  VALUE: N-34
+- TYPE: Parent
+  VALUE: N-28
+
+[REQUIREMENT]
+UID: R-MEM-12
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: R4
+TITLE: The player rewrites its own method
+STATEMENT: >>>
+When the setup allows it, the player shall be able to rewrite the method by which it takes notes, and shall follow its own text from then on. Each version shall be recorded word for word, with the one before it. The method shall go on in the same run, and in a later run of a grown player.
+<<<
+RATIONALE: >>>
+`learning.own_method` in the setup, off at first. A study can compare a fixed method with one that the player develops, from the same start. Not proven yet: whether its own method gets better.
+<<<
+VERIFICATION: >>>
+Automated test of the change, its limit and its record.
 <<<
 RELATIONS:
 - TYPE: Parent

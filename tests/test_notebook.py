@@ -138,3 +138,29 @@ def test_a_logbook_is_only_added_to():
     assert "cannot be rewritten" in said[0] and log.notes[1][1] == "Ezekiel stays."
     write(log, NoteChange(1, "this story", ""), NoteChange(0, "this story", "Ezekiel comes along."))
     assert [line.split(") ")[1] for line in log.recall()] == ["Food heals.", "Ezekiel comes along."]      # in the order of time
+
+
+def test_the_player_rewrites_its_method_only_when_it_may():
+    """@relation(R-MEM-12, scope=function)"""
+    from dataclasses import replace
+
+    from backseat.session import METHOD_SPACE
+    book = Notebook()
+    fixed, schema = form(book.room(), book.describe(), "Names first.")
+    assert "method" not in schema["properties"] and "belongs to you" not in fixed
+    text, schema = form(book.room(), book.describe(), "Names first.", True)
+    assert "how you take notes now: Names first." in text and "method" in schema["properties"]
+    assert parse({**BASE, "method": " Places first. "}).method == "Places first."
+    for may in (False, True):
+        _, s, _ = make(engine_adapter, memory=Notebook(), method="Names first.", own_method=may)
+        first, saw = s.mind.decide, []
+
+        def decide(situation, first=first, saw=saw):
+            saw.append(situation)
+            return replace(first(situation), method="Places first." if len(saw) == 1 else "x" * (METHOD_SPACE + 1))
+        s.mind.decide = decide
+        s.turn(), s.turn()
+        assert [x.may_change_method for x in saw] == [may, may]
+        assert [x.method for x in saw] == ["Names first.", "Places first." if may else "Names first."]
+        told = [e.data for e in s.diary.replay() if e.kind == "method"]
+        assert told == ([{"text": "Places first.", "before": "Names first."}] if may else [])   # too long: not taken

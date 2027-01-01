@@ -9,6 +9,7 @@ neutral = false     # true: without a character of its own
 names = ["description"]
 model = "claude-haiku-5-5"    # the model of encoders that use one
 journal = true      # the newest entry of each open quest stays in view, once it was read
+trail = true        # where known places lie, and where the ways led that were taken
 
 [memory]            # what the player keeps
 store = "notebook"  # where notes live and how they are ordered
@@ -19,6 +20,7 @@ notes_apart = true  # its own changes of notes are not among them
 [actions]           # what the player can do, and how the results are told
 chosen_words = true # the result of an answer in a dialogue names the words
 quest_news = true   # a look into the quest log says what is new
+search = true       # look for something along a way, for a long time
 
 [gate]              # when the human is asked
 preset = "watch"
@@ -30,3 +32,4 @@ hints = false
 
 [learning]
 self_modification = "off"
+own_method = false    # the player may rewrite how it takes notes

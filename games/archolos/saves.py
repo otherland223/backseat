@@ -3,6 +3,7 @@
 @relation(R-MIND-8, R-BODY-10, scope=file)
 """
 import pathlib
+import re
 import shutil
 import time
 
@@ -15,7 +16,8 @@ def keep_old_save(most=5):
     old = ROOT / "runs" / "saves"
     if (SAVES / "quicksave").exists():
         shutil.copytree(SAVES / "quicksave", old / time.strftime("%Y%m%d-%H%M%S"), dirs_exist_ok=True)
-        for f in sorted(old.iterdir())[:-most]:
+        # Only its own copies, which are named by the time. A save that somebody gave a name stays.
+        for f in sorted(f for f in old.iterdir() if re.fullmatch(r"\d{8}-\d{6}", f.name))[:-most]:
             shutil.rmtree(f)
 
 

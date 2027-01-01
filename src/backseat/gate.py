@@ -45,6 +45,7 @@ class Decision:
     character: Change | None = None  # a wish to change its own values
     goals: tuple[GoalChange, ...] = ()
     notes: tuple = ()                # NoteChange: what it writes into its own notebook
+    method: str = ""                 # its own advice on how to take notes, when it may change it
     for_goal: int = 0                # the number of the goal that this serves
 
 

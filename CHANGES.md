@@ -1,5 +1,21 @@
 # Changes
 
+## 0.19.0, 1 January 2027
+
+- The player remembers the ways it took: where each began and ended, and what was there. What follows from that is left to the player.
+- New action block `search`: look for something along a way, in the player's own words, for a long time and past all that is not it.
+- New method for the memory: `curious`. It asks for open questions and for guesses that are tried and then confirmed or dropped.
+- Water that shines pale toward morning is recognised as water. The player is no longer told a name that may belong to somebody else.
+- What the player says can be a few words or up to five sentences.
+- The player can rewrite how it takes notes, when the setup allows it. Each version is recorded.
+- Repaired: in about 3 of 100 decisions the hero did something else than the player had said, because it gave its choice as a number and counted wrong. It now names the action itself.
+- Repaired: after one spoken line was read, the bag and the names above people and animals often could not be read any more.
+- Repaired: a person who is called by name is recognised by the name that the game shows. When somebody does not react, the player is told so.
+- Repaired: whoever looks for something and comes into water goes back to the land, and does not swim on.
+- Repaired: the bag stayed open after the hero drank something.
+- Repaired: saves that were given a name are never cleaned up.
+- New values in the setup: `encoder.trail`, `actions.search` and `learning.own_method`.
+
 ## 0.18.0, 30 December 2026
 
 - The player has a sense of place. The program counts the steps and turns of the hero and says where known places lie, and when he stands where he stood before. Places stay known after a saved game is loaded.
@@ -150,3 +166,5 @@ The first version that others can look at.
 - In Archolos it sees its health, saves, and goes on from the last save after a death.
 - A page to watch from another computer, with sound, thoughts and memory.
 - A demo village that needs no game and no account.
+
+The first requirements were written on 27 December 2026, and the first version followed on 29 December.

@@ -39,6 +39,8 @@ You see the world as a list of things in view, made from the picture.
 go_to(target): walk to a thing in view. interact(target): walk there, then talk to it, take it or use it.
 choose(say): answer in a dialogue with one of the lines in dialogue.choices, in its own words. A line that only ends the talk, like END, is an answer too. turn(direction): look left, right or around.
 follow(target): go on along a way until something new comes into view or it ends. The best command to get far.
+search(look_for, along): look for something that is not in view, along a way. Say in look_for what it looks like. He walks far, past all
+that is not it, and stops when he finds it or the way ends. Think first where such a thing would be, and which ways are left to try.
 go_with(target): stay with a person who walks, until he stands still. For somebody who leads the way or who said where he goes.
 When hero.in_water is true, he swims, and follow takes him to the nearest land. Open sea leads nowhere.
 The game is saved by itself every few decisions, so you do not have to think about it. load_game(): only when the hero is dead, goes on from the last save.
@@ -58,6 +60,7 @@ trail.*: counted from the hero's own steps and turns, so only about right. Where
 when he stands where he stood before: then this way was a circle, and another way is better.
 quest_log.*: the newest entry of each open quest, as you last read it. The hero himself has written it, so it says what he set out to do.
 When the game shows a page, the game itself speaks. When it says that the story is broken, only go_back() helps.
+trail.ways_taken: the ways you took, where they began and ended, and what was there.
 What is out of view may still be there. Names of people appear when the hero stands before them.
 This is a story game. The story goes on through people: what they say tells where to go and what to do, and the quest log keeps it.
 When the hero has agreed to go somewhere with somebody, find that person and go with him. When you do not know the way, ask people, or go with one who knows it."""
@@ -66,12 +69,12 @@ MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook, Cards, Logbook)
 # Each part of the concept and its values. A setup in setups/ names all of them.
 SETUP = Setup({
     "player": {"model": str, "effort": ["low", "medium", "high"], "neutral": bool},
-    "encoder": {"names": list(ENCODERS), "model": str, "journal": bool},
+    "encoder": {"names": list(ENCODERS), "model": str, "journal": bool, "trail": bool},
     "memory": {"store": list(MEMORIES), "method": list(METHODS), "recent": int, "notes_apart": bool},
-    "actions": {"chosen_words": bool, "quest_news": bool},
+    "actions": {"chosen_words": bool, "quest_news": bool, "search": bool},
     "gate": {"preset": list(PRESETS), "wait": (int, float, str), "wait_big": (int, float, str)},
     "helps": {"hints": bool},
-    "learning": {"self_modification": [m.value for m in SelfModification]},
+    "learning": {"self_modification": [m.value for m in SelfModification], "own_method": bool},
 }, ROOT / "setups")
 
 p = argparse.ArgumentParser()
@@ -114,7 +117,7 @@ signal.signal(signal.SIGTERM, end)                            # so that all keys
 signal.signal(signal.SIGINT, signal.default_int_handler)
 try:
     sensors, keys, blocks = adapter(c["encoder"]["model"], [k for k, on in c["actions"].items() if not on], c["encoder"]["names"],
-                                    c["encoder"]["journal"])
+                                    c["encoder"]["journal"], c["encoder"]["trail"])
 except ValueError as e:
     sys.exit(str(e))
 if paused(sensors[0].screen.frame()):                     # else he plays against a menu, and learns nonsense from it
@@ -145,6 +148,12 @@ if a.grown and not a.go_on:
             memory.observe(e)
     if (before / "character.json").exists():
         (folder / "character.json").write_text((before / "character.json").read_text())
+# Its own way of taking notes goes on, in the same run and in a later one
+method = METHODS[c["memory"]["method"]]
+if c["learning"]["own_method"]:
+    if a.grown and not a.go_on and (old := [e for e in Diary(str(ROOT / "runs" / a.grown / "diary.sqlite")).replay() if e.kind == "method"]):
+        diary.add(Event("method", f"brought along: {old[-1].data['text']}", "ai", old[-1].data))
+    method = ([method] + [e.data["text"] for e in diary.replay() if e.kind == "method"])[-1]
 if (folder / "character.json").exists():
     character.load((folder / "character.json").read_text())
     character.on = not c["player"]["neutral"]
@@ -152,7 +161,7 @@ s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification(c["learn
             Gate(c["gate"]["preset"], wait=seconds(c["gate"]["wait"]), wait_big=seconds(c["gate"]["wait_big"])),
             memory, diary, lambda t: print("   ", t, flush=True),
             on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=c["memory"]["recent"], hints=c["helps"]["hints"],
-            notes_apart=c["memory"]["notes_apart"], method=METHODS[c["memory"]["method"]], keep=lambda situation: record.seen(folder, situation))
+            notes_apart=c["memory"]["notes_apart"], method=method, own_method=c["learning"]["own_method"], keep=lambda situation: record.seen(folder, situation))
 s.silent, link, boxes, no_hands, guard = a.silent, None, None, threading.Event(), None
 try:
     think = mind.decide

@@ -1,6 +1,6 @@
 """One turn: look, remember, decide, maybe ask, act, record.
 
-@relation(R-ASK-10, R-ASK-11, R-STEER-2, R-STEER-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-8, R-MIND-5, scope=file)
+@relation(R-ASK-10, R-ASK-11, R-STEER-2, R-STEER-11, R-MIND-1, R-STEER-3, R-STEER-4, R-TELL-1, R-TELL-2, R-ASK-3, R-ASK-7, R-MEM-4, R-MEM-12, R-SKILL-4, R-SKILL-8, R-CHAR-1, R-CHAR-3, R-MIND-7, R-MIND-8, R-MIND-5, scope=file)
 """
 from __future__ import annotations
 
@@ -21,6 +21,9 @@ from .skills import Recipe, SelfModification
 from .world import World
 
 
+METHOD_SPACE = 800       # characters
+
+
 @dataclass(frozen=True)
 class Situation:
     """Everything the mind gets. There is no other way in."""
@@ -38,6 +41,7 @@ class Situation:
     notebook: dict | None = None # the space in each drawer, when the player writes its memory itself
     store: str = ""              # how its memory works, as the memory itself describes it
     method: str = ""             # advice on how to use the memory
+    may_change_method: bool = False  # the player may rewrite this advice
     pictures: list[bytes] = field(default_factory=list)      # from encoders that give a picture
     numbers: dict[str, tuple] = field(default_factory=dict)  # from encoders that give numbers, by their name
 
@@ -99,12 +103,14 @@ class Session:
                  memory: Memory, diary: Diary, narrate: Callable[[str], None] = print,
                  on_tick: Callable[[], None] = lambda: None, game_notes: str = "",
                  character: Character | None = None, recent: int = 12, hints: bool = True,
-                 notes_apart: bool = True, method: str = "", keep: Callable[[Situation], None] = lambda s: None):
+                 notes_apart: bool = True, method: str = "", own_method: bool = False,
+                 keep: Callable[[Situation], None] = lambda s: None):
         self.world, self.body, self.mind, self.human = world, body, mind, human
         self.gate, self.memory, self.diary = gate, memory, diary
         self.narrate, self.on_tick, self.silent = narrate, on_tick, False
         self.game_notes, self.recent, self.hints = game_notes, recent, hints
         self.method = method                        # advice on how to use the memory. The memory itself only describes
+        self.own_method = own_method                # the player may rewrite this advice, and follows its own text from then on
         self.keep = keep                            # the recording gets all that the mind got
         self.notes_apart = notes_apart              # its own changes of notes do not fill the list of the last events
         self.writes = hasattr(memory, "check")      # the player writes this memory itself, and its goals are notes too
@@ -301,6 +307,18 @@ class Session:
                 self._news.append(text)
                 self._record(Event("change", text))
 
+    def _rewrite(self, method: str) -> None:
+        """The player changes how it takes notes. The text is kept word for word, so that one can read how its way developed."""
+        method = " ".join(method.split())
+        if method == self.method:
+            return
+        if len(method) > METHOD_SPACE:
+            self._news.append(f"your method holds at most {METHOD_SPACE} characters, so it was not changed")
+            return
+        self._record(Event("method", f"changed how it takes notes: {method}", "ai", {"text": method, "before": self.method}))
+        self.method = method
+        self._tell(f"From now on I take notes like this: {method}")
+
     def _hint(self) -> str:
         """It is getting nowhere. Or: the same steps twice in a row, and no skill for them yet."""
         if not self.hints:
@@ -325,7 +343,7 @@ class Session:
             self._news, self._said = [], []
         seen, possible = self.world.for_mind().as_dict(), self.body.possible_now()
         query = " ".join([*news, *said, *(k.replace(".", " ") for k in seen)])
-        apart = ("note",) if self.writes and self.notes_apart else ()
+        apart = ("note", "method") if self.writes and self.notes_apart else ()
         recent, memories = self.diary.recent(self.recent, apart), self.memory.recall(query)
         if not self.character.on:     # neutral also means: not reminded of old values
             recent, memories = ([x for x in lines if "/character] " not in x]
@@ -341,7 +359,7 @@ class Session:
             seen, news, recent, memories, self.body.verbs(), possible, self._me(seen), said,
             primer(self.game_notes, self.character.primer()), self._wishes(), self._hint(),
             self.memory.room() if self.writes else None, self.memory.describe() if self.writes else "",
-            self.method if self.writes else "", [o.picture for o in shown if o.picture],
+            self.method if self.writes else "", self.writes and self.own_method, [o.picture for o in shown if o.picture],
             {o.by: o.numbers for o in shown if o.numbers})
         self.keep(situation)
         return turn, situation
@@ -419,6 +437,8 @@ class Session:
                 self._tell(f"In my notebook: {text}")
             elif text:
                 self._news.append(f"notebook: {text}")
+        if d.method and self.writes and self.own_method:
+            self._rewrite(d.method)
         for change in d.goals if not self.writes else ():
             # What the human said a moment ago can be behind it
             text = self.set_goal(change, by="human" if t.said and change.source == "human" else "ai")

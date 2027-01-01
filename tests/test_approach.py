@@ -107,3 +107,28 @@ def test_the_one_straight_ahead_is_selected_though_the_hero_hides_it():
     assert not selected(beside, None, 0, False)
     assert selected(None, beside, 9, True) and not selected(None, beside, 9, False)
     assert not selected(ahead, (0.45, 0.6), 9, False)     # calculated a little wrong: it stands beside the middle
+
+
+def test_it_tells_when_the_right_one_was_selected_and_did_not_react():
+    """@relation(R-BODY-8, scope=function)"""
+    spots = [Spot(True, 1, label="Darryl", on_target=True)] + [Spot(True, 2)] * 3
+    steps = iter(spots)
+
+    def find():
+        yield
+        return next(steps)
+
+    def walk(x, y, passing):
+        yield
+        return Result(Status.DONE)
+
+    def act(spot):
+        yield
+        return None
+    run = approach(find, walk, act, tries=4, patience=3)
+    try:
+        while True:
+            next(run)
+    except StopIteration as end:
+        r = end.value
+    assert r.status is Status.FAILED and "had selected Darryl, and nothing happened" in r.reason

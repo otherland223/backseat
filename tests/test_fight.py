@@ -87,7 +87,7 @@ def test_he_never_hits_people():
     r = a.play()
     assert a.it == 1 and "w" not in a.pressed and r.status is Status.FAILED and "only Timo" in r.reason
     assert is_beast("Young scavenger") and is_beast("Bloodfly") and is_beast("Molerat")
-    assert not any(map(is_beast, ("Kazeem", "Rupert", "Ana", "Jorn", "Ezekiel", "Bernard", "Robert", "")))
+    assert not any(map(is_beast, ("Kazeem", "Rupert", "Ana", "Jorn", "Ezekiel", "Bernard", "Robert", "Skeleton arm", "Wolf fur", "")))
 
 
 def test_nobody_is_there():

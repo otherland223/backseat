@@ -2,10 +2,20 @@ from backseat.claude_mind import parse
 from backseat.ports import Command
 
 BASE = {"thought": "t", "category": "combat", "options": [{"verb": "hunt", "args": {"target": "wolf"}}],
-        "choice": 7, "why": "w", "reversible": "unknown", "unsure": False}
+        "take": {"verb": "hunt", "args": {"target": "wolf"}}, "why": "w", "reversible": "unknown", "unsure": False}
 
 
-def test_parse_repairs_a_bad_choice_and_keeps_unknown():
+def test_the_hero_does_what_the_player_named():
+    """@relation(R-MIND-2, scope=function)"""
+    two = [{"verb": "follow", "args": {"target": "way, cave passage ahead"}}, {"verb": "fight", "args": {"target": "Skeleton arm"}}]
+    took = lambda verb, **args: (lambda d: d.options[d.choice])(parse({**BASE, "options": two, "take": {"verb": verb, "args": args}}))
+    assert took("fight", target="Skeleton arm") == Command("fight", {"target": "Skeleton arm"})
+    assert took("follow", target="cave passage ahead") == Command("follow", {"target": "way, cave passage ahead"})
+    assert took("read_quests") == Command("read_quests", {})            # not listed: what it takes counts
+    assert took("fight", target="wolf") == Command("fight", {"target": "wolf"})
+
+
+def test_parse_keeps_unknown():
     """@relation(R-MIND-2, scope=function)"""
     d = parse(BASE)
     assert d.choice == 0 and d.reversible is None and d.new_skill is None
