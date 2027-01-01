@@ -102,7 +102,8 @@ A help is something that the program remembers, concludes or advises for the pla
 | Quests go into the goals by themselves | the quest log becomes something to read, and the player notes what it wants |
 | "You are getting nowhere", going back only then, asking the human after 20 decisions | the program remembers and advises |
 | The save from when something last happened | the program judges what was progress |
-| "Save before danger", "if it fails twice, do something else" in the instructions | advice |
+| "If it fails twice, do something else" in the instructions | advice |
+| "A weapon would help much", "ask people when you do not know the way" | advice, parted from the manual of the game: `helps.advice` |
 | "This may be a person whom you met already" in the instructions | the lesson of one scene. To be removed |
 | Following a way ends at what is "worth a stop" | an encoder hidden in an action block. To be moved |
 | Skills are counted and retired, repeated steps are pointed out | in the code, but off in Archolos |

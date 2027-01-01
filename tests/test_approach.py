@@ -82,7 +82,7 @@ def test_the_place_decides_between_similar_ones():
 def test_gives_up_sooner_on_decoration():
     """@relation(R-BODY-8, scope=function)"""
     r, log = play([Spot(True, 2, label="Door")] * 3, patience=2)
-    assert "decoration" in r.reason and "Door" in r.reason and log.count("look") == 2
+    assert "selects Door and not the target" in r.reason and log.count("look") == 2
     part = Result(Status.DONE, "walked a part of the way, look again")
     r, log = play([Spot(True, 2), Spot(True, 3, label="Chest", on_target=True)], walks=[part, part], patience=2)
     assert r is DONE                                # a long way is not standing there

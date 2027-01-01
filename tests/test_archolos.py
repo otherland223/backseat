@@ -1,6 +1,7 @@
 """What the adapter for Archolos reads from the picture without a model. The pictures are drawn here."""
 import pathlib
 import sys
+import types
 
 import pytest
 
@@ -256,3 +257,60 @@ def test_the_hero_is_nobody_beside_the_way():
     """@relation(R-SEE-4, scope=function)"""
     import adapter as A
     assert not A.worth_a_stop({}, "Marvin", 0.0) and A.worth_a_stop({}, "Rupert", 0.0)
+
+
+def test_what_was_found_on_a_walk_stays_at_its_place():
+    """@relation(R-BODY-6, scope=function)"""
+    import math
+
+    import adapter as A
+    near = lambda a, b: all(abs(x - y) < 1e-9 for x, y in zip(a, b))
+    assert near(A.on_the_walk((0.0, 3.0, 0.0), 1.0, 2.0), (1.0, 5.0))             # he looks straight on
+    assert near(A.on_the_walk((2.0, 3.0, math.pi / 2), 1.0, 2.0), (4.0, 2.0))     # he has turned to the right
+
+
+def test_a_death_is_told_whatever_the_action_says(monkeypatch):
+    """@relation(R-BODY-7, R-SEE-7, scope=function)"""
+    import itertools
+    from concurrent.futures import ThreadPoolExecutor
+
+    import adapter as A
+    from backseat.ports import Result, Status
+    from backseat.sight.trail import Trail
+    hp = iter([0.49] * 3 + [0.3] * 2 + [0.0] * 50)
+    now = {"hp": 0.49}
+    monkeypatch.setattr(A, "health", lambda f: now["hp"])
+    monkeypatch.setattr(A, "dead", lambda f: now["hp"] == 0)
+    monkeypatch.setattr(A, "in_world", lambda f: True)
+    monkeypatch.setattr(A, "name_over", lambda f, reader: "Young Molerat")
+
+    def run(ends, clock):
+        trail = Trail()
+        eye = types.SimpleNamespace(screen=types.SimpleNamespace(frame=lambda: None), reader=True, pool=ThreadPoolExecutor(1), trail=trail)
+        trail.sets_out("cave path")
+
+        def steps():
+            for _ in range(ends):
+                now["hp"] = next(hp)
+                yield
+            trail.arrived("something new")
+            return Result(Status.DONE, "then something new came into view: a building")
+        go = A.or_death(steps(), eye, True, clock)
+        try:
+            while True:
+                next(go)
+        except StopIteration as end:
+            return end.value, dict(trail.facts())
+    ticks = itertools.count()
+    r, told = run(12, lambda: next(ticks) * 0.3)
+    assert r.status is Status.FAILED and "the hero is dead" in r.reason and "last blow was 30%" in r.reason and "Young Molerat" in r.reason
+    assert told["trail.where he died"] == "here" and "he died there" in told["trail.ways_taken"][0]
+    hp, now["hp"] = iter([0.49] * 50), 0.49
+    r, told = run(5, lambda: next(ticks) * 0.3)
+    assert r.status is Status.DONE and "trail.where he died" not in told
+
+
+def test_none_is_no_name():
+    """@relation(R-BODY-8, scope=function)"""
+    import adapter as A
+    assert [A.written(x) for x in ("none", " 'None.' ", "nothing", "", "Nonet", '"Ana"')] == ["", "", "", "", "Nonet", "Ana"]

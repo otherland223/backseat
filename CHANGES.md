@@ -1,5 +1,16 @@
 # Changes
 
+## 0.20.0, 1 January 2027
+
+- What the player saw in the bag stays in view, and whether the hero has a weapon in his hand (`encoder.bag` in the setup).
+- What a search has found, and what is new on a way, can be walked to and taken. What he took is in view until he looks into the bag again.
+- Whoever turns around at the water really gets back to the land.
+- When the hero dies in an action, its result always says so, with his last health and who was near him. The place is remembered.
+- When somebody stands right at his feet, he takes a step back and looks again.
+- Repaired: when the game showed no name, the player was told that somebody called "none" was selected.
+- What the player is told about an action is only what happened. Guesses like "perhaps it is only decoration" are gone.
+- The manual of the game and the advice how to play it well are two texts. The advice can be switched off (`helps.advice`).
+
 ## 0.19.0, 1 January 2027
 
 - The player remembers the ways it took: where each began and ended, and what was there. What follows from that is left to the player.

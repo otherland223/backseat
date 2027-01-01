@@ -38,42 +38,48 @@ NOTES = """The hero is called Marvin. When a text on the screen begins with Marv
 You see the world as a list of things in view, made from the picture.
 go_to(target): walk to a thing in view. interact(target): walk there, then talk to it, take it or use it.
 choose(say): answer in a dialogue with one of the lines in dialogue.choices, in its own words. A line that only ends the talk, like END, is an answer too. turn(direction): look left, right or around.
-follow(target): go on along a way until something new comes into view or it ends. The best command to get far.
+follow(target): go on along a way until something new comes into view or it ends.
 search(look_for, along): look for something that is not in view, along a way. Say in look_for what it looks like. He walks far, past all
-that is not it, and stops when he finds it or the way ends. Think first where such a thing would be, and which ways are left to try.
+that is not it, and stops when he finds it or the way ends.
 go_with(target): stay with a person who walks, until he stands still. For somebody who leads the way or who said where he goes.
-When hero.in_water is true, he swims, and follow takes him to the nearest land. Open sea leads nowhere.
+When hero.in_water is true, he swims, and follow takes him to the nearest land.
 The game is saved by itself every few decisions, so you do not have to think about it. load_game(): only when the hero is dead, goes on from the last save.
 go_back(): goes back to the save from when something last happened, whenever you want. What happened since then is undone, and you keep what you know.
-swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty. Do it at once.
+swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty.
 fight(target): go to an animal and fight it, until one of the two is down. A program does the hits and the jumps. You only decide
-whether to fight. With bare hands the hero beat a young scavenger, the weakest one, in 4 of 5 tries, when he began the fight himself. A weapon would help much.
-Animals are faster than he is, so running away from one that attacks does not help. Not seen by it is best. While you think and an animal is near,
-he stands ready and defends himself. He cannot fight people yet. Most people are no enemies: who travels with the hero is a friend, and a stranger is somebody to talk to.
-An enemy shows itself by attacking.
-read_quests(): open the quest log of the game, which pauses it. Do it when the game shows "New entry", because then something was written there,
-or when you do not know what to do. You then read what it says.
+whether to fight. With bare hands the hero beat a young scavenger, the weakest one, in 4 of 5 tries, when he began the fight himself.
+Animals are faster than he is. While you think and an animal is near,
+he stands ready and defends himself. He cannot fight people yet.
+read_quests(): open the quest log of the game, which pauses it. The game shows "New entry" when something was written there. You then read what it says.
 look_in_bag(): what the hero carries and what each thing does. use(item): eat, drink, wield or light it. Food heals a little,
 a weapon has to be wielded once before it helps in a fight, and a torch gives light. The game goes on meanwhile.
 take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
 trail.*: counted from the hero's own steps and turns, so only about right. Where places lie that he was at, and trail.been_here_before
-when he stands where he stood before: then this way was a circle, and another way is better.
+when he stands where he stood before.
 quest_log.*: the newest entry of each open quest, as you last read it. The hero himself has written it, so it says what he set out to do.
 When the game shows a page, the game itself speaks. When it says that the story is broken, only go_back() helps.
 trail.ways_taken: the ways you took, where they began and ended, and what was there.
-What is out of view may still be there. Names of people appear when the hero stands before them.
-This is a story game. The story goes on through people: what they say tells where to go and what to do, and the quest log keeps it.
-When the hero has agreed to go somewhere with somebody, find that person and go with him. When you do not know the way, ask people, or go with one who knows it."""
+Names of people appear when the hero stands before them."""
+# Advice is no manual: it tells how to play well. It can be left out, to see what the player finds out itself.
+ADVICE = """Advice for this game:
+- follow is the best command to get far. Before a search, think where such a thing would be, and which ways are left to try.
+- Open sea leads nowhere. Under water, swim up at once.
+- A weapon would help much. Running away from an animal that attacks does not help. Not seen by it is best.
+- Most people are no enemies: who travels with the hero is a friend, and a stranger is somebody to talk to. An enemy shows itself by attacking.
+- Read the quest log after "New entry", or when you do not know what to do.
+- When the hero stands where he stood before, this way was a circle, and another way is better. What is out of view may still be there.
+- This is a story game. The story goes on through people: what they say tells where to go and what to do, and the quest log keeps it.
+  When the hero has agreed to go somewhere with somebody, find that person and go with him. When you do not know the way, ask people, or go with one who knows it."""
 
 MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook, Cards, Logbook)}
 # Each part of the concept and its values. A setup in setups/ names all of them.
 SETUP = Setup({
     "player": {"model": str, "effort": ["low", "medium", "high"], "neutral": bool},
-    "encoder": {"names": list(ENCODERS), "model": str, "journal": bool, "trail": bool},
+    "encoder": {"names": list(ENCODERS), "model": str, "journal": bool, "trail": bool, "bag": bool},
     "memory": {"store": list(MEMORIES), "method": list(METHODS), "recent": int, "notes_apart": bool},
     "actions": {"chosen_words": bool, "quest_news": bool, "search": bool},
     "gate": {"preset": list(PRESETS), "wait": (int, float, str), "wait_big": (int, float, str)},
-    "helps": {"hints": bool},
+    "helps": {"hints": bool, "advice": bool},
     "learning": {"self_modification": [m.value for m in SelfModification], "own_method": bool},
 }, ROOT / "setups")
 
@@ -117,7 +123,7 @@ signal.signal(signal.SIGTERM, end)                            # so that all keys
 signal.signal(signal.SIGINT, signal.default_int_handler)
 try:
     sensors, keys, blocks = adapter(c["encoder"]["model"], [k for k, on in c["actions"].items() if not on], c["encoder"]["names"],
-                                    c["encoder"]["journal"], c["encoder"]["trail"])
+                                    c["encoder"]["journal"], c["encoder"]["trail"], c["encoder"]["bag"])
 except ValueError as e:
     sys.exit(str(e))
 if paused(sensors[0].screen.frame()):                     # else he plays against a menu, and learns nonsense from it
@@ -160,7 +166,7 @@ if (folder / "character.json").exists():
 s = Session(world, Body(blocks, keys, world, SkillBook(SelfModification(c["learning"]["self_modification"]))), mind, human,
             Gate(c["gate"]["preset"], wait=seconds(c["gate"]["wait"]), wait_big=seconds(c["gate"]["wait_big"])),
             memory, diary, lambda t: print("   ", t, flush=True),
-            on_tick=lambda: time.sleep(0.012), game_notes=NOTES, character=character, recent=c["memory"]["recent"], hints=c["helps"]["hints"],
+            on_tick=lambda: time.sleep(0.012), game_notes=NOTES + ("\n\n" + ADVICE if c["helps"]["advice"] else ""), character=character, recent=c["memory"]["recent"], hints=c["helps"]["hints"],
             notes_apart=c["memory"]["notes_apart"], method=method, own_method=c["learning"]["own_method"], keep=lambda situation: record.seen(folder, situation))
 s.silent, link, boxes, no_hands, guard = a.silent, None, None, threading.Event(), None
 try:

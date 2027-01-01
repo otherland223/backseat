@@ -22,6 +22,7 @@ class Trail:
     """Places are kept as (to the right, forward) of the hero, and move when he turns or walks."""
 
     KEPT = 12       # ways
+    STOPPED = "he was stopped"
 
     def __init__(self, marks: int = 10, near: float = 4.0, ago: float = 15.0):
         self.places: dict[str, tuple[float, float]] = {}
@@ -67,6 +68,12 @@ class Trail:
             w = self.ways[-1]
             self.ways[-1] = w | {"end": (0.0, 0.0), "steps": round((self.far - w["far"]) * STEPS), "end_was": end_was, "saw": list(saw)}
 
+    def died(self, on_a_way: bool = False) -> None:
+        """Here he died. `on_a_way`: the way that he was on ended here, too."""
+        self.mark("where he died")
+        if on_a_way and self.ways:
+            self.arrived("he died there", self.ways[-1]["saw"])
+
     def _where(self, p) -> str:
         d = math.hypot(*p)
         return "here" if d < self.near else f"about {round(d * STEPS, -1):.0f} steps {direction(*p)}"
@@ -88,7 +95,7 @@ class Trail:
         if gone := [self._way(w) for w in self.ways if w["end_was"]]:
             out.append(("trail.ways_taken", gone))
         if (ago := self.before()) is not None:
-            out.append(("trail.been_here_before", f"yes, about {round(ago * STEPS, -1):.0f} steps of walking ago. He walks in a circle or back"))
+            out.append(("trail.been_here_before", f"yes, about {round(ago * STEPS, -1):.0f} steps of walking ago"))
         return out
 
     def saved(self, name: str = "last") -> None:

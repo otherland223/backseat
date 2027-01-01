@@ -9,6 +9,7 @@ neutral = false     # true: without a character of its own
 names = ["description"]
 model = "claude-haiku-5-5"    # the model of encoders that use one
 journal = true      # the newest entry of each open quest stays in view, once it was read
+bag = true          # what was in the bag at the last look stays in view
 trail = true        # where known places lie, and where the ways led that were taken
 
 [memory]            # what the player keeps
@@ -29,6 +30,7 @@ wait_big = "always"
 
 [helps]             # what the program advises
 hints = false
+advice = true       # how to play this game well. false: only the manual, what each command does
 
 [learning]
 self_modification = "off"

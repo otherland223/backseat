@@ -83,7 +83,7 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
             why = f"{spot.label or 'it'} does not react" + (f", the game says: {spot.message}" if spot.message else "")
             chosen = spot.label or "it"
             if (silent := silent + 1) >= 2:                # the game has selected it, and twice nothing happened
-                return Result(Status.FAILED, f"{why}, tried twice. It has nothing for the hero now")
+                return Result(Status.FAILED, f"{why}, tried twice")
         elif not spot.visible:
             why = "it is out of view"
             if search:
@@ -98,9 +98,9 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
             why = r.reason
         elif act and not spot.first and "look again" not in r.reason and (there := there + 1) >= patience:
             if chosen:                                     # it was the right one, and it did not react
-                return Result(Status.FAILED, f"stood at it: the game had selected {chosen}, and nothing happened. It has nothing for the hero now")
+                return Result(Status.FAILED, f"stood at it: the game had selected {chosen}, and nothing happened")
             why = why if spot.label else "the game does not select it"
-            return Result(Status.FAILED, f"stood at it {there} times: {why}. Perhaps it is only decoration, or closed")
+            return Result(Status.FAILED, f"stood at it {there} times: {why}")
         elif act is None and not spot.first and "look again" not in r.reason:
             return r
     return Result(Status.FAILED, f"tried {tries} times: {why}")

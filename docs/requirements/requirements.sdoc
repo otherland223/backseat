@@ -539,7 +539,7 @@ PRIORITY: Must
 RELEASE: R4
 TITLE: A sense of place from his own steps
 STATEMENT: >>>
-The program shall count the steps and turns of the hero and tell the player how far he walked, where places lie at which he was, which ways he took, where they led and what was there, and when he stands where he stood before. It shall not say what follows from this. It shall say that this is only about right.
+The program shall count the steps and turns of the hero and tell the player how far he walked, where places lie at which he was, which ways he took, where they led and what was there, where he died, and when he stands where he stood before. It shall not say what follows from this. It shall say that this is only about right.
 <<<
 RATIONALE: >>>
 A player without a sense of place walked in circles and did not notice it, with the small model and with the bigger one. A human counts his steps without thinking. It knows no map of the game.

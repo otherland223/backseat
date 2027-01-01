@@ -105,3 +105,17 @@ def test_a_misread_name_does_not_hide_a_thing():
     assert bag._is("Fores1 berry", "Forest berry")                             # one letter is wrong
     assert not bag._is("Skeleton arm", "Skeleton arms")                        # a known thing is only itself
     assert "not in the bag" in run(bag.use("Crossbow")).reason
+
+
+def test_what_was_in_the_bag_stays_in_view():
+    """@relation(R-GAME-3, scope=function)"""
+    b = Bag(None, None, None, None, None)
+    assert b.facts() == []                                         # he has not looked yet, and is told nothing
+    b.things, b.seen = {"Skeleton arm": "Edge damage: 5, One-handed weapon.", "Milk": ""}, True
+    assert dict(b.facts()) == {"hero.weapon_in_hand": "as last seen: none",
+                               "hero.bag": "as last seen: Skeleton arm (Edge damage: 5, One-handed weapon.); Milk"}
+    b.taken.append("Healing plant")
+    assert dict(b.facts())["hero.took_since_then"].endswith("since: Healing plant")
+    b.things["Skeleton arm"] += ", in use now"
+    b.old = True
+    assert dict(b.facts())["hero.weapon_in_hand"].endswith("so it can be different now: Skeleton arm")

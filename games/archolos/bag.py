@@ -44,12 +44,27 @@ def described(texts) -> tuple[str, str]:
     return texts[0], ", ".join(keep)
 
 
+USED = ", in use now"
+
+
 class Bag:
     """`text(picture)`: the lines of text in it."""
 
     def __init__(self, frame, keys, pause, health, text):
         self.frame, self.keys, self.pause, self.health, self.text = frame, keys, pause, health, text
         self.things: dict[str, str] = {}
+        self.taken: list[str] = []                   # since the last look
+        self.seen = self.old = False                 # was it ever looked into, and was the game loaded since then
+
+    def facts(self) -> list[tuple[str, str]]:
+        """What the player saw the last time he looked, so that he does not have to keep it in mind. Nothing before he looked."""
+        new = [("hero.took_since_then", "took or used, not looked into the bag since: " + ", ".join(self.taken))] if self.taken else []
+        if not self.seen:
+            return new
+        when = "as last seen, before the game was loaded, so it can be different now: " if self.old else "as last seen: "
+        armed = [k for k, about in self.things.items() if "weapon" in about and about.endswith(USED)]
+        return [("hero.weapon_in_hand", when + (armed[0] if armed else "none")),
+                ("hero.bag", when + ("; ".join(f"{k} ({a})" if a else k for k, a in self.things.items()) or "empty")), *new]
 
     def _open(self):
         for _ in range(4):                           # while he still drinks, the key does nothing
@@ -93,11 +108,11 @@ class Bag:
         for p, used in pages:                              # after it is closed, because the game goes on meanwhile
             name, about = described(self.text(p))
             if name.isascii() and name:
-                found[name] = about + ", in use now" * used
+                found[name] = about + USED * used
             yield
         if len(found) * 2 < n:                       # seen once: one word of nonsense instead of six things
             return Result(Status.FAILED, "the bag could not be read")
-        self.things = found
+        self.things, self.seen, self.old, self.taken = found, True, False, []
         return Result(Status.DONE, "in the bag: " + ("; ".join(f"{n} ({a})" if a else n for n, a in self.things.items()) or "nothing"))
 
     def _is(self, read: str, item: str) -> bool:
@@ -133,6 +148,12 @@ class Bag:
         now = self.health(self.frame())
         if gone:
             self.things.pop(item, None)
+        elif was or wields:                          # a weapon or clothes: what he wields instead is known, too
+            kind = self.things.get(item, "").split(USED)[0]
+            hand = lambda about: "weapon" in about
+            self.things = {k: a.split(USED)[0] if k == item or wields and hand(a) and hand(kind) else a for k, a in self.things.items()}
+            if wields:
+                self.things[item] = kind + USED
         text = f"used {item}"
         if before is not None and now is not None and abs(now - before) > 0.01:
             text += f", health {before:.0%} -> {now:.0%}"
