@@ -172,21 +172,21 @@ def test_a_trail_knows_where_places_lie_and_when_he_was_here_before():
     straight = lambda d: (lambda r, f: (r, f - d))            # after a walk straight on, a place is so much nearer
     t.mark("where the game was saved")
     assert dict(t.facts()) == {"trail.steps_walked": 0, "trail.where the game was saved": "here"}
-    t.walked(straight(20), 20)
-    assert dict(t.facts())["trail.where the game was saved"] == "about 60 steps behind"
+    t.walked(straight(8), 8)
+    assert dict(t.facts())["trail.where the game was saved"] == "about 20 steps behind"
     t.turned(cam, cam.circle / 4)                                  # he turns to the right, so it lies to the right now
-    assert dict(t.facts())["trail.where the game was saved"] == "about 60 steps to the right"
+    assert dict(t.facts())["trail.where the game was saved"] == "about 20 steps to the right"
     t.mark("the camp")
     for _ in range(3):                                             # around a square, back to the start
         t.turned(cam, cam.circle / 4)
-        t.walked(straight(20), 20)
+        t.walked(straight(8), 8)
     facts = dict(t.facts())
-    assert facts["trail.steps_walked"] == 240 and facts["trail.the camp"] == "about 60 steps to the right"
+    assert facts["trail.steps_walked"] == 96 and facts["trail.the camp"] == "about 20 steps to the right"
     assert "trail.been_here_before" not in facts
     t.turned(cam, cam.circle / 4)
-    t.walked(straight(20), 20)
+    t.walked(straight(8), 8)
     facts = dict(t.facts())
-    assert facts["trail.the camp"] == "here" and facts["trail.been_here_before"].startswith("yes, about 2")
+    assert facts["trail.the camp"] == "here" and facts["trail.been_here_before"].startswith("yes, about 90")
     kept = json.loads(json.dumps(t.snapshot()))
     t.walked(straight(30), 30)
     t.restore(kept)
@@ -195,7 +195,7 @@ def test_a_trail_knows_where_places_lie_and_when_he_was_here_before():
         ["ahead", "ahead to the right", "to the right", "behind to the right", "behind", "to the left"]
     for i in range(10):
         t.mark(f"place {i}")
-    assert len(t.places) == 10 and "the camp" not in t.places and math.isclose(t.far, 100)
+    assert len(t.places) == 10 and "the camp" not in t.places and math.isclose(t.far, 40)
 
 
 def test_what_does_not_react_twice_is_given_up():

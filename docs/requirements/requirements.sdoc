@@ -539,10 +539,10 @@ PRIORITY: Must
 RELEASE: R4
 TITLE: A sense of place from his own steps
 STATEMENT: >>>
-The program shall count the steps and turns of the hero and tell the player how far he walked, where places lie at which he was, which ways he took, where they led and what was there, where he died, and when he stands where he stood before. It shall not say what follows from this. It shall say that this is only about right.
+The program shall count the steps and turns of the hero and tell the player how far he walked, where places lie at which he was, which ways he took, where they led and what was there, where he died, and when he stands where he stood before. It shall not say what follows from this. It shall say that this is only about right, and after a long way it shall say that the direction is not known any more. A turn that the game makes by itself shall be counted, too.
 <<<
 RATIONALE: >>>
-A player without a sense of place walked in circles and did not notice it, with the small model and with the bigger one. A human counts his steps without thinking. It knows no map of the game.
+A player without a sense of place walked in circles and did not notice it, with the small model and with the bigger one. A human counts his steps without thinking. It knows no map of the game. On 2027-01-02 it was compared with the true places in save games. Up to 40 steps a direction was wrong by about 10 degrees, from 40 to 120 steps by 10 to 80 degrees (only four measurements each), and after that it was mostly chance. Known gap: the limit of 120 steps may be too high. Until then the player was told these guesses like facts. In one run it believed a person to be 149 steps away, and stood 7 steps from that person. Turns on the spot without a step had not been counted, either.
 <<<
 VERIFICATION: >>>
 Automated test: a walk around a square. Manual check in the game.
@@ -1568,7 +1568,7 @@ STATEMENT: >>>
 The mind shall point at a place in the picture. A fast local program shall turn the camera, walk there, follow the target, and report when it arrives, loses the target or is stuck.
 <<<
 RATIONALE: >>>
-Partly built. On 2026-12-29 all ten targets in one room of Archolos were reached. The hero hides what is straight ahead, so the program does not follow the target: it calculates angle and distance from the point on the floor. In the dark or in water the floor cannot be seen. Then the way is estimated from the speed, and the hero looks again. Since 2026-12-30 he looks ahead while he walks along a way, and the answer bends the way. A point that is behind him by then still counts as a direction. Known gap: stairs, drops and moving targets are not tested.
+Partly built. On 2026-12-29 all ten targets in one room of Archolos were reached. The hero hides what is straight ahead, so angle and distance are calculated from the point on the floor. In the dark or in water the floor cannot be seen. Then the way is estimated from the speed, and the hero looks again. Since 2026-12-30 he looks ahead while he walks along a way, and the answer bends the way. A point that is behind him by then still counts as a direction. Since 2027-01-02 a small trained model on this computer finds all people in a picture in about 25 ms (`actions.tracks`). The language model says who is meant, and the quick one says where that person is by now, while the mind thinks and while the hero walks. Before, whoever walked on was reached too late. Known gap: stairs and drops are not tested.
 <<<
 VERIFICATION: >>>
 Ten visible targets in Archolos, at least eight reached.
@@ -1630,10 +1630,10 @@ PRIORITY: Should
 RELEASE: R3
 TITLE: The program saves the game
 STATEMENT: >>>
-The program shall save the game by itself: after something new in the story, and at the latest after six decisions. It shall not save in a conversation, under water, with little health, or while the human plays. The mind shall not have to think about it.
+The program shall save the game by itself: after something new in the story, and at the latest after six decisions. It shall not save in a conversation, under water, with little health, shortly after a blow, or while the human plays. When the hero dies right after a save, loading shall lead to the save before it. The mind shall not have to think about it.
 <<<
 RATIONALE: >>>
-When the mind had the command, it used 9 of 40 decisions for saving, and thought for about ten seconds each time.
+When the mind had the command, it used 9 of 40 decisions for saving, and thought for about ten seconds each time. On 2027-01-02 the game was saved while an animal bit the hero. In this run he was loaded 29 times into the same bite.
 <<<
 VERIFICATION: >>>
 Automated test of when it saves. Manual check in Archolos.

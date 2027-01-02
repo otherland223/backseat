@@ -192,6 +192,7 @@ The aim is to replace one part at a time, keep everything else the same, and mea
 | Eyes | Claude describes the picture | Picture encoders, for example to notice "this place was seen before" |
 | World model | Nothing, and no place to plug it in yet | A trained model, such as a JEPA, that predicts what an action will change |
 | Reading text | A small trained model reads a text box in about 0.03 seconds. Claude needs 2 to 4. | The same for menus, maps and signs |
+| Following people | A small trained model finds the people in a picture in about 0.03 seconds. Claude says who is meant, and the small one keeps track of where that person walks. | The same for animals |
 | Skills | Written action blocks, such as "go to this person" | Trained models for walking or fighting, and blocks of different sizes, from "draw a weapon" to "go to the next town" |
 
 The benchmarks will be fixed tasks from the same save games, and fixed questions about the same recorded story. Each result will come with its cost, its time and the spread between equal runs, and other people will be able to test their own part in the same way. One part of the benchmarks will use the test village, so that nobody needs a commercial game for it.
@@ -225,6 +226,7 @@ You need Linux, the free game "The Chronicles Of Myrtana: Archolos" from Steam, 
 
 ```sh
 games/archolos/start.sh                                         # Steam has to run
+uv run python -m backseat.sight.people                           # once: loads the small model that finds people, 36 MB
 uv run games/archolos/play.py --turns 20 --set gate.preset=coop   # load a game first, then type at any time
 uv run games/archolos/play.py --show-setup                      # each value of each part, as a run would use it
 uv run games/watch.py                                           # then open http://localhost:7490

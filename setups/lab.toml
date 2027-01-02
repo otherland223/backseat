@@ -22,6 +22,7 @@ notes_apart = true  # its own changes of notes are not among them
 chosen_words = true # the result of an answer in a dialogue names the words
 quest_news = true   # a look into the quest log says what is new
 search = true       # look for something along a way, for a long time
+tracks = true       # a quick eye on this computer follows people who walk
 
 [gate]              # when the human is asked
 preset = "watch"

@@ -87,3 +87,19 @@ def test_the_program_saves_and_not_the_mind():
     assert not auto.after_decision()
     safe[0] = True
     assert auto.after_decision() and len(count) == 2
+
+
+def test_a_save_in_the_middle_of_a_danger_is_left(tmp_path, monkeypatch):
+    """@relation(R-BODY-10, scope=function)"""
+    import saves
+    monkeypatch.setattr(saves, "SAVES", tmp_path / "game")
+    quick = tmp_path / "game" / "quicksave"
+    quick.mkdir(parents=True)
+    (tmp_path / "run").mkdir()
+    before = saves.SaveBefore(tmp_path / "run")
+    assert not before.bring_back()                  # there is none yet
+    (quick / "world.sav").write_text("calm")
+    before.keep()
+    (quick / "world.sav").write_text("in the jaws of an animal")
+    assert before.bring_back() and (quick / "world.sav").read_text() == "calm"
+    assert not before.bring_back()                  # once, then it is for the player to decide

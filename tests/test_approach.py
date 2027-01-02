@@ -132,3 +132,9 @@ def test_it_tells_when_the_right_one_was_selected_and_did_not_react():
     except StopIteration as end:
         r = end.value
     assert r.status is Status.FAILED and "had selected Darryl, and nothing happened" in r.reason
+
+
+def test_who_walks_on_was_not_reached_and_the_reason_says_so():
+    """@relation(R-BODY-8, scope=function)"""
+    r, _ = play([Spot(True, 2, away=True)] * 3, patience=2)
+    assert r.status is Status.FAILED and "moved on" in r.reason and "stood at it" not in r.reason

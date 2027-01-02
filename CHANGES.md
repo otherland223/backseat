@@ -1,5 +1,19 @@
 # Changes
 
+## 0.21.0, 2 January 2027
+
+- People who walk are followed. A small trained model on this computer finds all people in a picture in about 25 ms, while the player thinks and while the hero walks (`actions.tracks` in the setup). It is loaded once with `python -m backseat.sight.people`.
+- A person whom the player knows only by name is looked for by the names that the game shows. When the search fails, the player is told who or what was in view.
+- Who lies on the ground is approached like a thing.
+- The game is not saved shortly after a blow. When the hero dies right after a save, loading leads to the save before it. In one run he was loaded 29 times into the same bite.
+- `go_back` is there when the hero is dead, too, as the manual had always said. The manual now also says that its save is often older than the one of `load_game`. The player had believed the opposite.
+- Not solved: in one of the last two test runs the hero died 8 times within 60 decisions, most of them near the same save.
+- What the hero stands at, and whose name the game has just shown, he reaches for at once. Before, he looked around first and often walked away from it.
+- The sense of place was compared with the true places in save games. After about 120 steps its directions were mostly chance, and the player was told them like facts. Now it says that the place is not known any more. Between 40 and 120 steps the directions are still often wrong.
+- Repaired: turns on the spot were not counted in the sense of place, and neither were turns that the game makes by itself in a talk or a fight. A full turn is now measured exactly.
+- Repaired: in a talk the bar of health fades out, and the player was told that the hero had died.
+- Repaired: "took" is only said of what is really gone. Other things were "used".
+
 ## 0.20.0, 1 January 2027
 
 - What the player saw in the bag stays in view, and whether the hero has a weapon in his hand (`encoder.bag` in the setup).

@@ -30,10 +30,12 @@ from backseat.body import fits  # noqa: E402
 from backseat.ports import Access, Command, Event, Fact, ModelError, Result, Status  # noqa: E402
 from backseat.sight.approach import Spot, approach, pick, selected, sure  # noqa: E402
 from backseat.sight.camera import Camera  # noqa: E402
+from backseat.sight.compass import Compass  # noqa: E402
 from backseat.sight.trail import Trail  # noqa: E402
 from backseat.sight.encoders import ENCODERS, build, where  # noqa: E402
 from backseat.sight.eyes import Eyes  # noqa: E402
 from backseat.sight.letters import letters, spans  # noqa: E402
+from backseat.sight.people import After, crowd  # noqa: E402
 from backseat.sight.walk import PORTION, RHYTHM, Walk  # noqa: E402
 
 P = Access.PLAYER
@@ -41,7 +43,7 @@ GROUND = 660            # so low in the picture are the names of things on the g
 BEGAN = "where the game was saved"
 FAR = 40.0             # so far along a way, then the mind decides again
 LEGS = 8                # parts of a way that are followed without a new decision
-CAMERA = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2068)
+CAMERA = Camera(1280, 720, focal=536, horizon=263, feet=756, circle=2038)
 LINES = {"type": "object", "additionalProperties": False, "required": ["lines"], "properties": {
     "lines": {"type": "array", "items": {"type": "object", "additionalProperties": False,
               "required": ["speaker", "text"],
@@ -67,6 +69,9 @@ NEXT_SEARCH = {"type": "object", "additionalProperties": False, "required": ["fo
 LOOKS_FOR = """
 He is looking for: {look_for}. found: true only when exactly this is in the picture, also far away. Be strict: something like
 it is not enough. new: when it is found, what it is. Else one thing or place that tells where he is, in up to eight words."""
+TRAP = 30.0             # seconds. Who dies so soon after a save was saved in the middle of a danger
+WITH = 120.0            # seconds that he goes with somebody, before the mind decides again
+UNKNOWN = ". What he looks like is not known, so looks_like_target is 5 for each living person who could have this name"
 BACK = 0.5              # so far he gets with a step back
 FAR_SEARCH = 120.0      # a search goes on for so long, past all that is not looked for
 ONWARD = """\
@@ -176,6 +181,21 @@ def paused(f) -> bool:
 def dead(f) -> bool:
     # On average, because under water some blue shines through the empty bar.
     return health(f) == 0 and bool(f[695:705, 20:184].mean() < 25) and not has_choices(f)
+
+
+def rest(seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        yield
+
+
+def stays_dead(see, pause=rest):
+    """Is he really dead? For a moment the bar looks empty too, when the game takes it away because somebody speaks."""
+    for _ in range(4):
+        if not dead(see()):
+            return False
+        yield from pause(0.2)
+    return True
 
 
 def has_choices(f) -> bool:
@@ -304,6 +324,7 @@ class Watcher:
         self.can_bring_back = lambda: False   # is there a save to go back to
         self.quests: set[bytes] = set()       # pages of the quest log that were read already
         self.reading: list = []               # what people said, on its way, in the right order
+        self.crowd = None                     # a quick eye for people, when it is installed and switched on
         self.looking = None
         self.trace: list | None = None
         self.folder: pathlib.Path | None = None      # where to keep what was seen
@@ -311,8 +332,20 @@ class Watcher:
         self.player, self.line, self._closed, self._calm = "ai", "", False, None    # who has the controls
         self.answered = lambda line: None     # called when the human has chosen a line in the game
         self.saved = self.bring_back = lambda: None      # keeps a good save, and puts it in the place of the last one
+        self.save_before = lambda: False      # puts the save before the last one in its place, when there is one
+        self.stood_at = -99.0                 # when the game was saved or loaded the last time: he stood at the save then
+        self.health, self.hurt_at = None, -99.0          # what it was the last time, and when he was hurt
+        self.bearing = lambda: iter(())       # counts a turn that the game has made
+        self.compass, self.turned_by_game, self.step = Compass(CAMERA), False, None      # step: the walk that goes on now
         self.gone = 0.0                       # how far the last walk was
         self.off = 0                          # how far he has turned since the last look
+
+    def feels(self, now: float | None) -> float | None:
+        """His health, looked at again. A bar that is not there says nothing."""
+        if now and self.health and now < self.health - 0.02:
+            self.hurt_at = time.monotonic()
+        self.health = now or self.health
+        return now
 
     def doing(self, what: str) -> None:
         """For the page: so that standing still does not look like being stuck."""
@@ -485,6 +518,8 @@ class Watcher:
             hp += self.bag_facts()
             if (left := air(f)) is not None:
                 hp.append(("hero.air_percent", round(100 * left)))
+            if self.crowd:
+                self.crowd.begin(f)                        # who is described now may be gone when the mind has decided
             jobs = [self.pool.submit(e.encode, f) for e in self.encoders]
             return lambda: self._know(hp + (self.trail.facts() if self.keeps_trail else []) + self._place([j.result() for j in jobs], h))
         return lambda: self._know([("place.looks_like", "Somebody is speaking, or a film is running.")])
@@ -518,9 +553,9 @@ class Watcher:
             self.things |= o.targets
             facts += o.facts
         if self.spotted and not any(self.spotted[0].lower() in name.lower() for name in self.things):
-            name, right, forward = self.spotted           # a model overlooks small plants in the grass, the game does not
+            name, right, forward, *kind = self.spotted    # a model overlooks small plants in the grass, the game does not
             x, y = map(float, CAMERA.picture(right, max(-0.3, forward)))
-            thing = {"name": name, "kind": "thing", "floor_x": round(x), "floor_y": min(round(y), h - 1), "sure": True}
+            thing = {"name": name, "kind": kind[0] if kind else "thing", "floor_x": round(x), "floor_y": min(round(y), h - 1), "sure": True}
             if fact := where(CAMERA, thing):
                 self.things = {name: thing} | self.things
                 facts.insert(0, (f"thing.{name}", fact))
@@ -589,7 +624,7 @@ def or_death(steps, eye, on_a_way=False, clock=time.monotonic):
         if clock() < look_at:
             continue
         look_at, f = clock() + 0.25, eye.screen.frame()
-        now = health(f) if in_world(f) else None
+        now = eye.feels(health(f) if in_world(f) else None)
         gone = gone + 1 if now == 0 and dead(f) else 0
         if now and now < last - 0.02 or gone == 1:
             blows += 1
@@ -597,7 +632,7 @@ def or_death(steps, eye, on_a_way=False, clock=time.monotonic):
                 job = eye.pool.submit(name_over, f, eye.reader)
         last = now or last
     f = eye.screen.frame()
-    if r is not None and not (health(f) == 0 and dead(f)):
+    if r is not None and not (dead(f) and (yield from stays_dead(eye.screen.frame))):
         return r
     steps.close()
     if job is not None:
@@ -627,6 +662,8 @@ class Block:
 
     def start(self, command, world):
         def steps():
+            if self.eye.turned_by_game:                    # a talk ended without him, for example by the human
+                yield from self.eye.bearing()
             try:
                 return (yield from or_death(self.steps(**command.args), self.eye, self.verb in ("follow", "search")))
             except Attacked as fight:
@@ -650,6 +687,11 @@ def written(text: str) -> str:
     return "" if text.lower() in ("none", "nothing", "empty", "no name", "no label", "n/a") else text
 
 
+def is_hero(p) -> bool:
+    """He stands in the middle of each picture and is not one of the people."""
+    return abs(p.x - CAMERA.width / 2) < 70 and p.y > 680 and p.high > 200
+
+
 def on_the_walk(then: tuple, right: float, forward: float) -> tuple[float, float]:
     """A place that was seen from a point of a walk, as a place of the whole walk. `then`: where he was, and his heading."""
     x, y, heading = then
@@ -662,6 +704,22 @@ def name_in(target: str) -> str:
     head = target.split(",")[0].strip()
     kinds = {"person", "man", "woman", "figure", "boy", "girl", "people", "somebody", "hero", "animal"}
     return head if re.fullmatch(r"[A-Z][a-z]+", head) and head.lower() not in kinds else ""
+
+
+def only_name(target: str) -> bool:
+    """The player knows the name of somebody, and not what he looks like."""
+    return bool(name_in(target)) and "," not in target and len(target.split()) == 1
+
+
+def lies(target: str) -> bool:
+    """Who lies on the ground has to be reached like a thing: the name is low in the picture, and the hero has to stand right there."""
+    return bool(re.search(r"\b(dead|lying|corpse|body|bodies|carcass|fallen|remains)\b", target.lower()))
+
+
+def seen_instead(seen: list) -> str:
+    """Who or what was in view while he looked in vain. Each once, the last ones."""
+    once = list(dict.fromkeys(w.strip() for w in reversed(seen) if w.strip()))[:5]
+    return f". In view meanwhile: {' | '.join(reversed(once))}" if once else ""
 
 
 def same_name(target: str, label: str) -> bool:
@@ -719,11 +777,42 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                          f"targets: {', '.join(n for n, e in ENCODERS.items() if e.names_targets)}")
     eye, keys = Watcher(screen, eyes, encoders), Keys(screen)
     eye.keeps_journal, eye.keeps_trail = journal, trail
+    if "tracks" not in without:
+        eye.crowd = crowd(screen.frame, brighter, lambda p: not is_hero(p))
 
     def pause(seconds):
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             yield
+
+    def nudge(steps):
+        screen.nudge(steps)
+        eye.compass.counted(steps)
+
+    def bearing():
+        """The game may have turned him, to who speaks to him or in a fight. Compare the picture with the one from before."""
+        if not in_world(screen.frame()) or has_choices(screen.frame()):
+            return                                         # the talk goes on
+        eye.turned_by_game = False
+        if dead(screen.frame()):
+            return
+        found = eye.compass.missing(brighter((yield from still())))
+        eye.log(None, turned_by_game=found and [round(found[0]), found[1]])
+        if found and found[0]:
+            he_turned(found[0])
+
+    def he_turned(steps):
+        if eye.step:                                       # in a walk: the walk tells it, with the way until here
+            eye.step.turned(steps)
+            return
+        for k, place in places.items():
+            places[k] = CAMERA.after_turn(*place, steps)
+        eye.trail.turned(CAMERA, steps)
+
+    def remember():
+        """How the world looks before the game may turn him."""
+        if not eye.turned_by_game and in_world(f := screen.frame()) and not has_choices(f):
+            eye.compass.keep(brighter(f))
 
     def world_choices():
         return next((f.value for f in eye.facts if f.key == "dialogue.choices"), ())
@@ -731,6 +820,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
     def conversation():
         """Listen until there is a choice, or the hero can move again."""
         eye.doing("listens")
+        eye.turned_by_game = True                          # to the one who speaks
         since, quiet, gone = None, time.monotonic(), 0
         while True:
             f = screen.frame()
@@ -746,7 +836,10 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                 since = time.monotonic()
             # Between two parts of a conversation the hero seems to be free for a moment.
             elif time.monotonic() - since > (0.15 if has_choices(f) else 1.2):
-                return Result(Status.DONE, "now there is a choice" if has_choices(f) else "the conversation is over")
+                if has_choices(f):
+                    return Result(Status.DONE, "now there is a choice")
+                yield from bearing()
+                return Result(Status.DONE, "the conversation is over")
             yield
 
     places: dict[str, tuple] = {}            # where a target was last seen, from where the hero is now
@@ -757,26 +850,46 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
     read_at = [0.0]                          # when the name over somebody was read the last time
     turned: list[bool] = []                  # the last step was only a turn
     names: dict[str, str] = {}               # what the game calls a thing that Claude described
+    held: dict[str, bool] = {}               # who was in sight the whole way, so that he cannot be mistaken
+    seen: list[str] = []                     # everybody and everything that came into view in this action, in words
+    not_him: list[str] = []                  # the looks of those whose name turned out to be another
+    went_to = [""]                           # the looks of the one he walks to
     helper = ThreadPoolExecutor(1)
 
     def find(target):
         if fresh:                            # Claude has just looked at this very place
             fresh.clear()
             t = eye.things[target]
+            x, y = t["floor_x"], t["floor_y"]
+            if eye.crowd and is_living(target) and (p := eye.crowd.now(x, y)):      # he walked on while the player thought
+                eye.log(None, tracked=target, was=(x, y), now=(round(p.x), round(p.y)))
+                x, y = round(p.x), round(p.y)
+                places[target] = tuple(map(float, CAMERA.floor(x, y)))
             if math.hypot(*places[target]) > near[0] + 0.4:
-                return Spot(True, t["floor_x"], t["floor_y"])
+                return Spot(True, x, y)
+        if held.pop(target, False) and (spot := (yield from at_once(target))):
+            return spot
         eye.doing("looks where to go")
         frame = yield from still()
+        if eye.crowd and is_living(target):
+            eye.crowd.begin(frame)
         name = names.get(target)
         job = helper.submit(eye.eyes.ask, brighter(frame), WHERE.format(
             target=target, name=(f", its name is {name}" if name else "")
-            + (f". Seen from nearer: {looks[target]}" if target in looks else "")), FIND)
+            + (f". Seen from nearer: {looks[target]}" if target in looks else "")
+            + (UNKNOWN + (f" and 0 for these, who have another name: {' | '.join(not_him)}" if not_him else "") if only_name(target) and target not in looks else "")), FIND)
         yield from watchful(job)             # "stop" works while Claude looks
         a = job.result()
         label, a["message"] = written(a["label"]), written(a["message"])
         if a["message"]:
             eye.new.append(Event("message", a["message"], "screen", access=P))
+        seen.extend(c["what"] for c in a["candidates"])
         found = [c for c in a["candidates"] if c["floor_y"] > CAMERA.horizon + 12]
+        if eye.crowd and is_living(target):                # who walks is not any more where Claude saw him
+            for c in found:
+                if p := eye.crowd.now(c["floor_x"], c["floor_y"]):
+                    c["floor_x"], c["floor_y"] = round(p.x), round(p.y)
+            eye.crowd.end()
         spots = [tuple(map(float, CAMERA.floor(c["floor_x"], c["floor_y"]))) for c in found]
         rated = [(s, 10 if name and label == name and a["candidates"].index(c) == a["label_over"]
                       else c["looks_like_target"]) for s, c in zip(spots, found)]
@@ -785,6 +898,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         spot = Spot(False, label=label, message=a["message"])
         if best is not None:
             c = found[best]
+            went_to[0] = c["what"]
             if sure(rated, best, expected):
                 looks[target] = c["what"][:120]
             # The way that Claude names leads to the one that looks best, and this may be another one.
@@ -795,7 +909,9 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         kind = eye.things[target]["kind"]
         fits = a["label_kind"] == kind or not {a["label_kind"], kind} & {"person", "animal"}
         # Claude listed this name as somebody else when it looked around
-        other = label and any(k.startswith(label) for k in eye.things if k != target) and not target.startswith(label)
+        over = best is not None and a["candidates"].index(found[best]) == a["label_over"]
+        other = label and any(k.startswith(label) for k in eye.things if k != target) and not target.startswith(label) \
+            and not (over and rated[best][1] >= 8)         # unless now, from near, the name is clearly over the one who is meant
         # The game shows the name of what the key would take. For a thing this is enough, when it has the right name.
         named = (a["label_kind"] == kind == "thing" and label and target.lower().startswith(label.lower())
                  and not any(k.lower().startswith(label.lower()) for k in eye.things if k != target))
@@ -803,29 +919,77 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         called = a["label_kind"] == kind == "person" and same_name(target, label)
         if called or label and fits and not other and (label == name if name else named or selected(
                 expected, spots[best] if best is not None else None, rated[best][1] if best is not None else 0,
-                best is not None and a["candidates"].index(found[best]) == a["label_over"])):
+                over)):
             spot = replace(spot, visible=True, on_target=True)      # the place stays the calculated one
         elif best is not None:
+            spot.away = is_living(target) and expected is not None and math.hypot(*expected) < near[0] + 0.3 < math.hypot(*spots[best]) - 0.5
             places[target] = spots[best]
         if eye.trace is not None:            # for finding mistakes: what was seen, and where
             f = frame.copy()
             cv2.circle(f, (spot.x, spot.y), 12, (0, 255, 0), 3)
             eye.trace.append((spot, f))
         eye.log(frame, target=target, spot=vars(spot), answer=a, expected=expected, now=places.get(target))
-        if spot.on_target and another(target, spot.label):
+        if label and a["label_kind"] == "person" and another(target, label):
             spot.on_target = False                         # the right looks, but the game shows another name
+            if over and only_name(target):
+                not_him.append(went_to[0])
+                places.pop(target, None)
         if spot.on_target:
             names[target] = spot.label
         return spot
+
+    def named_ahead(f) -> tuple:
+        """The name that the game shows before him, and the place of the person under it. None when it is no person."""
+        name = "" if foe(f) or speech(f) is not None else name_over(f, eye.reader, GROUND)
+        if not name_in(name) or not eye.crowd:
+            return name, None
+        ahead = [(abs(p.x - CAMERA.width / 2), *map(float, CAMERA.floor(p.x, p.y))) for p in eye.crowd.find(f) if p.y > CAMERA.horizon + 30]
+        _, *place = min((a for a in ahead if a[0] < 130), default=(0, None))
+        return name, place if place != [None] else None
+
+    def is_living(target) -> bool:
+        return eye.things[target]["kind"] in ("person", "animal")
+
+    def at_once(target):
+        """He went after somebody and never lost sight of him, so the one before him is the one who was meant. No need to ask
+        Claude: until it has answered, he would be gone again. None when this is not certain."""
+        f = screen.frame()
+        label = name_over(f, eye.reader) if eye.reader else ""
+        if label and not another(target, label) and names.get(target, label) == label and is_beast(label) == (eye.things[target]["kind"] == "animal"):
+            listed = any(k.startswith(label) for k in eye.things if k != target) and not target.startswith(label)
+            if not listed:
+                names[target] = label
+                eye.log(f, target=target, at_once=label)
+                x, y = CAMERA.picture(*places.get(target, (0.0, near[0])))
+                return Spot(True, round(float(x)), round(float(y)), label=label, on_target=True)
+        if label and another(target, label) and only_name(target):
+            not_him.append(went_to[0])                     # now he knows one who is not meant
+            places.pop(target, None)
+            return None
+        if target not in places:
+            return None
+        people = eye.crowd.find(f)
+        yield
+        right, forward = places[target]
+        ahead = [p for p in people if math.dist(CAMERA.floor(p.x, p.y), (right, forward)) < 1.0 + 0.3 * math.hypot(right, forward)]
+        if len(ahead) != 1 or math.hypot(*CAMERA.floor(ahead[0].x, ahead[0].y)) < near[0] + 0.4:
+            return None                                    # nobody, or several, or he stands right here: then Claude has to look
+        p = ahead[0]
+        places[target] = tuple(map(float, CAMERA.floor(p.x, p.y)))
+        eye.log(f, target=target, goes_on=(round(p.x), round(p.y)))
+        return Spot(True, round(p.x), round(p.y), away=True)
 
     def start(target):
         t = eye.things[target]
         places.clear()
         looks.clear()
         calm.clear()
+        seen.clear()
+        not_him.clear()
         names.clear()                            # to know somebody again later is for the player, not for a block
         fresh[:] = [] if eye.off else [True]
         turned.clear()
+        held.clear()
         places[target] = CAMERA.after_turn(*map(float, CAMERA.floor(t["floor_x"], t["floor_y"])), eye.off)
 
     def angle(t):
@@ -847,7 +1011,17 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         name = name if is_beast(name) else eye.print if is_beast(eye.print) else ""
         return "the hero is dead, " + (f"killed by an animal: {name}" if name else "something killed him, it was not seen what") + f". Before that he had {before:.0%} health"
 
+    def fell():
+        return (yield from stays_dead(screen.frame))
+
     def guarded(step, wades=False):
+        eye.step = step
+        try:
+            return (yield from looked_after(step, wades))
+        finally:
+            eye.step = None
+
+    def looked_after(step, wades):
         """Polls a walk, and looks after water, bites and animals. `wades`: he is on his way out of the water. Returns its result, or None after each look."""
         before, looks_at_bar, wet, deaf = health(screen.frame()), 0, 0, 0.0
         swims = wades or in_water(screen.frame())
@@ -860,6 +1034,8 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                 eye.log(None, aim=step.aim, result="water")
                 return Result(Status.INTERRUPTED, "he came into water and stopped. When he goes on from here, he swims")
             if looks_at_bar % 8 == 0 and before and (now := health(screen.frame())) is not None and now < before - 0.02:
+                if not now and not (yield from fell()):    # somebody speaks to him, and the game fades the bar out
+                    continue
                 keys.release_all()
                 eye.gone = math.hypot(*step.at)
                 if not now or not eye.reader:
@@ -871,6 +1047,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             if looks_at_bar % 8 == 4:
                 yield from ready()
             if looks_at_bar % 16 == 10:
+                remember()
                 eye.notice(f := screen.frame())
                 if page(f):
                     keys.release_all()
@@ -904,10 +1081,13 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         if close:
             turned.append(True)
         eye.doing("walks")
-        step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, x, y,
+        step = Walk(screen.frame, lambda on: keys.set("w", on), nudge, CAMERA, x, y,
                     reach=9 if close else near[0] if passing is False and distance > near[0] + 0.4 else
                     0.35 if distance > 0.8 else distance - 0.05,
                     sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
+        who = next((k for k, place in places.items() if is_living(k) and math.dist(place, CAMERA.floor(x, y)) < 0.05), None)
+        if eye.crowd and who and not passing and not close:
+            step = After(step, eye.crowd, screen.frame, (x, y), near[0])
         try:
             r = yield from guarded(step)
         finally:                                           # also when he is stopped or dies on the way
@@ -918,6 +1098,9 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         eye.log(None, walk=(x, y), aim=step.aim, passing=passing, turn_only=close, result=r.reason)
         for k, place in places.items():
             places[k] = step.now(*place)
+        if r.reason.startswith(After.THERE):
+            places[who], held[who] = step.now(*step.goes_to), True
+            return r
         yield from pause(0.4)
         if not in_world(screen.frame()):         # somebody spoke to the hero on the way
             r = yield from conversation()
@@ -932,7 +1115,8 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
     def go_to(target):
         start(target)
         near[0] = 0.35
-        return (yield from approach(lambda: find(target), walk, search=lambda: search(target), tries=6))
+        r = yield from approach(lambda: find(target), walk, search=lambda: search(target), tries=6)
+        return Result(r.status, r.reason + seen_instead(seen)) if r.status is Status.FAILED and "out of view" in r.reason else r
 
     def go_with(target):
         """Stay with a person who walks: go to him again and again, until he stands still. One decision of the mind."""
@@ -944,7 +1128,8 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             far[0] += eye.gone
             return r
         steps = lambda: f"{round(far[0] * 3)} steps with him"
-        for _ in range(14):
+        end = time.monotonic() + WITH
+        while time.monotonic() < end:
             eye.doing("goes with somebody")
             before = far[0]
             r = yield from approach(lambda: find(target), walked, search=lambda: search(target), tries=5)
@@ -1048,7 +1233,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         yield from spin(CAMERA.circle / 2)
         for _ in range(3):
             x, y = CAMERA.picture(0.0, 2.5)
-            step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, float(x), float(y),
+            step = Walk(screen.frame, lambda on: keys.set("w", on), nudge, CAMERA, float(x), float(y),
                         sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
             try:
                 r = yield from guarded(step, wades=True)
@@ -1087,7 +1272,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         # A point at the horizon says only in which direction.
         low = lambda a: (a["x"], max(a["y"], CAMERA.horizon + 25))
         eye.doing("walks along the way")
-        step = Walk(screen.frame, lambda on: keys.set("w", on), screen.nudge, CAMERA, *low(a), endless=True,
+        step = Walk(screen.frame, lambda on: keys.set("w", on), nudge, CAMERA, *low(a), endless=True,
                     sidestep=lambda d: (keys.set("a", d < 0), keys.set("d", d > 0)))
         run, job, mark, seen, stop, looks, label = guarded(step), None, None, "", False, 0, None
         try:
@@ -1116,16 +1301,17 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                         r = Result(Status.DONE)            # stop here, and look calmly before he believes it
                         break
                 if eye.reader and label is None:           # the game shows the name of what is right in front of him
-                    label = labels.submit(lambda f: "" if foe(f) or speech(f) is not None else name_over(f, eye.reader, GROUND), screen.frame())
+                    label = labels.submit(named_ahead, screen.frame())
+                    from_here = *step.at, step.heading
                     there = step.at[0] + 0.6 * math.sin(step.heading), step.at[1] + 0.6 * math.cos(step.heading)
                 elif label is not None and label.done():
-                    name, label = label.result(), None
+                    (name, who), label = label.result(), None
                     if hunt["for"] and name and name.lower() not in hunt["for"].lower():
                         if worth_a_stop(passed, name, time.monotonic()):
                             hunt["saw"] = [*hunt["saw"], name][-10:]
                     elif worth_a_stop(passed, name, time.monotonic()):
                         r, seen = Result(Status.DONE), f"{name}, close to him"
-                        eye.spotted = (name, *step.now(*there))
+                        eye.spotted = (name, *step.now(*on_the_walk(from_here, *who)), "person") if who else (name, *step.now(*there))
                         break
                 if step.waits and (stop or job is None):   # the way ends here, or it needs a calm look
                     r = Result(Status.DONE)
@@ -1147,7 +1333,11 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             way = round(angle(eye.things[sign[1]]))
             yield from spin(way, 0.1)
             eye.off += way
-        return (yield from brawl(screen.frame, keys, health, lambda f: name_over(f, eye.reader), lambda: spin(CAMERA.circle / 6, 0.12), comes=comes, turns=turns, begun=begun))
+        remember()
+        eye.turned_by_game = True                          # to the animal
+        r = yield from brawl(screen.frame, keys, health, lambda f: name_over(f, eye.reader), lambda: spin(CAMERA.circle / 6, 0.12), comes=comes, turns=turns, begun=begun)
+        yield from bearing()
+        return r
 
     def ready(before=None):
         """An animal is right here, or has bitten already: fight, and end the action. `before`: the health a moment ago."""
@@ -1155,6 +1345,8 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         now = health(f)
         hurt = before is not None and now is not None and now < before - 0.02
         if not eye.reader or now is None or not (hurt or foe(f) and (sign := alarm()) and sign[1] not in calm):
+            return
+        if not now and not (yield from fell()):
             return
         keys.release_all()
         if now:
@@ -1190,7 +1382,8 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
     def interact(target):
         start(target)
         person = eye.things[target]["kind"] in ("person", "animal")
-        near[0] = 0.9 if person else 0.35
+        low = lies(target)
+        near[0] = 0.9 if person and not low else 0.35
 
         def feel():
             """At the place of a thing: does the game show a name when he turns a little? Many things are only decoration."""
@@ -1198,13 +1391,14 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                 if way:
                     yield from spin(way / 360 * CAMERA.circle, 0.25)
                 f = screen.frame()
-                if not foe(f) and (name := name_over(f, eye.reader, GROUND)):      # who lives has a bar
+                name, who = (name_over(f, eye.reader, GROUND), None) if low else named_ahead(f)
+                if name and who is None:                   # a person beside it is not the thing
                     return Spot(True, on_target=True, label=name)
             return None
 
         def step_up(x, y, passing):
             """After the walk to a thing he feels for it at once, instead of looking again."""
-            if person and not passing and (CAMERA.aim(x, y) or (0, 9))[1] < 0.35:
+            if person and not low and not passing and (CAMERA.aim(x, y) or (0, 9))[1] < 0.35:
                 # Right at his feet a small mistake turns him anywhere, and his own back hides the other one.
                 keys.set("s", True)
                 yield from pause(0.6)
@@ -1217,7 +1411,7 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                 yield from pause(0.3)
                 return Result(Status.DONE, "a step back, look again")
             r = yield from walk(x, y, passing)
-            if person or passing or r.status is not Status.DONE or "look again" in r.reason:
+            if person and not low or passing or r.status is not Status.DONE or "look again" in r.reason:
                 return r
             if (spot := (yield from feel())) is not None:
                 done = yield from act(spot)
@@ -1225,6 +1419,13 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             return r
 
         def act(spot):
+            remember()
+            r = yield from use(spot)
+            if person and r is None:                       # he turned to somebody who did not answer
+                yield from bearing()
+            return r
+
+        def use(spot):
             keys.set("Control_L", True)
             yield from pause(0.12)
             keys.set("w", True)
@@ -1242,11 +1443,20 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
                 yield from pause(0.6)                      # it fades in
                 n = window(screen.frame()) or 0
                 return Result(Status.DONE, f"{spot.label} is open, {n} things inside")
-            if person:
+            if person and not low:
                 return None
+            if eye.reader and SequenceMatcher(None, name_over(screen.frame(), eye.reader, GROUND).lower(), spot.label.lower()).ratio() > 0.7:
+                return Result(Status.DONE, f"used {spot.label}. It is still there, so he did not take it. No window opened and nobody spoke")
             eye.bag.taken.append(spot.label)
-            return Result(Status.DONE, f"took or used {spot.label}. What he took is in the bag")
-        r = yield from approach(lambda: find(target), step_up, act, lambda: search(target), patience=3 if person else 2)
+            return Result(Status.DONE, f"took {spot.label}, it is not there any more. What he took is in the bag")
+        if not person and math.hypot(*places[target]) < 0.6:   # he stands at it, and has read its name here: he need not look for it
+            yield from spin(angle(eye.things[target]), 0.25)
+            fresh.clear()
+            if (spot := (yield from feel())) is not None and SequenceMatcher(None, target.split(",")[0].lower(), spot.label.lower()).ratio() > 0.8 and (done := (yield from act(spot))):
+                return done
+        r = yield from approach(lambda: find(target), step_up, act, lambda: search(target), patience=3 if person and not low else 2)
+        if r.status is Status.FAILED and "out of view" in r.reason:
+            return Result(r.status, r.reason + seen_instead(seen))
         return Result(Status.DONE, r.reason[1:]) if r.reason.startswith("\0") else r
 
     def choose(say):
@@ -1276,15 +1486,15 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
 
     def spin(steps, rest=0.6):
         left = round(steps)
+        if eye.crowd and left:
+            eye.crowd.end()
         while left:
             step = max(-PORTION, min(PORTION, left))
-            screen.nudge(step)
+            nudge(step)
             left -= step
             yield from pause(RHYTHM)
         yield from pause(rest)
-        for k, place in places.items():
-            places[k] = CAMERA.after_turn(*place, round(steps))
-        eye.trail.turned(CAMERA, round(steps))
+        he_turned(round(steps))
 
     def turn(direction):
         yield from spin({"left": -1, "right": 1, "around": 2}[direction] * CAMERA.circle / 4)
@@ -1399,9 +1609,10 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
 
     def go_back():
         eye.bring_back()
-        return (yield from load_game())
+        return (yield from load_game(chosen=True))
 
-    def load_game():
+    def load_game(chosen=False):
+        trap = not chosen and time.monotonic() - eye.stood_at < TRAP and eye.save_before()
         if paused(screen.frame()):                         # behind the menu the key does nothing
             screen.hold("Escape")
             yield from pause(1)
@@ -1414,10 +1625,13 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
             yield
         yield from pause(1)
         eye.bag.old = True
+        eye.turned_by_game, eye.compass.then = False, None
         if not eye.trail.loaded():                         # he stands at the save again, and knows what he found since
             eye.trail = Trail()
             eye.trail.mark(BEGAN)
-        return Result(Status.DONE, "the hero lives again and stands where the game was saved. What he did after that did not happen in the world, but you remember it")
+        eye.stood_at = time.monotonic()
+        return Result(Status.DONE, "the hero lives again and stands where the game was saved. " + (
+            "He had died right after the last save, so this is the save before it. " if trap else "") + "What he did after that did not happen in the world, but you remember it")
 
     def things(world):
         return [{"target": k.removeprefix("thing.")} for k in world.facts if k.startswith("thing.")]
@@ -1473,14 +1687,14 @@ def adapter(model="claude-haiku-5-5", without=(), encoders=("description",), jou
         return [{}] if world.get("hero.dead") else []
 
     def can_go_back(world):
-        return [{}] if eye.can_bring_back() and not world.get("hero.dead") and not world.get("dialogue.choices") and not opened(world) else []
+        return [{}] if eye.can_bring_back() and not world.get("dialogue.choices") and not opened(world) else []
 
     def in_bag(world):
         return [{"item": i} for i in bag.things] if can_read(world) else []
 
     def under_water(world):
         return [{}] if world.get("hero.air_percent") is not None and not world.get("hero.dead") else []
-    eye.defend, eye.alarm = defend, alarm
+    eye.defend, eye.alarm, eye.bearing = defend, alarm, bearing
     bag = Bag(screen.frame, keys, pause, health, lambda f: eye.reader.find(f)[0])
     if bag_in_view:
         eye.bag_facts = bag.facts

@@ -45,6 +45,18 @@ def test_under_water_there_is_a_second_bar_with_the_air(left):
     assert air(f) == pytest.approx(left, abs=0.03) and in_world(f)
 
 
+def test_a_bar_that_fades_out_for_a_talk_is_no_death():
+    """@relation(R-SEE-3, scope=function)"""
+    from adapter import stays_dead
+
+    def says(pictures):
+        go = stays_dead(iter(pictures).__next__, lambda s: iter(()))
+        with pytest.raises(StopIteration) as end:
+            next(go)
+        return end.value.value
+    assert says([picture(0)] * 4) is True and says([picture(0), picture(0), picture()]) is False and says([picture(0), picture(0.24)]) is False
+
+
 def test_death_under_water_is_seen_although_blue_shines_through():
     """@relation(R-SEE-3, scope=function)"""
     f = picture(0)
@@ -286,7 +298,7 @@ def test_a_death_is_told_whatever_the_action_says(monkeypatch):
 
     def run(ends, clock):
         trail = Trail()
-        eye = types.SimpleNamespace(screen=types.SimpleNamespace(frame=lambda: None), reader=True, pool=ThreadPoolExecutor(1), trail=trail)
+        eye = types.SimpleNamespace(feels=lambda now: now, screen=types.SimpleNamespace(frame=lambda: None), reader=True, pool=ThreadPoolExecutor(1), trail=trail)
         trail.sets_out("cave path")
 
         def steps():

@@ -39,6 +39,27 @@ class AutoSave:
         return True
 
 
+class SaveBefore:
+    """The quick save before the last one. The last one may lie in the jaws of an animal that nobody had seen."""
+
+    def __init__(self, folder):
+        self.place, self.there = folder / "save-before", False
+
+    def keep(self) -> None:
+        if (SAVES / "quicksave").exists():
+            shutil.rmtree(self.place, ignore_errors=True)
+            shutil.copytree(SAVES / "quicksave", self.place)
+            self.there = True
+
+    def bring_back(self) -> bool:
+        """Once. Who dies there, too, has to decide something else."""
+        if not self.there:
+            return False
+        shutil.copytree(self.place, SAVES / "quicksave", dirs_exist_ok=True)
+        self.there = False
+        return True
+
+
 class GoodSave:
     """A copy of the quick save from a time when the story went on. The quick save itself may lie in the middle of the sea."""
 

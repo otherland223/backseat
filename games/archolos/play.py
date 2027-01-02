@@ -14,7 +14,7 @@ from adapter import ENCODERS, ROOT, adapter, air, has_choices, health, in_world,
 from fight import Guard, attacked
 from hands import Hands, listen
 from overlay import Overlay
-from saves import AutoSave, GoodSave, keep_old_save
+from saves import AutoSave, GoodSave, SaveBefore, keep_old_save
 from Xlib.error import ConnectionClosedError, XError
 
 from backseat import record
@@ -43,8 +43,9 @@ search(look_for, along): look for something that is not in view, along a way. Sa
 that is not it, and stops when he finds it or the way ends.
 go_with(target): stay with a person who walks, until he stands still. For somebody who leads the way or who said where he goes.
 When hero.in_water is true, he swims, and follow takes him to the nearest land.
-The game is saved by itself every few decisions, so you do not have to think about it. load_game(): only when the hero is dead, goes on from the last save.
-go_back(): goes back to the save from when something last happened, whenever you want. What happened since then is undone, and you keep what you know.
+The game is saved by itself every few decisions, so you do not have to think about it. load_game(): only when the hero is dead, goes on from the newest save.
+go_back(): goes back to the save from when something last happened, whenever you want, also when the hero is dead. What happened since then is undone, and you keep what you know.
+Its save is never newer than the one of load_game(), and often older.
 swim_up(): under water the hero has a little air, hero.air_percent, and drowns when it is empty.
 fight(target): go to an animal and fight it, until one of the two is down. A program does the hits and the jumps. You only decide
 whether to fight. With bare hands the hero beat a young scavenger, the weakest one, in 4 of 5 tries, when he began the fight himself.
@@ -54,8 +55,8 @@ read_quests(): open the quest log of the game, which pauses it. The game shows "
 look_in_bag(): what the hero carries and what each thing does. use(item): eat, drink, wield or light it. Food heals a little,
 a weapon has to be wielded once before it helps in a fight, and a torch gives light. The game goes on meanwhile.
 take_all(), close_window(): when a chest or a dead body is open. Taking what belongs to somebody can be theft.
-trail.*: counted from the hero's own steps and turns, so only about right. Where places lie that he was at, and trail.been_here_before
-when he stands where he stood before.
+trail.*: counted from the hero's own steps and turns, so only about right, and less so the farther he walked. Where places lie that he was at, and trail.been_here_before
+when he stands where he stood before. After about 120 steps he has lost his bearings, and it says so.
 quest_log.*: the newest entry of each open quest, as you last read it. The hero himself has written it, so it says what he set out to do.
 When the game shows a page, the game itself speaks. When it says that the story is broken, only go_back() helps.
 trail.ways_taken: the ways you took, where they began and ended, and what was there.
@@ -71,13 +72,14 @@ ADVICE = """Advice for this game:
 - This is a story game. The story goes on through people: what they say tells where to go and what to do, and the quest log keeps it.
   When the hero has agreed to go somewhere with somebody, find that person and go with him. When you do not know the way, ask people, or go with one who knows it."""
 
+AFTER_A_BLOW = 10         # seconds. A save in the middle of a fight brings him back into it
 MEMORIES = {m.name: m for m in (NoMemory, DiarySearch, Notebook, Cards, Logbook)}
 # Each part of the concept and its values. A setup in setups/ names all of them.
 SETUP = Setup({
     "player": {"model": str, "effort": ["low", "medium", "high"], "neutral": bool},
     "encoder": {"names": list(ENCODERS), "model": str, "journal": bool, "trail": bool, "bag": bool},
     "memory": {"store": list(MEMORIES), "method": list(METHODS), "recent": int, "notes_apart": bool},
-    "actions": {"chosen_words": bool, "quest_news": bool, "search": bool},
+    "actions": {"chosen_words": bool, "quest_news": bool, "search": bool, "tracks": bool},
     "gate": {"preset": list(PRESETS), "wait": (int, float, str), "wait_big": (int, float, str)},
     "helps": {"hints": bool, "advice": bool},
     "learning": {"self_modification": [m.value for m in SelfModification], "own_method": bool},
@@ -181,7 +183,7 @@ try:
     mind.decide = decide
     human.join(s)
     link, eye = Link(folder, human, s), sensors[0]
-    good = GoodSave(folder, s.progress)
+    good, earlier = GoodSave(folder, s.progress), SaveBefore(folder)
     trail = folder / "trail.json"
     if trail.exists():
         eye.trail.restore(json.loads(trail.read_text()))
@@ -190,9 +192,17 @@ try:
 
     def bring_back():
         good.bring_back()
+        earlier.there = False                              # it belongs to the time that he leaves now
         if "good" in eye.trail.saves:
             eye.trail.saves["last"] = eye.trail.saves["good"]
     eye.saved, eye.bring_back = good.saved, bring_back
+
+    def save_before():
+        if not earlier.bring_back():
+            return False
+        eye.trail.saves["last"] = eye.trail.saves["before"]
+        return True
+    eye.save_before = save_before
     eye.can_bring_back = good.place.exists                # whether and when to go back is for the player to decide
     if saved_at_start and good.saved():
         eye.trail.saved("good")
@@ -206,14 +216,23 @@ try:
     def is_safe():
         f = eye.screen.frame()
         return (s.body.owner == "ai" and in_world(f) and air(f) is None and (health(f) or 0) > 0.1
-                and not has_choices(f) and window(f) is None and eye.alarm() is None)      # else he dies again after loading
+                and not has_choices(f) and window(f) is None and eye.alarm() is None
+                and time.monotonic() - eye.hurt_at > AFTER_A_BLOW)      # else he dies again after loading
 
     def save():
         if guard.hands.locked():
             return
+        before = health(eye.screen.frame()) or 0
+        earlier.keep()
         keys.press("F5")
         time.sleep(2.5)
+        if (health(eye.screen.frame()) or 0) < before - 0.02:      # he was hurt just now: this save is worth nothing
+            earlier.bring_back()
+            return
+        if "last" in eye.trail.saves:
+            eye.trail.saves["before"] = eye.trail.saves["last"]
         eye.trail.saved()
+        eye.stood_at = time.monotonic()
         if good.saved():
             eye.trail.saved("good")
     auto = AutoSave(s.progress, save, is_safe)
@@ -237,7 +256,7 @@ try:
         eye.new.append(attacked(text))
         eye.stale, eye.looking = True, None
         s.body.stop("the hero was attacked, so everything looks different now")      # the decision was for another moment
-    guard = Guard(lambda: health(eye.screen.frame()), lambda: not busy.is_set() and s.body.owner == "ai" and not s.paused,
+    guard = Guard(lambda: eye.feels(health(eye.screen.frame())), lambda: not busy.is_set() and s.body.owner == "ai" and not s.paused,
                   eye.alarm, lambda ready, begun: eye.defend(25.0, 0, begun) if ready else eye.defend(), tell, lambda: s.body.stops)
     if eye.reader:
         guard.start()

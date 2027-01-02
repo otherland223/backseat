@@ -2,7 +2,8 @@
 
 It turns the hero by a calculated angle, runs, and counts the way by watching the floor. So it
 knows when it is there and when the hero is stuck. It does not follow the target itself: straight
-ahead, the hero hides it. After a long way, or when the target moves, the mind has to look again.
+ahead, the hero hides it. After a long way the mind has to look again. Somebody who walks is followed with the
+help of `people.py`, which gives a new point for each picture (`after`).
 
 @relation(R-BODY-7, scope=file)
 """
@@ -103,6 +104,10 @@ class Walk:
         self.at[0] += right * c + forward * s
         self.at[1] += forward * c - right * s
 
+    def turned(self, steps: float) -> None:
+        """Somebody else has turned him: the game, or a fight."""
+        self.heading += 2 * math.pi * steps / self.camera.circle
+
     def now(self, right, forward) -> tuple[float, float]:
         """Where a place is now, that was here (to the right, forward) before the walk."""
         x, y = right - self.at[0], forward - self.at[1]
@@ -113,6 +118,21 @@ class Walk:
         """Remember from where a picture is taken. None while the hero turns, because then the picture is of no use."""
         steady = self.phase == "run" and not self.left and self.clock() >= self.steady
         return (*self.at, self.heading) if steady else None
+
+    def place(self, x: float, y: float, mark: tuple) -> tuple[float, float]:
+        """A point of a picture that was taken at `mark`, as a place of the whole walk."""
+        right, forward = map(float, self.camera.floor(x, y))
+        s, c = math.sin(mark[2]), math.cos(mark[2])
+        return mark[0] + right * c + forward * s, mark[1] + forward * c - right * s
+
+    def after(self, x: float, y: float, mark: tuple, reach: float) -> None:
+        """Go to a point of a picture that was taken at `mark`, and end `reach` before it. For somebody who walks: each new
+        picture of him bends the way."""
+        right, forward = self.now(*self.place(x, y, mark))
+        turn = math.atan2(right, forward) / (2 * math.pi)
+        self.left = round(turn * self.camera.circle) if abs(turn) > 0.005 else 0      # no trembling
+        self.goal, self.walked, self.side, self.past = max(0.0, min(math.hypot(right, forward) - reach, STRETCH)), 0.0, 0.0, None
+        self.short, self.blind, self.tries = False, 0.0, 0
 
     def steer(self, x: float, y: float, mark: tuple) -> bool:
         """Go on in the direction of a point of a picture that was taken at `mark`, without stopping. The point itself is

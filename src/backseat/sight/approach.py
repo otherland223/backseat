@@ -25,6 +25,7 @@ class Spot:
     label: str = ""             # the name that the game shows
     on_target: bool = False     # this name belongs to the target
     message: str = ""           # for example "It's in use."
+    away: bool = False          # the hero was where the target had been, and now it is farther on
 
 
 def pick(candidates: list[tuple[tuple, int]], expected: tuple | None) -> int | None:
@@ -89,6 +90,9 @@ def approach(find: Callable[[], Generator], walk: Callable[[int, int, bool], Gen
             if search:
                 yield from search()
             continue
+        elif spot.away:                                    # it walks: he was not at it, so this does not count
+            there = max(0, there - 1)
+            why = "each time the hero was there, it had moved on"
         elif spot.label:
             why = f"the game selects {spot.label} and not the target"
         r = yield from walk(*(spot.first or (spot.x, spot.y)), bool(spot.first))

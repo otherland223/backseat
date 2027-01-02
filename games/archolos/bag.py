@@ -58,7 +58,7 @@ class Bag:
 
     def facts(self) -> list[tuple[str, str]]:
         """What the player saw the last time he looked, so that he does not have to keep it in mind. Nothing before he looked."""
-        new = [("hero.took_since_then", "took or used, not looked into the bag since: " + ", ".join(self.taken))] if self.taken else []
+        new = [("hero.took_since_then", "took, and not looked into the bag since: " + ", ".join(self.taken))] if self.taken else []
         if not self.seen:
             return new
         when = "as last seen, before the game was loaded, so it can be different now: " if self.old else "as last seen: "
